@@ -10,8 +10,8 @@ const productSchema = new mongoose.Schema({
     url: { type: String, required: true },
     publicId: { type: String, required: true },
   },
-  pricePaise: { type: Number, required: true, min: 1 },
-  stockQuantity: { type: Number, required: true, min: 0, default: 0 },
+  pricePaise: { type: Number, required: true, min: 1, max: 100000000, validate: Number.isInteger },
+  stockQuantity: { type: Number, required: true, min: 0, max: 1000000, default: 0 },
   unit: {
     type: String,
     enum: ['piece', 'packet', 'kg', 'g', 'litre', 'ml', 'dozen', 'other'],
