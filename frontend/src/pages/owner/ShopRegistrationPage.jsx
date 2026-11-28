@@ -17,13 +17,20 @@ function loadRazorpayCheckout() {
   });
 }
 
+const FLOW_KEYS = {
+  registrationId: 'freshlocal_shop_registration_id',
+  registrationToken: 'freshlocal_shop_registration_token',
+  step: 'freshlocal_shop_registration_step',
+  fee: 'freshlocal_shop_registration_fee',
+};
+
 export default function ShopRegistrationPage({ onBack }) {
   const [form, setForm] = useState(initialForm);
-  const [registrationId, setRegistrationId] = useState('');
-  const [registrationToken, setRegistrationToken] = useState('');
+  const [registrationId, setRegistrationId] = useState(() => sessionStorage.getItem(FLOW_KEYS.registrationId) || '');
+  const [registrationToken, setRegistrationToken] = useState(() => sessionStorage.getItem(FLOW_KEYS.registrationToken) || '');
   const [otp, setOtp] = useState('');
-  const [registrationFee, setRegistrationFee] = useState(2000);
-  const [step, setStep] = useState('details');
+  const [registrationFee, setRegistrationFee] = useState(() => Number(sessionStorage.getItem(FLOW_KEYS.fee)) || 2000);
+  const [step, setStep] = useState(() => sessionStorage.getItem(FLOW_KEYS.step) || 'details');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -61,6 +68,8 @@ export default function ShopRegistrationPage({ onBack }) {
         },
       });
       setRegistrationId(result.data.registrationId);
+      sessionStorage.setItem(FLOW_KEYS.registrationId, result.data.registrationId);
+      sessionStorage.setItem(FLOW_KEYS.step, 'verify');
       setStep('verify');
       setNotice(result.data.message);
     } catch (requestError) {
@@ -78,6 +87,9 @@ export default function ShopRegistrationPage({ onBack }) {
       });
       setRegistrationToken(result.data.registrationToken);
       setRegistrationFee(result.data.registrationFee);
+      sessionStorage.setItem(FLOW_KEYS.registrationToken, result.data.registrationToken);
+      sessionStorage.setItem(FLOW_KEYS.fee, String(result.data.registrationFee));
+      sessionStorage.setItem(FLOW_KEYS.step, 'payment');
       setStep('payment');
       setNotice(result.data.message);
     } catch (requestError) {
@@ -110,6 +122,8 @@ export default function ShopRegistrationPage({ onBack }) {
               token: registrationToken,
               body: response,
             });
+            sessionStorage.setItem(FLOW_KEYS.step, 'complete');
+            sessionStorage.removeItem(FLOW_KEYS.registrationToken);
             setStep('complete');
             setNotice(verified.data.message || 'Payment verified. Your shop is awaiting administrator approval.');
           } catch (requestError) {
@@ -185,8 +199,14 @@ export default function ShopRegistrationPage({ onBack }) {
           </div>}
 
           {error && step !== 'details' && step !== 'verify' && step !== 'payment' && <div className="form-message error" role="alert">{error}</div>}
-          {step !== 'complete' && <button className="back-link" type="button" onClick={onBack}>← Back to sign in</button>}
-          {step === 'complete' && <button className="back-link" type="button" onClick={onBack}>Return to sign in</button>}
+          {step === 'details' && <button className="back-link" type="button" onClick={onBack}>← Back to sign in</button>}
+          {step === 'complete' && <button className="back-link" type="button" onClick={() => {
+            sessionStorage.removeItem(FLOW_KEYS.registrationId);
+            sessionStorage.removeItem(FLOW_KEYS.registrationToken);
+            sessionStorage.removeItem(FLOW_KEYS.step);
+            sessionStorage.removeItem(FLOW_KEYS.fee);
+            onBack();
+          }}>Return to sign in</button>}
           <p className="terms">Registration payment is separate from customer grocery orders. All grocery orders are Cash on Delivery.</p>
         </div>
       </section>
