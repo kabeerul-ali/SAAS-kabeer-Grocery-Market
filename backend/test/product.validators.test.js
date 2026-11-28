@@ -62,3 +62,28 @@ test('category creation validates category names', () => {
     body: { name: 'Fresh Vegetables' }, params: {}, query: {},
   }).success, true);
 });
+
+test('product updates accept explicit unavailable status and reject empty updates', () => {
+  const good = updateProductSchema.safeParse({
+    body: { isAvailable: 'false' }, params: { productId }, query: {},
+  });
+  const bad = updateProductSchema.safeParse({
+    body: {}, params: { productId }, query: {},
+  });
+  assert.equal(good.success, true);
+  assert.equal(good.data.body.isAvailable, false);
+  assert.equal(bad.success, false);
+});
+
+test('category updates accept activation changes and reject invalid ids', () => {
+  const { categoryUpdateSchema } = require('../src/validators/product.validators');
+  const good = categoryUpdateSchema.safeParse({
+    body: { isActive: 'false' }, params: { categoryId }, query: {},
+  });
+  const bad = categoryUpdateSchema.safeParse({
+    body: { isActive: 'true' }, params: { categoryId: 'invalid' }, query: {},
+  });
+  assert.equal(good.success, true);
+  assert.equal(good.data.body.isActive, false);
+  assert.equal(bad.success, false);
+});
