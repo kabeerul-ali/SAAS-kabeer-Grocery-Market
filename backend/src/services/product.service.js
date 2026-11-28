@@ -124,7 +124,7 @@ async function deactivateProduct(ownerId, productId) {
 async function listOwnerProducts(ownerId, { search = '', page = 1, limit = 20 }) {
   const shop = await getOwnerShop(ownerId);
   const filter = { shop: shop._id, owner: ownerId, isActive: true };
-  if (search) filter.name = { $regex: search.replace(/[.*+?^$\u007b\u007d()|[\\]\\\\]/g, '\\\\$&'), $options: 'i' };
+  if (search) filter.$text = { $search: search };
   const [products, total] = await Promise.all([
     Product.find(filter).populate('category', 'name slug').sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Product.countDocuments(filter),
@@ -199,7 +199,7 @@ async function createCategory(data, actorId, ipAddress) {
 async function updateCategory(categoryId, data, actorId, ipAddress) {
   const category = await ProductCategory.findById(categoryId);
   if (!category) throw new AppError('Category not found.', 404);
-  const before = { name: category.name, description: category.description, isActive: category.isActive };
+  const before = { name: category.name, slug: category.slug, description: category.description, isActive: category.isActive };
   if (data.name !== undefined) {
     category.name = data.name;
     category.slug = slugify(data.name);
