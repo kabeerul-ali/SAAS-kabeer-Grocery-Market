@@ -73,7 +73,7 @@ async function verifyEmail({ registrationId, otp }) {
   const registrationToken = jwt.sign(
     { purpose: 'shop_registration', registrationId: registration._id.toString() },
     process.env.JWT_SECRET,
-    { expiresIn: '30m' },
+    { expiresIn: '24h' },
   );
   return { registrationToken, registrationFee: amountInPaise() / 100, message: 'Email verified. Continue to registration payment.' };
 }
@@ -188,17 +188,17 @@ async function finalizeRegistrationPayment({ orderId, paymentId }) {
       });
     }
 
-    payment.status = 'captured';
-    payment.providerPaymentId = paymentId;
-    payment.capturedAt = new Date();
-    payment.shop = shop._id;
-    await payment.save();
-
     claimed.owner = owner._id;
     claimed.shop = shop._id;
     claimed.status = 'pending_approval';
     claimed.passwordHash = undefined;
     await claimed.save();
+
+    payment.status = 'captured';
+    payment.providerPaymentId = paymentId;
+    payment.capturedAt = new Date();
+    payment.shop = shop._id;
+    await payment.save();
 
     return { status: 'pending_approval', shopId: shop._id.toString(), message: 'Payment verified. Your shop registration is awaiting administrator approval.' };
   } catch (error) {
