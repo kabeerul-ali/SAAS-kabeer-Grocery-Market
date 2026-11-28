@@ -66,3 +66,30 @@
   .form-message.success { color:#b7e2c5; background:#203d2c; }
   .session-card>p { color:var(--muted); }
 }
+
+.owner-entry { margin-top: 20px; color: var(--muted); text-align: center; font-size: 12px; }
+.shop-registration-main { align-items: start; padding-top: 38px; padding-bottom: 38px; }
+.shop-registration-card { width: min(100%, 620px); }
+.shop-registration-card .mobile-brand { margin-bottom: 28px; }
+.shop-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 16px; }
+.shop-form-grid > div { min-width: 0; }
+.shop-form-grid .full-width { grid-column: 1 / -1; }
+.shop-form-grid textarea { width: 100%; box-sizing: border-box; min-height: 72px; padding: 12px 14px; border: 1px solid #dce5dd; border-radius: 8px; outline: none; color: var(--ink); background: #fff; font: inherit; font-size: 13px; resize: vertical; }
+.shop-form-grid textarea:focus { border-color: #62a47b; box-shadow: 0 0 0 3px rgba(35,123,82,.12); }
+.shop-form-grid .location-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.location-heading label { margin: 0; }
+.registration-fee { display: flex; flex-direction: column; gap: 9px; margin: 12px 0 18px; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); }
+.registration-fee > span { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+.registration-fee strong { color: var(--ink); font-size: 34px; letter-spacing: -1px; }
+.registration-fee small { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.registration-fee .pending-status { color: var(--green); font-size: 21px; }
+@media(max-width:600px) {
+  .shop-registration-main { padding: 24px 16px; }
+  .shop-form-grid { grid-template-columns: 1fr; }
+  .shop-form-grid .full-width { grid-column: auto; }
+  .shop-registration-card .mobile-brand { margin-bottom: 30px; }
+}
+@media(prefers-color-scheme:dark) {
+  .shop-form-grid textarea { color: var(--ink); border-color: #3b4b40; background: #1b2920; }
+  .registration-fee { border-color: var(--line); background: #1b2920; }
+}
