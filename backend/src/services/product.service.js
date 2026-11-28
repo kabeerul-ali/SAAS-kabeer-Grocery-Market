@@ -82,14 +82,16 @@ async function adjustInventory(ownerId, productId, { adjustment, reason }) {
   const product = await Product.findOne(filter).select('stockQuantity isAvailable');
   if (!product) throw new AppError('Product not found.', 404);
   const before = product.stockQuantity;
+  if (adjustment < 0 && before < Math.abs(adjustment)) {
+    throw new AppError('Insufficient stock for this adjustment.', 409);
+  }
   const updated = await Product.findOneAndUpdate({
     ...filter,
     stockQuantity: before,
-    ...(adjustment < 0 ? { stockQuantity: { $gte: Math.abs(adjustment), $eq: before } } : {}),
   }, {
     $inc: { stockQuantity: adjustment },
     $set: { isAvailable: before + adjustment > 0 && (product.isAvailable || before === 0) },
-  }, { new: true, runValidators: true }).select('stockQuantity name');
+  }, { new: true, runValidators: true }).select('stockQuantity isAvailable name');
   if (!updated) throw new AppError('Inventory changed in another request or stock is insufficient. Refresh and try again.', 409);
   try {
     await InventoryMovement.create({
@@ -105,7 +107,7 @@ async function adjustInventory(ownerId, productId, { adjustment, reason }) {
     });
     throw error;
   }
-  return { productId, stockQuantity: updated.stockQuantity, isAvailable: updated.stockQuantity > 0 && product.isAvailable };
+  return { productId, stockQuantity: updated.stockQuantity, isAvailable: updated.isAvailable };
 }
 
 async function deactivateProduct(ownerId, productId) {
@@ -163,6 +165,10 @@ async function listCategories() {
   return ProductCategory.find({ isActive: true }).select('name slug description').sort({ name: 1 }).lean();
 }
 
+async function listAllCategories() {
+  return ProductCategory.find().select('name slug description isActive createdAt').sort({ name: 1 }).lean();
+}
+
 async function listInventory(ownerId, productId) {
   const shop = await getOwnerShop(ownerId);
   const product = await Product.findOne({ _id: productId, shop: shop._id, owner: ownerId }).select('_id');
@@ -174,10 +180,15 @@ async function createCategory(data, actorId, ipAddress) {
   const name = data.name.trim();
   try {
     const category = await ProductCategory.create({ name, slug: slugify(name), description: data.description });
-    await AuditLog.create({
-      actor: actorId, action: 'product_category.created', resourceType: 'ProductCategory',
-      resourceId: category._id, details: { name: category.name }, ipAddress,
-    });
+    try {
+      await AuditLog.create({
+        actor: actorId, action: 'product_category.created', resourceType: 'ProductCategory',
+        resourceId: category._id, details: { name: category.name }, ipAddress,
+      });
+    } catch (error) {
+      await ProductCategory.deleteOne({ _id: category._id });
+      throw error;
+    }
     return category;
   } catch (error) {
     if (error.code === 11000) throw new AppError('A category with this name already exists.', 409);
@@ -203,6 +214,8 @@ async function updateCategory(categoryId, data, actorId, ipAddress) {
     });
   } catch (error) {
     if (error.code === 11000) throw new AppError('A category with this name already exists.', 409);
+    Object.assign(category, before);
+    await category.save().catch(() => {});
     throw error;
   }
   return category;
@@ -231,6 +244,6 @@ function productView(product) {
 
 module.exports = {
   createProduct, updateProduct, adjustInventory, deactivateProduct,
-  listOwnerProducts, listPublicProducts, getPublicProduct, listCategories,
+  listOwnerProducts, listPublicProducts, getPublicProduct, listCategories, listAllCategories,
   listInventory, createCategory, updateCategory,
 };
