@@ -16,9 +16,10 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 
 ## Current delivery status
 
-- Phase 1 — foundation and architecture: implemented; user-confirmed backend startup, frontend production build and frontend lint.
-- Phase 2 — authentication and authorization: implemented; user-confirmed 8 backend tests passing, MongoDB/API startup, frontend build and lint. Browser end-to-end authentication and live SMTP delivery remain manual checks.
-- Phase 3 — shop registration and registration payment: backend workflow, responsive owner registration UI, email OTP, Razorpay order creation, server-side payment verification and webhook signature verification implemented. Local test/build/lint and Razorpay/SMTP integration checks are pending.
+- Phase 1 — foundation and architecture: implemented and locally verified by the user (backend startup, frontend production build and lint).
+- Phase 2 — authentication and authorization: implemented and locally verified by the user (8 backend tests, MongoDB/API startup, frontend build and lint). Browser end-to-end authentication and live SMTP delivery remain manual checks.
+- Phase 3 — shop registration and registration payment: implemented; user-confirmed local checks pass (13 backend tests, frontend build/lint and backend startup). End-to-end SMTP OTP and Razorpay test checkout/webhook still require credential-backed manual verification.
+- Phase 4 — admin shop approval: implementation committed on the phase-4-admin-shop-approval branch; automated/local verification pending.
 - Later phases: pending implementation.
 
 ## Local setup
@@ -62,6 +63,29 @@ Required shop fields: shop name, full address, latitude, longitude, owner name, 
 
 Registration OTPs are hashed and expire after ten minutes. Registration sessions expire after twenty-four hours. Razorpay amount and payment status are checked by the backend; the frontend cannot set the fee or mark a payment successful.
 
+## Admin shop approval API
+
+All endpoints are prefixed with /api/admin and require a valid bearer token for a user with the admin role:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | /shops/summary | Counts shops by registration status |
+| GET | /shops?status=pending_approval&page=1&limit=20 | Paginated shop review queue |
+| PATCH | /shops/:shopId/approve | Approve and activate a pending shop |
+| PATCH | /shops/:shopId/reject | Reject a pending shop with a required reason |
+
+Approval/rejection only applies to shops still in pending_approval, preventing repeat or conflicting decisions. Approved shops become active and accepting orders. Rejected shops remain inactive and not accepting orders. Each decision writes an administrative audit record (actor, action, shop resource, timestamp, details and request IP). Owner notification email is sent asynchronously; email failure does not undo the recorded decision.
+
+### Create the first administrator
+
+Public registration cannot create administrator accounts. Configure ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env (use a dedicated email and a unique password of at least 12 characters), then run from backend/:
+
+```bash
+npm run admin:create
+```
+
+The script creates a new admin account only. It refuses to promote or overwrite an existing account. Do not expose or commit the configured credentials.
+
 ## Razorpay webhook setup
 
 Configure a Razorpay webhook for payment.captured pointing to:
@@ -72,4 +96,4 @@ Use a secure public HTTPS endpoint (or a temporary HTTPS tunnel for local testin
 
 ## Verification status
 
-Phase 3 is implemented but not yet locally verified. Run npm test in backend/, npm run build and npm run lint in frontend/. Test OTP email using configured SMTP, then test a ₹2,000 Razorpay test-mode registration. Do not use live payment credentials for development testing.
+For the latest changes, run npm test in backend/, npm run build and npm run lint in frontend/. Test OTP and admin decision emails using configured SMTP, and test registration checkout using Razorpay test mode. Do not use live payment credentials for development testing.

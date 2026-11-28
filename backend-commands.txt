@@ -7,6 +7,10 @@ npm test
 npm run dev
 npm start
 
+# Create the first administrator after setting ADMIN_NAME, ADMIN_EMAIL and
+# ADMIN_PASSWORD in backend/.env. Use a dedicated email and a 12+ character password.
+npm run admin:create
+
 # Health check: GET http://localhost:5000/api/health
 # Customer auth: POST /api/auth/register, POST /api/auth/login, GET /api/auth/me,
 # POST /api/auth/logout, POST /api/auth/forgot-password, POST /api/auth/reset-password
@@ -17,6 +21,13 @@ npm start
 # POST http://localhost:5000/api/shops/registration/payment/order (Bearer registrationToken)
 # POST http://localhost:5000/api/shops/registration/payment/verify (Bearer registrationToken)
 # POST http://localhost:5000/api/shops/registration/payment/webhook (Razorpay webhook)
+
+# Admin shop approval (all require an admin Bearer access token)
+# GET   http://localhost:5000/api/admin/shops/summary
+# GET   http://localhost:5000/api/admin/shops?status=pending_approval
+# PATCH http://localhost:5000/api/admin/shops/<shopId>/approve
+# PATCH http://localhost:5000/api/admin/shops/<shopId>/reject
+# Rejection body: {"reason":"Explain why the registration is rejected"}
 
 # Configure Razorpay webhook URL:
 # https://<your-public-api-host>/api/shops/registration/payment/webhook
