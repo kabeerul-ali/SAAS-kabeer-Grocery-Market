@@ -1,0 +1,28 @@
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const { rateLimit } = require('express-rate-limit');
+const healthRoutes = require('./routes/health.routes');
+const { notFound, errorHandler } = require('./middleware/error.middleware');
+
+const app = express();
+
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(cors({ origin: process.env.FRONTEND_URL?.split(',').map((origin) => origin.trim()) || false, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+app.use('/api', rateLimit({
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+}));
+
+app.use('/api/health', healthRoutes);
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;
