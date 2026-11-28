@@ -33,7 +33,7 @@ export default function ShopRegistrationPage({ onBack }) {
   const [step, setStep] = useState(() => sessionStorage.getItem(FLOW_KEYS.step) || 'details');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(() => sessionStorage.getItem(FLOW_KEYS.step) === 'complete' ? 'Payment verified. Your shop is awaiting administrator approval.' : '');
 
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
 
