@@ -1,5 +1,9 @@
 # Frontend commands
-# Run all commands from: frontend/
+# First sync the repository from its root directory: git pull origin main
+# Run all frontend commands from: frontend/
+
+# Install frontend dependencies
+npm install
 
 # Start the Vite development server
 npm run dev
@@ -12,6 +16,3 @@ npm run lint
 
 # Preview the production build locally
 npm run preview
-
-# When frontend dependencies are added/changed in package.json, run from frontend/:
-npm install
