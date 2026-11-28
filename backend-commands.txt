@@ -1,8 +1,12 @@
 # Backend commands
-# Run all commands from: backend/
+# First sync the repository from its root directory: git pull origin main
+# Then run all backend commands from: backend/
 
 # Install/update backend dependencies after package.json changes
 npm install
+
+# Run automated backend validation and authorization tests
+npm test
 
 # Start the development server (Node.js 20+; uses built-in --watch)
 npm run dev
@@ -10,16 +14,16 @@ npm run dev
 # Start the production server
 npm start
 
-# Run automated backend tests
-npm test
-
 # Verify the health endpoint in a browser or API client:
 # GET http://localhost:5000/api/health
 
-# Authentication API (use an API client such as Postman/Insomnia):
+# Authentication API (use Postman/Insomnia or PowerShell Invoke-RestMethod):
 # POST http://localhost:5000/api/auth/register
 # POST http://localhost:5000/api/auth/login
 # GET  http://localhost:5000/api/auth/me       (Bearer access token)
 # POST http://localhost:5000/api/auth/logout   (Bearer access token)
 # POST http://localhost:5000/api/auth/forgot-password
 # POST http://localhost:5000/api/auth/reset-password
+
+# Password-reset email requires valid EMAIL_HOST, EMAIL_PORT, EMAIL_USER and EMAIL_PASS in backend/.env.
+# JWT_SECRET in backend/.env must be a unique random value of at least 32 characters.
