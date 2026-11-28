@@ -24,7 +24,12 @@ async function startRegistration(input) {
     ownerEmail: input.ownerEmail,
     status: { $in: ['pending_email_verification', 'email_verified', 'payment_pending', 'processing', 'pending_approval'] },
   });
-  if (existingPending) throw new AppError('A shop registration already exists for this email. Continue that registration or contact support.', 409);
+  if (existingPending) {
+    const verificationExpired = existingPending.status === 'pending_email_verification'
+      && existingPending.otpExpiresAt && existingPending.otpExpiresAt < new Date();
+    if (verificationExpired) await ShopRegistration.findByIdAndDelete(existingPending._id);
+    else throw new AppError('A shop registration already exists for this email. Continue that registration or contact support.', 409);
+  }
 
   const otp = crypto.randomInt(0, 1000000).toString().padStart(6, '0');
   const registration = await ShopRegistration.create({
@@ -70,7 +75,7 @@ async function verifyEmail({ registrationId, otp }) {
     process.env.JWT_SECRET,
     { expiresIn: '30m' },
   );
-  return { registrationToken, message: 'Email verified. Continue to registration payment.' };
+  return { registrationToken, registrationFee: amountInPaise() / 100, message: 'Email verified. Continue to registration payment.' };
 }
 
 async function createRegistrationPaymentOrder(registrationId) {
@@ -202,9 +207,9 @@ async function finalizeRegistrationPayment({ orderId, paymentId }) {
   }
 }
 
-async function verifyRegistrationPayment(input) {
+async function verifyRegistrationPayment(input, registrationId) {
   const payment = await Payment.findOne({ providerOrderId: input.razorpay_order_id, type: 'shop_registration' });
-  if (!payment) throw new AppError('Registration payment order not found', 404);
+  if (!payment || payment.shopRegistration.toString() !== registrationId) throw new AppError('Registration payment order not found', 404);
   const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '')
     .update(`${input.razorpay_order_id}|${input.razorpay_payment_id}`).digest('hex');
   const expectedBuffer = Buffer.from(expected, 'hex');
@@ -234,7 +239,6 @@ async function handleRegistrationWebhook(rawBody, signature) {
   return finalizeRegistrationPayment({
     orderId: entity.order_id,
     paymentId: entity.id,
-    signatureVerified: true,
   });
 }
 
