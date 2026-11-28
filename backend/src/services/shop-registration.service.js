@@ -119,6 +119,9 @@ async function finalizeRegistrationPayment({ orderId, paymentId }) {
   const payment = await Payment.findOne({ providerOrderId: orderId, type: 'shop_registration' });
   if (!payment) throw new AppError('Registration payment order not found', 404);
   if (payment.status === 'captured') {
+    if (payment.providerPaymentId && payment.providerPaymentId !== paymentId) {
+      throw new AppError('This registration order was already completed with a different payment reference', 409);
+    }
     const existingRegistration = await ShopRegistration.findById(payment.shopRegistration);
     return { status: existingRegistration?.status || 'pending_approval', shopId: existingRegistration?.shop || null, alreadyProcessed: true };
   }
