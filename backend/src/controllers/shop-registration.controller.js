@@ -17,6 +17,9 @@ async function verifyPayment(req, res) {
   res.status(200).json({ success: true, data: result });
 }
 async function webhook(req, res) {
+  if (!Buffer.isBuffer(req.rawBody)) {
+    return res.status(400).json({ success: false, error: { message: 'A valid JSON webhook body is required' } });
+  }
   const result = await service.handleRegistrationWebhook(req.rawBody, req.headers['x-razorpay-signature']);
   res.status(200).json({ success: true, data: result });
 }
