@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { apiRequest } from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 
 export default function AuthPage() {
   const { login, register } = useAuth();
