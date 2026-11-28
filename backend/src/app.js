@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const { rateLimit } = require('express-rate-limit');
 const healthRoutes = require('./routes/health.routes');
+const authRoutes = require('./routes/auth.routes');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -22,6 +23,7 @@ app.use('/api', rateLimit({
 }));
 
 app.use('/api/health', healthRoutes);
+app.use('/api/auth', authRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
