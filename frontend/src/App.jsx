@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import AuthPage from './pages/customer/AuthPage';
+import ShopRegistrationPage from './pages/owner/ShopRegistrationPage';
 import { useAuth } from './context/useAuth';
 import './App.css';
 
@@ -26,6 +28,10 @@ function SessionView() {
 
 export default function App() {
   const { user, loading } = useAuth();
+  const [showShopRegistration, setShowShopRegistration] = useState(false);
   if (loading) return <main className="loading-screen"><span className="brand-mark">f</span><p>Preparing your local marketplace…</p></main>;
-  return user ? <SessionView /> : <AuthPage />;
+  if (user) return <SessionView />;
+  return showShopRegistration
+    ? <ShopRegistrationPage onBack={() => setShowShopRegistration(false)} />
+    : <AuthPage onShopRegister={() => setShowShopRegistration(true)} />;
 }
