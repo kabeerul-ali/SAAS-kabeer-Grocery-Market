@@ -19,7 +19,7 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 1 — foundation and architecture: implemented and locally verified by the user (backend startup, frontend production build and lint).
 - Phase 2 — authentication and authorization: implemented and locally verified by the user (8 backend tests, MongoDB/API startup, frontend build and lint). Browser end-to-end authentication and live SMTP delivery remain manual checks.
 - Phase 3 — shop registration and registration payment: implemented; user-confirmed local checks pass (13 backend tests, frontend build/lint and backend startup). End-to-end SMTP OTP and Razorpay test checkout/webhook still require credential-backed manual verification.
-- Phase 4 — admin shop approval: implementation committed on the phase-4-admin-shop-approval branch; automated/local verification pending.
+- Phase 4 — admin shop approval: implementation merged into main; four admin validation tests added; local verification pending.
 - Later phases: pending implementation.
 
 ## Local setup
