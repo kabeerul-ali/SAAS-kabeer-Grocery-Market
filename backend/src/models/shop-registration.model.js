@@ -6,7 +6,7 @@ const shopRegistrationSchema = new mongoose.Schema({
   latitude: { type: Number, required: true, min: -90, max: 90 },
   longitude: { type: Number, required: true, min: -180, max: 180 },
   ownerName: { type: String, required: true, trim: true, maxlength: 100 },
-  ownerEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
+  ownerEmail: { type: String, required: true, lowercase: true, trim: true, unique: true, index: true },
   ownerPhone: { type: String, required: true, trim: true, maxlength: 20 },
   gstNumber: { type: String, trim: true, uppercase: true, default: null },
   passwordHash: { type: String, required: true, select: false },
