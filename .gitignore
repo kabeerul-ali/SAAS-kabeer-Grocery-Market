@@ -1,5 +1,17 @@
-.env*
-.env
-node_modules/*
-cmd 
+# Dependencies
 node_modules/
+
+# Local environment files (keep safe examples versioned)
+.env
+.env.*
+!.env.example
+
+# Build and test output
+dist/
+coverage/
+build/
+
+# Logs and runtime artifacts
+*.log
+logs/
+npm-debug.log*
