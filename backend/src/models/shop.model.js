@@ -27,6 +27,9 @@ const shopSchema = new mongoose.Schema({
   registrationPayment: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment', required: true },
   approvedAt: Date,
   approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  rejectedAt: Date,
+  rejectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  rejectionReason: { type: String, trim: true, maxlength: 500 },
 }, { timestamps: true, versionKey: false });
 
 shopSchema.index({ location: '2dsphere' });
