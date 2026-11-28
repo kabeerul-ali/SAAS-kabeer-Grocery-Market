@@ -37,3 +37,20 @@ npm run admin:create
 
 # backend/.env needs a unique JWT_SECRET (32+ chars), MongoDB URI,
 # SMTP credentials and Razorpay test-mode credentials before testing shop registration.
+
+# Product and inventory management
+# Public catalog:
+# GET /api/products?search=apple&category=<categoryId>&sort=price_asc&page=1&limit=20
+# GET /api/products/:productId
+# GET /api/products/categories
+# Shop owner (Bearer shop-owner access token):
+# GET /api/owner/products
+# POST /api/owner/products (multipart/form-data: name, description, categoryId, price, stockQuantity, unit, customUnit, image)
+# PATCH /api/owner/products/:productId (multipart/form-data; image optional)
+# POST /api/owner/products/:productId/inventory (JSON: {"adjustment":5,"reason":"New stock received"})
+# GET /api/owner/products/:productId/inventory
+# DELETE /api/owner/products/:productId (soft-deactivates; history remains)
+# Admin product categories (Bearer admin access token):
+# POST /api/admin/product-categories (JSON: {"name":"Fresh Vegetables","description":"..."})
+# PATCH /api/admin/product-categories/:categoryId (JSON fields: name, description, isActive)
+# Cloudinary credentials in backend/.env are required for product image upload.
