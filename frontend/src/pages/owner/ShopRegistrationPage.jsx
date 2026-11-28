@@ -22,6 +22,7 @@ export default function ShopRegistrationPage({ onBack }) {
   const [registrationId, setRegistrationId] = useState('');
   const [registrationToken, setRegistrationToken] = useState('');
   const [otp, setOtp] = useState('');
+  const [registrationFee, setRegistrationFee] = useState(2000);
   const [step, setStep] = useState('details');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -76,6 +77,7 @@ export default function ShopRegistrationPage({ onBack }) {
         body: { registrationId, otp },
       });
       setRegistrationToken(result.data.registrationToken);
+      setRegistrationFee(result.data.registrationFee);
       setStep('payment');
       setNotice(result.data.message);
     } catch (requestError) {
@@ -142,7 +144,7 @@ export default function ShopRegistrationPage({ onBack }) {
           <div className="mobile-brand"><span className="brand-mark">f</span><span>freshlocal</span></div>
           <span className="eyebrow">SHOP OWNER REGISTRATION · STEP {step === 'details' ? '1 OF 3' : step === 'verify' ? '2 OF 3' : step === 'payment' ? '3 OF 3' : 'COMPLETE'}</span>
           <h2>{step === 'details' ? 'Register your shop' : step === 'verify' ? 'Verify your email' : step === 'payment' ? 'Complete registration' : 'Application submitted'}</h2>
-          <p className="auth-subtitle">{step === 'details' ? 'Tell us about your store and the owner. All fields except GST are required.' : step === 'verify' ? 'Enter the six-digit code sent to your owner email address.' : step === 'payment' ? 'Your email is verified. Complete the one-time ₹2,000 registration fee to submit your shop for review.' : 'Your payment is verified. The admin team will review your shop before it becomes visible to customers.'}</p>
+          <p className="auth-subtitle">{step === 'details' ? 'Tell us about your store and the owner. All fields except GST are required.' : step === 'verify' ? 'Enter the six-digit code sent to your owner email address.' : step === 'payment' ? 'Your email is verified. Complete the one-time registration fee to submit your shop for review.' : 'Your payment is verified. The admin team will review your shop before it becomes visible to customers.'}</p>
 
           {step === 'details' && <form className="auth-form shop-form" onSubmit={beginRegistration}>
             <div className="shop-form-grid">
@@ -171,10 +173,10 @@ export default function ShopRegistrationPage({ onBack }) {
           </form>}
 
           {step === 'payment' && <div className="auth-form">
-            <div className="registration-fee"><span>ONE-TIME SHOP REGISTRATION</span><strong>₹2,000</strong><small>Secure payment powered by Razorpay</small></div>
+            <div className="registration-fee"><span>ONE-TIME SHOP REGISTRATION</span><strong>₹{registrationFee.toLocaleString('en-IN')}</strong><small>Secure payment powered by Razorpay</small></div>
             {error && <div className="form-message error" role="alert">{error}</div>}
             {notice && <div className="form-message success" role="status">{notice}</div>}
-            <button className="submit-button" type="button" onClick={payRegistrationFee} disabled={busy}>{busy ? 'Preparing secure checkout…' : 'Pay ₹2,000 registration fee'}<span>→</span></button>
+            <button className="submit-button" type="button" onClick={payRegistrationFee} disabled={busy}>{busy ? 'Preparing secure checkout…' : `Pay ₹${registrationFee.toLocaleString('en-IN')} registration fee`}<span>→</span></button>
           </div>}
 
           {step === 'complete' && <div className="auth-form">
