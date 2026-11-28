@@ -40,3 +40,25 @@
 @media(max-width:760px) { .owner-product { align-items:flex-start; flex-wrap:wrap; } .owner-product-actions { width:100%; justify-content:flex-start; padding-left:85px; } }
 @media(max-width:560px) { .owner-content { padding:28px 14px 50px; } .owner-heading { align-items:flex-start; } .owner-stats { grid-template-columns:1fr 1fr; } .owner-stats article:last-child { grid-column:1 / -1; } .owner-panel-heading { align-items:stretch; flex-direction:column; padding:18px; } .owner-panel-heading input { width:100%; } .owner-form-grid { grid-template-columns:1fr; } .owner-full { grid-column:auto; } .owner-product { padding:16px; gap:12px; } .owner-product-actions { padding-left:0; } }
 @media(prefers-color-scheme:dark) { .owner-stats article,.owner-panel,.owner-form-grid input:not([type=checkbox]),.owner-form-grid select,.owner-form-grid textarea,.owner-panel-heading input,.owner-cancel,.owner-product-actions button,.admin-modal input { color:var(--ink); border-color:var(--line); background:#1b2920; } .owner-form-grid label { color:var(--ink); } .owner-stock.good { color:#b7e2c5; background:#203d2c; } }
+
+.owner-topbar { min-height:76px; padding:0 clamp(20px,5vw,72px); display:flex; align-items:center; justify-content:space-between; background:#fff; border-bottom:1px solid var(--admin-line); }
+.owner-shell .admin-brand { display:flex; align-items:center; gap:11px; color:#185d3d; text-decoration:none; font-size:19px; font-weight:800; }
+.owner-shell .admin-brand small { margin-left:7px; color:#819087; font-size:9px; letter-spacing:1px; }
+.owner-shell .admin-account { display:flex; align-items:center; gap:18px; color:#536258; font-size:12px; }
+.owner-shell .admin-account button,.owner-shell .admin-refresh { padding:9px 13px; border:1px solid var(--admin-line); border-radius:8px; background:#fff; color:var(--admin-ink); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.owner-shell .admin-alert { margin:0 0 16px; padding:12px 15px; border-radius:8px; font-size:12px; }
+.owner-shell .admin-alert.error { color:#a32c22; background:#fff0ee; }
+.owner-shell .admin-alert.success { color:#236b49; background:#eaf4ee; }
+.owner-shell .admin-empty { padding:35px 20px; color:var(--admin-muted); text-align:center; font-size:13px; }
+.owner-shell .approve-button { min-height:38px; padding:9px 14px; border:0; border-radius:7px; color:#fff; background:var(--admin-green); font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
+.owner-shell .approve-button:disabled { opacity:.6; cursor:wait; }
+.owner-shell .admin-modal-backdrop { position:fixed; inset:0; z-index:5; display:grid; place-items:center; padding:20px; background:rgba(10,20,13,.48); }
+.owner-shell .admin-modal { width:min(100%,440px); padding:27px; border-radius:14px; background:#fff; box-shadow:0 24px 70px rgba(0,0,0,.2); }
+.owner-shell .admin-modal h2 { margin:9px 0; font-size:23px; }
+.owner-shell .admin-modal p { color:var(--admin-muted); font-size:12px; line-height:1.6; }
+.owner-shell .admin-modal label { display:block; margin:20px 0 7px; font-size:11px; font-weight:750; }
+.owner-shell .admin-modal textarea { width:100%; min-height:90px; box-sizing:border-box; padding:11px; border:1px solid var(--admin-line); border-radius:8px; font:inherit; font-size:12px; resize:vertical; }
+.owner-shell .admin-modal-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:18px; }
+.owner-shell .admin-modal-actions>button:first-child { padding:8px 13px; border:1px solid var(--admin-line); border-radius:7px; background:white; font:inherit; font-size:11px; }
+@media(max-width:520px) { .owner-topbar { min-height:65px; padding:0 15px; } .owner-shell .admin-account { gap:8px; } .owner-shell .admin-account span { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } }
+@media(prefers-color-scheme:dark) { .owner-topbar { background:#18231c; border-color:var(--line); } .owner-shell .admin-brand { color:#b7e2c5; } .owner-shell .admin-account { color:var(--ink); } .owner-shell .admin-account button,.owner-shell .admin-refresh,.owner-shell .admin-modal { color:var(--ink); border-color:var(--line); background:#1b2920; } .owner-shell .admin-modal textarea { color:var(--ink); border-color:var(--line); background:#1b2920; } .owner-shell .admin-alert.success { color:#b7e2c5; background:#203d2c; } }
