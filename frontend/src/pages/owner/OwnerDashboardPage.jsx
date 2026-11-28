@@ -15,6 +15,9 @@ export default function OwnerDashboardPage() {
   const [image, setImage] = useState(null);
   const [editing, setEditing] = useState(null);
   const [adjusting, setAdjusting] = useState(null);
+  const [historyProduct, setHistoryProduct] = useState(null);
+  const [movements, setMovements] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [adjustment, setAdjustment] = useState({ amount: '', reason: '' });
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -122,6 +125,20 @@ export default function OwnerDashboardPage() {
     } finally { setBusy(false); }
   }
 
+  async function viewHistory(product) {
+    setHistoryProduct(product);
+    setMovements([]);
+    setHistoryLoading(true);
+    setError('');
+    try {
+      const result = await apiRequest(`/owner/products/${product.id}/inventory`, { token });
+      setMovements(result.data);
+    } catch (requestError) {
+      setError(requestError.message);
+      setHistoryProduct(null);
+    } finally { setHistoryLoading(false); }
+  }
+
   async function deactivate(product) {
     if (!window.confirm(`Deactivate ${product.name}? Historical records will be preserved.`)) return;
     setBusy(true); setError(''); setNotice('');
@@ -178,9 +195,16 @@ export default function OwnerDashboardPage() {
               <img src={product.image?.url} alt="" />
               <div className="owner-product-main"><div className="owner-product-title"><h3>{product.name}</h3><span className={product.stockQuantity > 0 && product.isAvailable ? 'owner-stock good' : 'owner-stock empty'}>{product.stockQuantity > 0 && product.isAvailable ? 'Available' : 'Out of stock / unavailable'}</span></div>
                 <p>{product.category?.name || 'Uncategorized'} · {money(product.price)} / {product.unit === 'other' ? product.customUnit : product.unit}</p><small>Stock: {product.stockQuantity}</small></div>
-              <div className="owner-product-actions"><button type="button" onClick={() => startEdit(product)}>Edit</button><button type="button" onClick={() => { setAdjusting(product); setAdjustment({ amount: '', reason: '' }); }}>Adjust stock</button><button type="button" className="owner-delete" onClick={() => deactivate(product)} disabled={busy}>Deactivate</button></div>
+              <div className="owner-product-actions"><button type="button" onClick={() => startEdit(product)}>Edit</button><button type="button" onClick={() => { setAdjusting(product); setAdjustment({ amount: '', reason: '' }); }}>Adjust stock</button><button type="button" onClick={() => viewHistory(product)}>History</button><button type="button" className="owner-delete" onClick={() => deactivate(product)} disabled={busy}>Deactivate</button></div>
             </article>)}</div>}
         </section>
+        {historyProduct && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryProduct(null); }}>
+          <section className="admin-modal inventory-history-modal"><span className="eyebrow">INVENTORY AUDIT TRAIL</span><h2>{historyProduct.name}</h2>
+            {historyLoading ? <div className="admin-empty">Loading stock movements…</div> : movements.length === 0 ? <div className="admin-empty">No inventory movements recorded yet.</div> :
+              <div className="inventory-history-list">{movements.map((movement) => <article key={movement._id}><div><strong>{movement.type.replace('_', ' ')}</strong><small>{movement.reason || 'No reason provided'}</small><small>{new Date(movement.createdAt).toLocaleString('en-IN')}</small></div><span className={movement.quantityChange > 0 ? 'history-increase' : 'history-decrease'}>{movement.quantityChange > 0 ? '+' : ''}{movement.quantityChange}</span><small>{movement.quantityBefore} → {movement.quantityAfter}</small></article>)}</div>}
+            <div className="admin-modal-actions"><button type="button" onClick={() => setHistoryProduct(null)}>Close</button></div>
+          </section>
+        </div>}
         {adjusting && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAdjusting(null); }}>
           <form className="admin-modal" onSubmit={changeInventory}><span className="eyebrow">INVENTORY CONTROL</span><h2>Adjust {adjusting.name}</h2><p>Current stock: <strong>{adjusting.stockQuantity}</strong>. Use a positive number to add stock or a negative number to remove it.</p>
             <label htmlFor="stock-adjustment">Quantity change</label><input id="stock-adjustment" type="number" step="0.001" value={adjustment.amount} onChange={(event) => setAdjustment((current) => ({ ...current, amount: event.target.value }))} required />
