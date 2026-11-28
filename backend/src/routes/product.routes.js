@@ -12,7 +12,7 @@ const {
 const publicRouter = Router();
 publicRouter.get('/categories', asyncHandler(controller.categories));
 publicRouter.get('/', validate(listProductsSchema), asyncHandler(controller.publicList));
-publicRouter.get('/:productId', asyncHandler(controller.publicDetail));
+publicRouter.get('/:productId', validate(productIdSchema), asyncHandler(controller.publicDetail));
 
 const ownerRouter = Router();
 ownerRouter.use(authenticate, authorize('shop_owner'));
