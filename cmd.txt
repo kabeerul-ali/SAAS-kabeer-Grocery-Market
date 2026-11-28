@@ -1,0 +1,1082 @@
+# MASTER PROJECT COMMAND
+# HYPERLOCAL MULTI-VENDOR GROCERY MARKETPLACE SAAS
+
+## 1. PROJECT IDENTITY
+
+Project Type: Multi-Vendor Hyperlocal Grocery Marketplace SaaS
+
+Project Category: E-commerce / Multi-Vendor Marketplace / Hyperlocal Commerce
+
+Architecture: MERN Stack – Modular Monolithic Architecture
+
+Frontend: React + Vite
+
+Backend: Node.js + Express.js
+
+Database: MongoDB + Mongoose
+
+Payment Gateway: Razorpay
+
+Email Service: Nodemailer
+
+Image Storage: Cloudinary
+
+Primary Currency: INR (₹)
+
+Target Market: Local grocery shops and nearby customers in India.
+
+The platform will connect independent local grocery shops with customers through a centralized location-based online marketplace.
+
+This is NOT a single-vendor grocery store.
+
+This is NOT a platform where the central company owns grocery inventory.
+
+This is a multi-vendor marketplace where independent shop owners register, manage their shops, list their products, receive orders and deliver products directly to customers.
+
+The platform acts as the technology provider, marketplace operator and administrator.
+
+---
+
+# 2. CORE BUSINESS CONCEPT
+
+Build a centralized hyperlocal grocery marketplace where customers can discover and purchase products from registered grocery shops located within a configurable geographical radius.
+
+The platform must support different types of grocery-related businesses, including:
+
+- Vegetable shops
+- Fruit shops
+- General stores
+- Grocery stores
+- Beverage shops
+- Fast-food shops
+- Snacks and packaged food stores
+- Other approved local retail categories
+
+Every shop operates independently but follows the platform's centralized business rules.
+
+The marketplace will have three primary stakeholders:
+
+1. Platform Administrator
+2. Shop Owner
+3. Customer
+
+Each stakeholder must have separate permissions, dashboards and workflows.
+
+---
+
+# 3. BUSINESS MODEL AND REVENUE STRUCTURE
+
+The platform will initially generate revenue through:
+
+### A. Shop Registration Fee
+
+- Initial shop registration fee: ₹2,000.
+- The amount must be configurable through environment configuration.
+- A shop must complete email verification and registration payment.
+- Payment must be verified through Razorpay server-side verification and webhooks.
+- Successful payment does not automatically activate the shop.
+- Every newly registered shop must undergo administrator approval.
+- Only approved and active shops can become publicly visible.
+
+### B. Shop Order Quota
+
+Every shop has an initial order quota of ₹10,000.
+
+- Quota amount must be configurable.
+- Quota is calculated using confirmed order values.
+- Each shop has an independent quota.
+- Cancelled orders must not contribute to quota consumption.
+- The complete last order must be accepted even when it takes the quota beyond ₹10,000.
+- After reaching or exceeding the quota, the shop must automatically stop accepting new orders.
+- Existing orders must continue normally.
+- The shop owner must be able to request a quota reset.
+
+### C. Quota Reset Fee
+
+- Quota reset fee: 2% of eligible owner sales.
+- The percentage must be configurable.
+- Cancelled orders must be excluded from sales calculation.
+- The current recommended calculation basis is successfully delivered orders.
+- The system must calculate the amount on the backend.
+- The owner must pay through Razorpay.
+- The quota must reset only after verified successful payment.
+- Payment failure must not reset the quota.
+- Every reset must create a permanent financial transaction record.
+
+Registration fees and quota reset fees must be maintained as separate financial transaction types.
+
+---
+
+# 4. USER ROLES AND ACCESS CONTROL
+
+## 4.1 PLATFORM ADMINISTRATOR
+
+The administrator has centralized control over the entire platform.
+
+Admin capabilities:
+
+- View platform dashboard.
+- View total registered shops.
+- View active, pending, rejected and disabled shops.
+- Approve shop registrations.
+- Reject shop registrations.
+- Disable and enable shops.
+- View all customers.
+- View all shop owners.
+- View all products.
+- Manage product categories.
+- View all customer orders.
+- View individual shop orders.
+- Monitor order status.
+- Change order status according to permitted transitions.
+- Monitor COD collection status.
+- View registration payments.
+- View quota reset payments.
+- Monitor shop quotas.
+- View product reviews.
+- Moderate inappropriate reviews.
+- View sales reports.
+- View platform analytics.
+- Configure supported business settings.
+- Access administrative audit logs.
+
+Admin actions must be recorded with actor, action, affected resource, timestamp and relevant details.
+
+An administrator-disabled shop must never be reactivated by its owner.
+
+## 4.2 SHOP OWNER
+
+Every shop owner will have a dedicated dashboard.
+
+Shop owner capabilities:
+
+### Shop Profile
+- View shop details.
+- Update permitted shop information.
+- Manage shop image.
+- Manage shop address.
+- Manage business contact information.
+- Manage opening and closing status.
+- Temporarily stop accepting orders.
+
+### Product Management
+- Add products.
+- View products.
+- Edit products.
+- Delete or deactivate products.
+- Upload product images.
+- Change prices.
+- Update quantities.
+- Select categories.
+- Set product availability.
+- Manage product units.
+
+### Order Management
+- View new orders.
+- View confirmed orders.
+- View shipped orders.
+- View delivered orders.
+- View cancelled orders.
+- View customer details relevant to delivery.
+- View order items.
+- Update permitted order statuses.
+- Mark COD as collected after receiving cash.
+- View delivery history.
+
+### Financial Management
+- View total eligible sales.
+- View quota consumption.
+- View remaining quota.
+- View quota history.
+- View reset fee.
+- Pay quota reset fee.
+- View registration payment history.
+- View quota reset payment history.
+
+### Account Management
+- Change password using current password.
+- Forgot password using verified email OTP.
+- Update permitted account details.
+- Secure logout.
+
+A shop owner must never access another shop owner's private data.
+
+## 4.3 CUSTOMER
+
+Customers can access the public marketplace without creating an account.
+
+Customer capabilities:
+
+- Browse nearby shops.
+- View products.
+- Search products.
+- Filter products by category.
+- Filter products by shop.
+- Sort products.
+- View shop details.
+- View product details.
+- View product ratings.
+- View shop ratings.
+- Read reviews.
+- Add products to cart without login.
+- Register an account.
+- Login.
+- Manage delivery addresses.
+- Place COD orders.
+- View order history.
+- Track order status.
+- Cancel orders according to cancellation policy.
+- Submit eligible product reviews.
+- View personal review history.
+- Manage profile.
+
+Customers must only access their own private account, addresses, orders and reviews.
+
+---
+
+# 5. SHOP REGISTRATION SYSTEM
+
+Shop registration must follow a controlled multi-step workflow.
+
+### Required Registration Fields
+
+1. Shop Name
+2. Shop Address
+3. Shop Latitude
+4. Shop Longitude
+5. Owner Name
+6. Owner Email
+7. Owner Phone
+8. GST Number – Optional
+9. Password
+
+### Registration Process
+
+Step 1: Owner submits registration details.
+
+Step 2: Backend validates the information.
+
+Step 3: Email OTP is generated and sent using Nodemailer.
+
+Step 4: Owner verifies email.
+
+Step 5: Razorpay registration payment order is generated.
+
+Step 6: Owner completes ₹2,000 payment.
+
+Step 7: Backend verifies payment using trusted server-side verification.
+
+Step 8: Registration enters Pending Approval status.
+
+Step 9: Administrator reviews the registration.
+
+Step 10: Administrator approves or rejects the shop.
+
+Step 11: Approved shop becomes Active and can appear in the public marketplace.
+
+### Shop Registration Statuses
+
+- Draft
+- Email Verified
+- Payment Pending
+- Pending Approval
+- Active
+- Rejected
+- Disabled
+- Suspended
+
+All transitions must be validated by the backend.
+
+The platform must prevent duplicate payment processing and duplicate shop registrations.
+
+---
+
+# 6. LOCATION-BASED PUBLIC MARKETPLACE
+
+Location-based discovery is the core functionality of this platform.
+
+The customer must discover grocery shops based on geographical proximity.
+
+### Location Acquisition
+
+The system should support:
+
+- Browser geolocation.
+- Manual location selection.
+- Latitude and longitude.
+- Saved customer addresses.
+- Location permission handling.
+
+### Search Radius
+
+Initial search radius: 5 KM.
+
+The radius must be configurable through environment configuration or platform settings.
+
+Use MongoDB 2dsphere geospatial indexing.
+
+The backend must calculate nearby shops using geographical coordinates.
+
+### Shop Visibility Rules
+
+Only shops satisfying all required conditions should appear in the marketplace:
+
+- Admin-approved.
+- Active.
+- Not disabled.
+- Not suspended.
+- Location within configured search radius.
+- Eligible to receive new orders when the customer is shopping.
+
+A shop that has reached its quota must not accept new orders.
+
+Its public profile and previous reviews may remain visible, but its products must not be purchasable.
+
+A temporarily closed shop must remain distinguishable from a permanently disabled shop.
+
+### No Nearby Shop State
+
+If no eligible shop exists within the customer's location radius, display:
+
+"Sorry! No registered grocery shops available in your area."
+
+Provide an option to change or manually select location.
+
+---
+
+# 7. PRODUCT MANAGEMENT AND INVENTORY
+
+Every product must belong to exactly one shop.
+
+A product must contain:
+
+- Product Name
+- Description
+- Category
+- Product Image
+- Selling Price
+- Available Quantity
+- Unit
+- Availability Status
+- Active/Inactive Status
+- Shop Reference
+- Created Date
+- Updated Date
+
+### Supported Product Units
+
+- Piece
+- Packet
+- Kilogram
+- Gram
+- Litre
+- Millilitre
+- Dozen
+- Other configurable units
+
+Support decimal quantities where applicable, such as 0.5 kg.
+
+### Product Rules
+
+- Product owner must match the authenticated shop owner.
+- Product price must be validated server-side.
+- Quantity cannot be negative.
+- Zero quantity automatically means out of stock.
+- Unavailable products cannot be ordered.
+- Inactive products must not appear in public product search.
+- Product images must use Cloudinary.
+- Product deletion must not destroy historical order snapshots.
+- Product stock must be checked again during checkout.
+
+### Inventory Consistency
+
+Implement atomic stock updates or transaction-based inventory management.
+
+Prevent overselling during simultaneous order requests.
+
+Store inventory adjustments and order-related stock movements for traceability.
+
+---
+
+# 8. PUBLIC PRODUCT DISCOVERY
+
+The public marketplace must provide a modern grocery shopping experience.
+
+### Main Features
+
+- Nearby shop discovery.
+- Product listing.
+- Category navigation.
+- Product search.
+- Shop search.
+- Price sorting.
+- Category filtering.
+- Shop filtering.
+- Product availability filtering.
+- Product ratings.
+- Shop ratings.
+- Distance display.
+- Shop profile access.
+- Product details.
+- Product reviews.
+
+The public product card must show:
+
+- Product image.
+- Product name.
+- Selling price.
+- Unit.
+- Shop name.
+- Shop rating.
+- Product rating.
+- Availability.
+- Add to Cart action.
+
+Search results must only include eligible products from permitted shops.
+
+---
+
+# 9. CUSTOMER AUTHENTICATION AND GUEST CART
+
+Customers must be able to browse and add products to their cart without logging in.
+
+### Guest Cart
+
+- Store guest cart in browser LocalStorage.
+- Preserve cart after refresh.
+- Store product identifiers, shop identifiers and quantities.
+- Never trust guest cart prices during final checkout.
+
+### Login and Signup
+
+When a guest attempts to checkout:
+
+1. Redirect to login.
+2. Provide signup option.
+3. Complete customer registration.
+4. Automatically authenticate after successful signup.
+5. Synchronize guest cart with the customer's server-side cart.
+6. Merge duplicate products safely.
+7. Revalidate stock and product availability.
+8. Fetch current prices from the backend.
+
+A logged-in customer's cart must persist across devices and sessions.
+
+If a product becomes unavailable, notify the customer before checkout.
+
+---
+
+# 10. MULTI-VENDOR CART AND CHECKOUT
+
+A single customer cart may contain products from multiple shops.
+
+Example:
+
+- Shop A: ₹500
+- Shop B: ₹700
+- Shop C: ₹300
+- Total: ₹1,500
+
+The customer should experience one unified checkout.
+
+However, backend order management must separate each shop's responsibilities.
+
+### Recommended Order Structure
+
+Parent Order:
+- Customer ID
+- Delivery Address Snapshot
+- Grand Total
+- Overall Order Status
+- Payment Method
+- Creation Date
+
+Individual Shop Orders:
+- Parent Order ID
+- Shop ID
+- Owner ID
+- Products
+- Quantity
+- Product Price Snapshots
+- Shop Subtotal
+- Shop Order Status
+- COD Collection Status
+- Delivery Information
+
+One parent order must contain multiple independent shop orders.
+
+Each shop owner must only receive their own shop order.
+
+### Checkout Workflow
+
+1. Customer selects a saved delivery address or creates a new address.
+2. Backend validates all products.
+3. Backend validates inventory.
+4. Backend validates shop availability.
+5. Backend validates shop quota.
+6. Backend calculates prices.
+7. Customer reviews complete order summary.
+8. Customer confirms Cash on Delivery.
+9. Backend creates parent and shop orders.
+10. Inventory is updated safely.
+11. Quota is updated safely.
+12. Notifications are generated.
+13. Customer receives order confirmation.
+
+The order operation must be transaction-safe and idempotent.
+
+---
+
+# 11. CASH ON DELIVERY SYSTEM
+
+The initial customer payment method is exclusively COD.
+
+Customers pay the shop owner directly during delivery.
+
+Razorpay must not be used for customer grocery purchases in the initial version.
+
+Razorpay is reserved for:
+
+- Shop registration fee.
+- Shop quota reset fee.
+
+### Order Status
+
+- Pending
+- Confirmed
+- Shipped
+- Delivered
+- Cancelled
+
+### Payment Collection Status
+
+- Pending
+- Collected
+- Not Collected
+
+Order status and payment collection status must remain separate.
+
+### Delivery Responsibility
+
+The shop owner is responsible for delivering the shop's products.
+
+For multi-shop orders, each shop manages its own delivery.
+
+The system must maintain separate delivery and payment collection status for every ShopOrder.
+
+The platform administrator must be able to monitor these records.
+
+---
+
+# 12. SHOP QUOTA MANAGEMENT
+
+Every shop has an independent order quota.
+
+Initial quota: ₹10,000.
+
+### Calculation Rules
+
+- Quota is based on confirmed order value.
+- Cancelled orders are excluded.
+- The entire last order is accepted.
+- Quota may exceed ₹10,000 because of the last accepted order.
+- New orders are blocked after quota exhaustion.
+- Existing orders continue normally.
+
+### Important Accounting Rules
+
+Maintain separate records for:
+
+1. Quota consumption.
+2. Eligible sales.
+3. Cancelled order reversals.
+4. Quota reset payments.
+5. New quota allocation.
+
+The quota calculation must be implemented centrally in the backend.
+
+Never calculate or modify quota directly from frontend code.
+
+### Quota Reset
+
+The shop owner requests a reset.
+
+The system calculates the applicable 2% fee using eligible sales.
+
+The initial recommended sales basis is successfully delivered orders, excluding cancelled orders.
+
+The owner completes payment using Razorpay.
+
+After verified successful payment:
+
+- Create a quota reset transaction.
+- Record the payment reference.
+- Reset quota consumption.
+- Restore order acceptance if the shop is otherwise eligible.
+
+Failed or pending payments must never reset quota.
+
+Admin-disabled shops must remain disabled even after a successful quota payment.
+
+---
+
+# 13. SHOP AND PRODUCT REVIEWS
+
+Implement two independent rating systems.
+
+### Product Reviews
+
+Product reviews must support:
+
+- Customer Name
+- Customer ID
+- Product ID
+- Shop ID
+- Rating from 1 to 5
+- Review Text
+- Creation Date
+- Updated Date
+- Verified Purchase Status
+
+Product cards must display average rating and total review count.
+
+Provide a Check Reviews section where all relevant reviews are displayed.
+
+Provide a Leave Review and Rating section for eligible customers.
+
+### Shop Reviews
+
+Customers must also be able to rate their shopping experience with individual shops.
+
+Shop rating must be independent of product rating.
+
+### Review Rules
+
+- Only authenticated customers can review.
+- Reviews require a verified purchase.
+- Prevent unauthorized reviews.
+- Prevent duplicate active reviews for the same purchase.
+- Allow customers to edit eligible reviews.
+- Maintain review history where needed.
+- Recalculate ratings when reviews change or are removed.
+- Shop owners must not be allowed to create fake customer reviews.
+
+---
+
+# 14. CUSTOMER DASHBOARD
+
+Customer dashboard must provide:
+
+- Profile management.
+- Saved addresses.
+- Active orders.
+- Order history.
+- Individual shop order details.
+- COD collection status.
+- Order tracking.
+- Cancelled orders.
+- Product review history.
+- Account security.
+- Logout.
+
+Orders must persist in MongoDB and remain accessible after logout and login from another device.
+
+---
+
+# 15. SHOP OWNER DASHBOARD
+
+The owner dashboard must contain:
+
+### Overview
+- Total Products
+- Available Products
+- Out-of-Stock Products
+- Total Orders
+- Pending Orders
+- Delivered Orders
+- Cancelled Orders
+- Eligible Sales
+- Quota Consumed
+- Remaining Quota
+
+### Product Management
+- Create
+- Read
+- Update
+- Delete
+- Inventory
+- Categories
+- Images
+- Availability
+
+### Order Management
+- New Orders
+- Confirmed Orders
+- Shipped Orders
+- Delivered Orders
+- Cancelled Orders
+- Customer Details
+- Delivery Address
+- Order Amount
+- COD Collection
+
+### Financial Management
+- Registration Payment
+- Sales Records
+- Quota Usage
+- Reset Fee
+- Reset History
+- Payment History
+
+### Shop Settings
+- Shop Profile
+- Business Hours
+- Temporary Closure
+- Order Acceptance
+- Password Management
+
+---
+
+# 16. ADMINISTRATOR DASHBOARD
+
+Build a centralized administration panel.
+
+### Overview
+- Total Revenue
+- Registration Revenue
+- Quota Reset Revenue
+- Total Shops
+- Active Shops
+- Pending Shops
+- Disabled Shops
+- Total Customers
+- Total Orders
+- Delivered Orders
+- Cancelled Orders
+
+### Management Modules
+- Shop Management
+- Customer Management
+- Owner Management
+- Product Management
+- Category Management
+- Order Management
+- Payment Management
+- Quota Management
+- Review Moderation
+- Platform Settings
+- Reports
+- Audit Logs
+
+All administrative operations must have proper permission checks.
+
+---
+
+# 17. NOTIFICATION SYSTEM
+
+Use Nodemailer for transactional email notifications.
+
+Important email events:
+
+- Customer registration.
+- Customer email verification.
+- Shop email verification.
+- Shop registration payment.
+- Shop approval.
+- Shop rejection.
+- New shop order.
+- Order confirmation.
+- Order status updates.
+- Password reset OTP.
+- Quota exhaustion.
+- Quota reset payment.
+- Cancellation notifications.
+
+Email notifications must be generated from trusted backend events.
+
+Notification failures must not accidentally duplicate orders or financial transactions.
+
+---
+
+# 18. DATABASE COLLECTIONS
+
+Recommended MongoDB collections:
+
+1. Users
+2. Shops
+3. Products
+4. Categories
+5. Carts
+6. Orders
+7. ShopOrders
+8. Addresses
+9. Reviews
+10. Payments
+11. QuotaTransactions
+12. Notifications
+13. OTPs
+14. AuditLogs
+
+Use Mongoose references and appropriate indexes.
+
+Important database requirements:
+
+- Unique user email.
+- Unique verified shop-owner email where required.
+- 2dsphere shop location index.
+- Product shop/category indexes.
+- Customer order indexes.
+- Shop order indexes.
+- Payment reference indexes.
+- Review uniqueness constraints.
+- Proper transaction handling.
+
+Use order snapshots for historical prices, product names, shop information and delivery addresses.
+
+---
+
+# 19. TECHNOLOGY STACK
+
+Frontend:
+- React
+- Vite
+- React Router
+- Axios
+- Context API or another justified state management solution
+- Responsive CSS
+
+Backend:
+- Node.js
+- Express.js
+- Mongoose
+- JWT
+- bcrypt
+- Nodemailer
+- Razorpay SDK
+- Cloudinary SDK
+
+Database:
+- MongoDB
+
+Infrastructure:
+- Environment variables
+- HTTPS
+- Centralized error handling
+- Logging
+- API validation
+- Rate limiting
+
+Use a modular monolithic backend.
+
+Do not introduce microservices without a demonstrated requirement.
+
+---
+
+# 20. CONFIGURATION AND ENVIRONMENT VARIABLES
+
+All sensitive configuration must be stored in environment variables.
+
+Required configuration includes:
+
+SHOP_REGISTRATION_FEE=2000
+
+SHOP_ORDER_QUOTA=10000
+
+SHOP_QUOTA_RESET_PERCENT=2
+
+SHOP_SEARCH_RADIUS_KM=5
+
+MONGODB_URI=
+
+JWT_SECRET=
+
+RAZORPAY_KEY_ID=
+
+RAZORPAY_KEY_SECRET=
+
+CLOUDINARY_CLOUD_NAME=
+
+CLOUDINARY_API_KEY=
+
+CLOUDINARY_API_SECRET=
+
+EMAIL_USER=
+
+EMAIL_PASS=
+
+FRONTEND_URL=
+
+Never expose secret keys to the frontend.
+
+Frequently modified commercial settings should eventually be manageable through an authorized admin settings panel, with validated configuration and an auditable history.
+
+---
+
+# 21. SECURITY REQUIREMENTS
+
+Security is mandatory.
+
+Implement:
+
+- Password hashing.
+- JWT authentication.
+- Role-based authorization.
+- Resource ownership checks.
+- OTP expiration.
+- OTP attempt limits.
+- Rate limiting.
+- Server-side validation.
+- Razorpay signature verification.
+- Secure webhook processing.
+- Payment idempotency.
+- Atomic stock updates.
+- Atomic quota updates.
+- MongoDB transaction handling.
+- Image type and size validation.
+- Secure environment configuration.
+- Audit logging.
+- Protection against unauthorized data access.
+
+Never trust frontend-supplied prices, quota amounts, payment status, user roles, shop IDs or order totals.
+
+All sensitive business calculations must happen on the backend.
+
+---
+
+# 22. DEVELOPMENT PHASES
+
+Development must follow this sequence:
+
+Phase 1: Project Foundation and Architecture
+
+Phase 2: Authentication and Authorization
+
+Phase 3: Shop Registration and Payments
+
+Phase 4: Admin Shop Approval
+
+Phase 5: Product and Inventory Management
+
+Phase 6: Public Geolocation Marketplace
+
+Phase 7: Customer Registration and Guest Cart
+
+Phase 8: Multi-Shop Cart and Checkout
+
+Phase 9: COD and Order Management
+
+Phase 10: Quota and Financial Management
+
+Phase 11: Ratings and Reviews
+
+Phase 12: Customer Dashboard
+
+Phase 13: Shop Owner Dashboard
+
+Phase 14: Admin Dashboard
+
+Phase 15: Notifications and Analytics
+
+Phase 16: Testing, Security and Deployment
+
+Every phase must be tested before moving to the next phase.
+
+---
+
+# 23. TESTING REQUIREMENTS
+
+Test the following scenarios:
+
+- Shop registration with valid and invalid information.
+- OTP verification and expiration.
+- Duplicate registration prevention.
+- Razorpay payment success and failure.
+- Duplicate webhook delivery.
+- Admin approval and rejection.
+- Disabled shop visibility.
+- Nearby shop discovery.
+- Location permission denial.
+- Product stock exhaustion.
+- Simultaneous order requests.
+- Guest cart synchronization.
+- Multiple shop checkout.
+- Partial shop-order cancellation.
+- Complete parent-order cancellation.
+- Quota exhaustion.
+- Last order crossing quota.
+- Quota reset payment failure.
+- Successful quota reset.
+- COD collection tracking.
+- Review authorization.
+- Customer and shop-owner access isolation.
+
+No feature should be considered complete merely because its frontend works.
+
+The backend, database and business rules must also be tested.
+
+---
+
+# 24. PERMANENT AI DEVELOPMENT INSTRUCTIONS
+
+You are working on a production-oriented Hyperlocal Multi-Vendor Grocery Marketplace SaaS.
+
+These instructions must remain applicable throughout development.
+
+1. Understand the existing architecture before changing anything.
+2. Never modify established business rules without explicit approval.
+3. Never invent new business requirements.
+4. Never change the approved folder structure without permission.
+5. Never replace existing functionality unnecessarily.
+6. Preserve existing working code.
+7. Use consistent naming conventions.
+8. Keep controllers, routes, models, middleware and services logically separated.
+9. Keep business calculations in backend services.
+10. Implement role-based access control.
+11. Validate every sensitive operation server-side.
+12. Maintain database consistency.
+13. Use transactions where required.
+14. Handle all errors properly.
+15. Never expose environment secrets.
+16. Never trust client-side payment or order calculations.
+17. Keep frontend and backend API contracts synchronized.
+18. Build responsive interfaces for mobile and desktop.
+19. Maintain consistent UI design across all dashboards.
+20. Do not create duplicate functionality.
+21. Test every completed module.
+22. Do not mark a module complete until its entire workflow works.
+23. Explain important architectural changes before implementing them.
+24. Ask before changing permanent business rules.
+25. Do not skip development phases.
+
+When modifying existing code, first inspect the relevant files and understand their dependencies.
+
+When completing a task, report:
+- Files created.
+- Files modified.
+- Features implemented.
+- API changes.
+- Database changes.
+- Testing performed.
+- Remaining issues.
+
+---
+
+# 25. FINAL PROJECT OBJECTIVE
+
+The final objective is to build a reliable, secure, scalable and production-ready hyperlocal grocery marketplace.
+
+Independent grocery shop owners must be able to register and manage their shops.
+
+Customers must be able to discover nearby shops, browse products, add products to a persistent cart and place multi-vendor COD orders.
+
+Shop owners must be able to manage their inventory, process orders and deliver products.
+
+The administrator must have complete operational control over shop approvals, platform orders, payments, quotas and marketplace management.
+
+The platform must preserve financial accuracy, inventory consistency, customer data security and independent shop operations.
+
+This master definition is the project's primary business and technical reference.
+
+No implementation decision may silently contradict these requirements.
+
+**Build the platform as a real multi-vendor business system, not merely as a grocery shopping UI.**
