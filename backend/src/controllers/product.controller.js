@@ -29,7 +29,7 @@ async function publicList(req, res) {
   res.status(200).json({ success: true, data });
 }
 async function publicDetail(req, res) {
-  const data = await service.getPublicProduct(req.params.productId);
+  const data = await service.getPublicProduct(req.validated.params.productId);
   res.status(200).json({ success: true, data });
 }
 async function categories(_req, res) {
@@ -37,11 +37,11 @@ async function categories(_req, res) {
   res.status(200).json({ success: true, data });
 }
 async function createCategory(req, res) {
-  const data = await service.createCategory(req.validated.body, req.user.id);
+  const data = await service.createCategory(req.validated.body, req.user.id, req.ip);
   res.status(201).json({ success: true, data, message: 'Product category created.' });
 }
 async function updateCategory(req, res) {
-  const data = await service.updateCategory(req.validated.params.categoryId, req.validated.body);
+  const data = await service.updateCategory(req.validated.params.categoryId, req.validated.body, req.user.id, req.ip);
   res.status(200).json({ success: true, data, message: 'Product category updated.' });
 }
 
