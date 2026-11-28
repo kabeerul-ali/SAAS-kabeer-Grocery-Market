@@ -13,7 +13,7 @@ async function createPaymentOrder(req, res) {
   res.status(201).json({ success: true, data: result });
 }
 async function verifyPayment(req, res) {
-  const result = await service.verifyRegistrationPayment(req.validated.body);
+  const result = await service.verifyRegistrationPayment(req.validated.body, req.shopRegistrationId);
   res.status(200).json({ success: true, data: result });
 }
 async function webhook(req, res) {
