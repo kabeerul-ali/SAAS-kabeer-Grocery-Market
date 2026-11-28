@@ -1,0 +1,14 @@
+# Backend commands
+# Run all commands from: backend/
+
+# Install backend dependencies after package.json is updated
+npm install
+
+# Start the development server (Node.js 20+; uses built-in --watch)
+npm run dev
+
+# Start the production server
+npm start
+
+# Run automated tests
+npm test
