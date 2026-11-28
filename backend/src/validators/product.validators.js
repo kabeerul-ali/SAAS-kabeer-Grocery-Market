@@ -3,6 +3,7 @@ const { z } = require('zod');
 const request = (body, params = z.object({}), query = z.object({})) => z.object({ body, params, query });
 const id = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
 const unit = z.enum(['piece', 'packet', 'kg', 'g', 'litre', 'ml', 'dozen', 'other']);
+const booleanField = z.preprocess((value) => value === 'true' ? true : value === 'false' ? false : value, z.boolean());
 const productFields = {
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(1200).optional().default(''),
@@ -18,11 +19,12 @@ const createProductSchema = request(z.object(productFields).superRefine((value, 
 }));
 const updateProductSchema = request(z.object({
   name: productFields.name.optional(),
-  description: productFields.description,
+  description: z.string().trim().max(1200).optional(),
   categoryId: productFields.categoryId.optional(),
   price: productFields.price.optional(),
   unit: unit.optional(),
-  customUnit: productFields.customUnit,
+  customUnit: z.string().trim().max(24).optional(),
+  isAvailable: booleanField.optional(),
 }).refine((value) => Object.values(value).some((entry) => entry !== undefined), 'Provide at least one product field'));
 const productIdSchema = request(z.object({}).optional(), z.object({ productId: id }));
 const inventoryAdjustmentSchema = request(z.object({
@@ -44,7 +46,7 @@ const categoryCreateSchema = request(z.object({
 const categoryUpdateSchema = request(z.object({
   name: z.string().trim().min(2).max(60).optional(),
   description: z.string().trim().max(240).optional(),
-  isActive: z.boolean().optional(),
+  isActive: booleanField.optional(),
 }).refine((value) => Object.values(value).some((entry) => entry !== undefined), 'Provide a category field'), z.object({ categoryId: id }));
 
 module.exports = {
