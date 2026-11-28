@@ -1,5 +1,5 @@
 import AuthPage from './pages/customer/AuthPage';
-import { useAuth } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 import './App.css';
 
 function SessionView() {
