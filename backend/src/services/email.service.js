@@ -28,4 +28,14 @@ async function sendPasswordResetOtp(user, otp) {
   });
 }
 
-module.exports = { sendPasswordResetOtp };
+async function sendShopVerificationOtp(registration, otp) {
+  const from = process.env.EMAIL_FROM || process.env.EMAIL_USER;
+  await getTransporter().sendMail({
+    from,
+    to: registration.ownerEmail,
+    subject: 'Verify your FreshLocal shop owner email',
+    text: `Hello ${registration.ownerName}, your shop registration verification code is ${otp}. It expires in 10 minutes. Do not share this code with anyone.`,
+  });
+}
+
+module.exports = { sendPasswordResetOtp, sendShopVerificationOtp };
