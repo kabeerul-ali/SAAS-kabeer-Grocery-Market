@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 
-export default function AuthPage() {
+export default function AuthPage({ onShopRegister }) {
   const { login, register } = useAuth();
   const [mode, setMode] = useState('login');
   const [resetSent, setResetSent] = useState(false);
@@ -109,6 +109,7 @@ export default function AuthPage() {
           ) : (
             <p className="switch-mode">{mode === 'login' ? 'New to FreshLocal?' : 'Already have an account?'} <button type="button" className="text-button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setNotice(''); }}> {mode === 'login' ? 'Create an account' : 'Sign in'}</button></p>
           )}
+          <p className="owner-entry">Own a grocery shop? <button type="button" className="text-button" onClick={onShopRegister}>Register your shop</button></p>
           <p className="terms">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
         </div>
       </section>
