@@ -36,6 +36,10 @@ async function categories(_req, res) {
   const data = await service.listCategories();
   res.status(200).json({ success: true, data });
 }
+async function adminCategories(_req, res) {
+  const data = await service.listAllCategories();
+  res.status(200).json({ success: true, data });
+}
 async function createCategory(req, res) {
   const data = await service.createCategory(req.validated.body, req.user.id, req.ip);
   res.status(201).json({ success: true, data, message: 'Product category created.' });
@@ -47,5 +51,5 @@ async function updateCategory(req, res) {
 
 module.exports = {
   create, update, adjustInventory, deactivate, ownerList, inventory,
-  publicList, publicDetail, categories, createCategory, updateCategory,
+  publicList, publicDetail, categories, adminCategories, createCategory, updateCategory,
 };
