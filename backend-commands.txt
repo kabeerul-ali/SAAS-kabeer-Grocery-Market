@@ -1,7 +1,7 @@
 # Backend commands
 # Run all commands from: backend/
 
-# Install backend dependencies after package.json is updated
+# Install/update backend dependencies after package.json changes
 npm install
 
 # Start the development server (Node.js 20+; uses built-in --watch)
@@ -10,5 +10,16 @@ npm run dev
 # Start the production server
 npm start
 
-# Run automated tests
+# Run automated backend tests
 npm test
+
+# Verify the health endpoint in a browser or API client:
+# GET http://localhost:5000/api/health
+
+# Authentication API (use an API client such as Postman/Insomnia):
+# POST http://localhost:5000/api/auth/register
+# POST http://localhost:5000/api/auth/login
+# GET  http://localhost:5000/api/auth/me       (Bearer access token)
+# POST http://localhost:5000/api/auth/logout   (Bearer access token)
+# POST http://localhost:5000/api/auth/forgot-password
+# POST http://localhost:5000/api/auth/reset-password
