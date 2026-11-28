@@ -1,18 +1,12 @@
 # Frontend commands
-# First sync the repository from its root directory: git pull origin main
+# Pull the latest repository changes from the project root: git pull origin main
 # Run all frontend commands from: frontend/
 
-# Install frontend dependencies
 npm install
-
-# Start the Vite development server
 npm run dev
-
-# Create a production build
 npm run build
-
-# Run ESLint
 npm run lint
-
-# Preview the production build locally
 npm run preview
+
+# Shop registration loads Razorpay Checkout.js from Razorpay's hosted URL.
+# Test checkout needs RAZORPAY_KEY_ID configured on the backend and internet access.
