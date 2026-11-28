@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AuthPage from './pages/customer/AuthPage';
 import ShopRegistrationPage from './pages/owner/ShopRegistrationPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import { useAuth } from './context/useAuth';
 import './App.css';
 
@@ -30,6 +31,7 @@ export default function App() {
   const { user, loading } = useAuth();
   const [showShopRegistration, setShowShopRegistration] = useState(false);
   if (loading) return <main className="loading-screen"><span className="brand-mark">f</span><p>Preparing your local marketplace…</p></main>;
+  if (user?.role === 'admin') return <AdminDashboardPage />;
   if (user) return <SessionView />;
   return showShopRegistration
     ? <ShopRegistrationPage onBack={() => setShowShopRegistration(false)} />

@@ -38,4 +38,14 @@ async function sendShopVerificationOtp(registration, otp) {
   });
 }
 
-module.exports = { sendPasswordResetOtp, sendShopVerificationOtp };
+async function sendShopApprovalNotice(shop, decision, reason = '') {
+  const approved = decision === 'approved';
+  const from = process.env.EMAIL_FROM || process.env.EMAIL_USER;
+  const subject = approved ? 'Your FreshLocal shop is approved' : 'Update on your FreshLocal shop registration';
+  const text = approved
+    ? `Hello ${shop.ownerName}, your shop "${shop.name}" has been approved and is now active on FreshLocal. You can sign in using your registered owner email.`
+    : `Hello ${shop.ownerName}, your shop "${shop.name}" registration was not approved at this time. Reason: ${reason}. If you believe this is an error, please contact platform support.`;
+  await getTransporter().sendMail({ from, to: shop.ownerEmail, subject, text });
+}
+
+module.exports = { sendPasswordResetOtp, sendShopVerificationOtp, sendShopApprovalNotice };

@@ -8,5 +8,6 @@ npm run build
 npm run lint
 npm run preview
 
+# Admin users are routed to the admin shop-approval dashboard after login.
 # Shop registration loads Razorpay Checkout.js from Razorpay's hosted URL.
 # Test checkout needs RAZORPAY_KEY_ID configured on the backend and internet access.
