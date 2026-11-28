@@ -5,41 +5,42 @@
 A modular monolith: one Express API and one MongoDB deployment, with clear domain boundaries. No microservices.
 
 ### Frontend (React + Vite)
-- `app/`: router, providers and application bootstrap
-- `components/`: shared accessible UI components
-- `layouts/`: public, customer, owner and admin shells
-- `pages/customer/`, `pages/owner/`, `pages/admin/`: role-specific screens
-- `services/`: centralized API client and domain API modules
-- `context/`, `hooks/`: shared client state and reusable hooks
-- `styles/`: design tokens, light/dark themes and global CSS
-- `utils/`: frontend helpers
+- app/: router, providers and application bootstrap
+- components/: shared accessible UI components
+- layouts/: public, customer, owner and admin shells
+- pages/customer/, pages/owner/, pages/admin/: role-specific screens
+- services/: centralized API client and domain API modules
+- context/, hooks/: shared client state and reusable hooks
+- styles/: design tokens, light/dark themes and global CSS
+- utils/: frontend helpers
 
 ### Backend (Node.js + Express + Mongoose)
-- `config/`: environment, database and integration configuration
-- `models/`: Mongoose schemas and indexes
-- `routes/`: HTTP route definitions
-- `controllers/`: HTTP boundary only
-- `services/`: authoritative business logic and transactions
-- `middleware/`: authentication, RBAC, validation and error handling
-- `validators/`: request schemas
-- `utils/`: shared primitives
-- `jobs/`: background and scheduled work
+- config/: environment, database and integration configuration
+- models/: Mongoose schemas and indexes
+- routes/: HTTP route definitions
+- controllers/: HTTP boundary only
+- services/: authoritative business logic and transactions
+- middleware/: authentication, RBAC, validation and error handling
+- validators/: request schemas
+- utils/: shared primitives
+- jobs/: background and scheduled work
 
-### Authentication boundary
-- User roles are `customer`, `shop_owner` and `admin`; public signup creates customers only.
-- Shop-owner accounts are provisioned by the controlled shop-registration workflow, not public customer signup.
+### Authentication and shop registration
+- Public signup creates customer accounts only. Shop-owner accounts are created only after verified shop email and verified registration payment.
 - Administrator accounts must be provisioned securely and cannot self-register.
 - Passwords are bcrypt-hashed; JWTs are short-lived bearer credentials and every protected request rechecks active status and token version against MongoDB.
-- Logout increments token version, invalidating existing access tokens.
-- Password reset uses a hashed, six-digit, ten-minute email OTP with a limited number of verification attempts.
-- Sensitive authentication endpoints have rate limits. Authorization is enforced on the API, not just in the UI.
+- Logout increments token version. Password reset uses a hashed six-digit ten-minute email OTP.
+- Shop registration stores a separately bcrypt-hashed pending password, verifies owner email with a hashed six-digit OTP, and issues a short-lived registration-only token.
+- Registration fee is read from SHOP_REGISTRATION_FEE. Razorpay order amount is created server-side in paise; checkout signature and captured payment are verified server-side.
+- Razorpay webhook raw request bytes are HMAC-verified using RAZORPAY_WEBHOOK_SECRET. Payment records use unique Razorpay order/payment references to prevent duplicate financial processing.
+- Successful payment creates a shop-owner account and a shop in pending_approval. It does not activate or publish the shop. Admin approval is a separate phase.
+- Registration payment and future quota-reset payments are distinct payment types. Grocery orders remain COD.
 
 ### Data and security boundaries
-- Users, Shops, Products, Categories, Carts, Orders, ShopOrders, Addresses, Reviews, Payments, QuotaTransactions, Notifications, OTPs and AuditLogs are the planned domain collections.
+- Users, ShopRegistrations, Shops, Products, Categories, Carts, Orders, ShopOrders, Addresses, Reviews, Payments, QuotaTransactions, Notifications and AuditLogs are the planned domain collections.
 - Shop discovery uses a GeoJSON point with a 2dsphere index.
 - All prices, roles, inventory, payment status and quota calculations are backend-authoritative.
 - Parent orders and per-shop orders preserve independent fulfillment.
-- Razorpay is restricted to shop registration and quota reset fees; grocery orders use COD.
 - Secrets remain server-side. Vite variables are public by definition.
 
 ## Delivery sequence
