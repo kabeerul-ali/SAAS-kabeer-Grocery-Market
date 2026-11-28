@@ -33,10 +33,10 @@ app.use('/api', rateLimit({
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/shops/registration', shopRegistrationRoutes);
+app.use('/api/admin/product-categories', productRoutes.adminCategoryRouter);
 app.use('/api/admin', adminRoutes);
 app.use('/api/products', productRoutes.publicRouter);
 app.use('/api/owner/products', productRoutes.ownerRouter);
-app.use('/api/admin/product-categories', productRoutes.adminCategoryRouter);
 app.use(notFound);
 app.use(errorHandler);
 
