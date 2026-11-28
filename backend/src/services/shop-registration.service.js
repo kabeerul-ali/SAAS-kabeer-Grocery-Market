@@ -1,7 +1,6 @@
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
 const ShopRegistration = require('../models/shop-registration.model');
 const Payment = require('../models/payment.model');
 const Shop = require('../models/shop.model');
@@ -111,7 +110,7 @@ async function createRegistrationPaymentOrder(registrationId) {
   return { orderId: order.id, amount, currency: 'INR', keyId: process.env.RAZORPAY_KEY_ID };
 }
 
-async function finalizeRegistrationPayment({ orderId, paymentId, signatureVerified = false, webhook = false }) {
+async function finalizeRegistrationPayment({ orderId, paymentId }) {
   const payment = await Payment.findOne({ providerOrderId: orderId, type: 'shop_registration' });
   if (!payment) throw new AppError('Registration payment order not found', 404);
   if (payment.status === 'captured') {
@@ -120,26 +119,10 @@ async function finalizeRegistrationPayment({ orderId, paymentId, signatureVerifi
   }
 
   const razorpay = getRazorpay();
-  let providerPayment;
-  if (webhook) {
-    providerPayment = await razorpay.payments.fetch(paymentId);
-  } else {
-    providerPayment = await razorpay.payments.fetch(paymentId);
-  }
+  const providerPayment = await razorpay.payments.fetch(paymentId);
   if (providerPayment.order_id !== orderId || providerPayment.amount !== payment.amount
     || providerPayment.currency !== 'INR' || providerPayment.status !== 'captured') {
     throw new AppError('Payment is not captured or does not match the registration amount', 400);
-  }
-
-  if (!signatureVerified) {
-    const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-      .update(`${orderId}|${paymentId}`).digest('hex');
-    // Use constant-time comparison for the checkout signature.
-    const expectedBuffer = Buffer.from(expected, 'hex');
-    const suppliedBuffer = Buffer.from(arguments[0].signature || '', 'hex');
-    if (expectedBuffer.length !== suppliedBuffer.length || !crypto.timingSafeEqual(expectedBuffer, suppliedBuffer)) {
-      throw new AppError('Invalid Razorpay payment signature', 400);
-    }
   }
 
   const registration = await ShopRegistration.findById(payment.shopRegistration).select('+passwordHash');
@@ -151,7 +134,7 @@ async function finalizeRegistrationPayment({ orderId, paymentId, signatureVerifi
     await payment.save();
     return { status: registration.status, shopId: registration.shop, alreadyProcessed: true };
   }
-  if (!['payment_pending', 'processing'].includes(registration.status)) {
+  if (registration.status !== 'payment_pending') {
     throw new AppError('Registration is not awaiting payment', 409);
   }
 
@@ -232,7 +215,6 @@ async function verifyRegistrationPayment(input) {
   return finalizeRegistrationPayment({
     orderId: input.razorpay_order_id,
     paymentId: input.razorpay_payment_id,
-    signatureVerified: true,
   });
 }
 
@@ -253,7 +235,6 @@ async function handleRegistrationWebhook(rawBody, signature) {
     orderId: entity.order_id,
     paymentId: entity.id,
     signatureVerified: true,
-    webhook: true,
   });
 }
 
