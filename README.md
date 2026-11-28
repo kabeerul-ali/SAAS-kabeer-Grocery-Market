@@ -1,48 +1,49 @@
-# Hyperlocal Grocery Marketplace SaaS
+# Hyperlocal Multi-Vendor Grocery Marketplace
 
-A multi-vendor, location-aware grocery marketplace connecting customers with independent local shops. The approved requirements and business rules are defined in [`cmd.txt`](./cmd.txt).
+A MERN modular-monolith marketplace connecting customers with independent nearby grocery shops.
 
-## Architecture
-
-See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the modular monolith structure and 16-phase delivery sequence.
-
-- **Frontend:** React 19 + Vite.
-- **Backend:** Node.js 20+ + Express + Mongoose.
-- **Database:** MongoDB with geospatial indexes and transaction-aware workflows.
-- **Integrations:** Razorpay for shop registration and quota-reset fees only; Nodemailer; Cloudinary.
-
-## Roles
-
-- Customer
-- Shop owner
-- Platform administrator
-
-## Repository setup
-
-- [Frontend commands](./frontend-commands.txt) — execute from `frontend/`.
-- [Backend commands](./backend-commands.txt) — execute from `backend/`.
-- [Backend environment template](./backend/.env.example).
-- [Frontend environment template](./frontend/.env.example).
-
-Copy `backend/.env.example` to `backend/.env` locally and supply real credentials. Never commit `.env` files. The frontend environment may contain only public Vite configuration; never put server secrets in `VITE_*` variables.
-
-## Current implementation status
-
-### Phase 1 — foundation and architecture
-
-- Modular frontend and backend directory boundaries established.
-- Backend package scripts and initial integration dependencies declared.
-- Express application bootstrap, security middleware, request logging, API rate limiting and centralized error responses added.
-- MongoDB connection bootstrap and `GET /api/health` endpoint added.
-- Environment templates, command guides, architecture document and secret-safe Git ignore rules added.
-
-**Verification status:** Repository files were re-fetched from GitHub after writes. Runtime/build/test execution is still pending because dependencies and credentials must be configured in the user's local environment. Do not treat the API as runtime-verified yet.
-
-## Business-critical rules
+## Approved business rules
 
 - Shop registration fee: ₹2,000 (configurable).
-- Initial shop order quota: ₹10,000 per shop (configurable).
+- Initial per-shop order quota: ₹10,000 (configurable).
 - Quota reset fee: 2% of eligible delivered sales (configurable).
-- Nearby discovery radius: 5 KM (configurable).
-- Customer grocery orders: COD only.
-- Razorpay: shop registration and quota reset payments only.
+- Initial shop discovery radius: 5 KM (configurable).
+- Customer grocery orders use Cash on Delivery (COD).
+- Razorpay is reserved for shop registration and quota-reset payments.
+- Shops are independently operated and require administrator approval before public activation.
+
+See cmd.txt for the complete approved product requirements and ARCHITECTURE.md for the delivery architecture.
+
+## Current delivery status
+
+- Phase 1 — foundation and architecture: implemented; local backend startup, frontend build and frontend lint were confirmed by the user.
+- Phase 2 — authentication and authorization: backend customer registration/login, JWT sessions, role authorization middleware, logout invalidation and email-OTP password reset are implemented; local API tests are pending.
+- Later phases: pending implementation.
+
+## Local setup
+
+1. Install backend dependencies from backend/ with npm install.
+2. Copy backend/.env.example to backend/.env and configure MongoDB, a random JWT secret (at least 32 characters), and SMTP credentials for password-reset emails.
+3. Start the API from backend/ with npm run dev.
+4. Install frontend dependencies from frontend/ with npm install, then use npm run dev.
+
+Never commit real .env files or expose server credentials through Vite environment variables.
+
+## Authentication API
+
+All endpoints are prefixed with /api/auth:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | /register | Create a customer account and return a bearer token |
+| POST | /login | Authenticate an active account |
+| GET | /me | Return the authenticated account |
+| POST | /logout | Invalidate all existing access tokens for that account |
+| POST | /forgot-password | Send a time-limited six-digit OTP by email |
+| POST | /reset-password | Verify the OTP and update the password |
+
+Public registration creates customer accounts only. Shop-owner accounts are created through the controlled shop-registration workflow; administrator accounts must be provisioned securely and cannot self-register through the public API.
+
+## Verification status
+
+Runtime verification of Phase 2 endpoints, MongoDB persistence, SMTP delivery and authorization tests is pending user execution. Do not treat external email delivery as verified until configured SMTP credentials are tested.
