@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import AuthContext from './auth-context';
 import { apiRequest } from '../services/api';
 
-const AuthContext = createContext(null);
 const TOKEN_KEY = 'grocery_marketplace_access_token';
 
 export function AuthProvider({ children }) {
@@ -22,10 +22,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!token) {
-      setLoading(false);
-      return undefined;
-    }
+    if (!token) return undefined;
 
     let cancelled = false;
     apiRequest('/auth/me', { token })
@@ -57,6 +54,8 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     try {
       if (token) await apiRequest('/auth/logout', { method: 'POST', token });
+    } catch {
+      // Clear the browser session even if the API is temporarily unreachable.
     } finally {
       clearSession();
     }
@@ -67,10 +66,4 @@ export function AuthProvider({ children }) {
   }), [user, token, loading, login, register, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within AuthProvider');
-  return context;
 }
