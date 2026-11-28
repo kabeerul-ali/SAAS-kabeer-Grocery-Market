@@ -1,0 +1,64 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  createProductSchema, updateProductSchema, inventoryAdjustmentSchema,
+  listProductsSchema, categoryCreateSchema,
+} = require('../src/validators/product.validators');
+
+const categoryId = '507f1f77bcf86cd799439011';
+const productId = '507f1f77bcf86cd799439012';
+
+test('product creation accepts valid rupee price and decimal inventory', () => {
+  const result = createProductSchema.safeParse({
+    body: { name: 'Fresh Apples', categoryId, price: '120.50', stockQuantity: '2.5', unit: 'kg' },
+    params: {}, query: {},
+  });
+  assert.equal(result.success, true);
+  assert.equal(result.data.body.stockQuantity, 2.5);
+});
+
+test('product creation rejects missing image-independent fields and invalid unit', () => {
+  const result = createProductSchema.safeParse({
+    body: { name: 'A', categoryId, price: '-5', stockQuantity: '-1', unit: 'crate' },
+    params: {}, query: {},
+  });
+  assert.equal(result.success, false);
+});
+
+test('other unit requires a custom unit label', () => {
+  const result = createProductSchema.safeParse({
+    body: { name: 'Special item', categoryId, price: 10, stockQuantity: 1, unit: 'other' },
+    params: {}, query: {},
+  });
+  assert.equal(result.success, false);
+});
+
+test('inventory adjustment requires nonzero delta and a reason', () => {
+  const good = inventoryAdjustmentSchema.safeParse({
+    body: { adjustment: '-1.5', reason: 'Damaged stock' },
+    params: { productId }, query: {},
+  });
+  const bad = inventoryAdjustmentSchema.safeParse({
+    body: { adjustment: '0', reason: 'No change' },
+    params: { productId }, query: {},
+  });
+  assert.equal(good.success, true);
+  assert.equal(bad.success, false);
+});
+
+test('public product filters bound pagination and sorting', () => {
+  const good = listProductsSchema.safeParse({
+    body: {}, params: {}, query: { page: '2', limit: '20', sort: 'price_asc' },
+  });
+  const bad = listProductsSchema.safeParse({
+    body: {}, params: {}, query: { limit: '500', sort: 'unknown' },
+  });
+  assert.equal(good.success, true);
+  assert.equal(bad.success, false);
+});
+
+test('category creation validates category names', () => {
+  assert.equal(categoryCreateSchema.safeParse({
+    body: { name: 'Fresh Vegetables' }, params: {}, query: {},
+  }).success, true);
+});
