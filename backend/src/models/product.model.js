@@ -28,7 +28,6 @@ productSchema.index({ name: 'text', description: 'text' });
 
 productSchema.pre('validate', function normalizeAvailability() {
   if (this.stockQuantity <= 0) this.isAvailable = false;
-  else if (this.isActive) this.isAvailable = true;
 });
 
 module.exports = mongoose.model('Product', productSchema);
