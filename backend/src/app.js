@@ -6,6 +6,7 @@ const { rateLimit } = require('express-rate-limit');
 const healthRoutes = require('./routes/health.routes');
 const authRoutes = require('./routes/auth.routes');
 const shopRegistrationRoutes = require('./routes/shop-registration.routes');
+const adminRoutes = require('./routes/admin.routes');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -31,6 +32,7 @@ app.use('/api', rateLimit({
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/shops/registration', shopRegistrationRoutes);
+app.use('/api/admin', adminRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
