@@ -18,8 +18,8 @@ export default function AdminDashboardPage() {
   const [rejecting, setRejecting] = useState(null);
   const [reason, setReason] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async ({ showLoading = true } = {}) => {
+    if (showLoading) setLoading(true);
     setError('');
     try {
       const [stats, pending] = await Promise.all([
@@ -31,11 +31,32 @@ export default function AdminDashboardPage() {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let isCurrent = true;
+
+    async function fetchInitialData() {
+      try {
+        const [stats, pending] = await Promise.all([
+          apiRequest('/admin/shops/summary', { token }),
+          apiRequest('/admin/shops?status=pending_approval&limit=50', { token }),
+        ]);
+        if (!isCurrent) return;
+        setSummary(stats.data);
+        setShops(pending.data.shops);
+      } catch (requestError) {
+        if (isCurrent) setError(requestError.message);
+      } finally {
+        if (isCurrent) setLoading(false);
+      }
+    }
+
+    fetchInitialData();
+    return () => { isCurrent = false; };
+  }, [token]);
 
   async function approve(shop) {
     setBusyId(shop._id);
@@ -44,7 +65,7 @@ export default function AdminDashboardPage() {
     try {
       const result = await apiRequest(`/admin/shops/${shop._id}/approve`, { method: 'PATCH', token, body: {} });
       setNotice(result.message || `${shop.name} approved.`);
-      await load();
+      await load({ showLoading: false });
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -65,7 +86,7 @@ export default function AdminDashboardPage() {
       setNotice(result.message || 'Shop registration rejected.');
       setRejecting(null);
       setReason('');
-      await load();
+      await load({ showLoading: false });
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -85,7 +106,7 @@ export default function AdminDashboardPage() {
       <section className="admin-content">
         <div className="admin-heading">
           <div><span className="eyebrow">PLATFORM CONTROL CENTRE</span><h1>Shop approvals</h1><p>Review paid shop registrations before they become visible to customers.</p></div>
-          <button className="admin-refresh" type="button" onClick={load} disabled={loading}>↻ Refresh</button>
+          <button className="admin-refresh" type="button" onClick={() => load()} disabled={loading}>↻ Refresh</button>
         </div>
 
         {summary && <div className="admin-stats">
