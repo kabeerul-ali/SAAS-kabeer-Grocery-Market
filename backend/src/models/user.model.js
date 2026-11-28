@@ -16,6 +16,8 @@ const userSchema = new mongoose.Schema({
 
 userSchema.pre('save', async function hashPassword() {
   if (!this.isModified('password')) return;
+  // Shop registration stores an already bcrypt-hashed password until payment succeeds.
+  if (/^\$2[aby]\$\d{2}\$/.test(this.password)) return;
   this.password = await bcrypt.hash(this.password, 12);
 });
 
