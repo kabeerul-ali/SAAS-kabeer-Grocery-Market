@@ -62,3 +62,12 @@
 .owner-shell .admin-modal-actions>button:first-child { padding:8px 13px; border:1px solid var(--admin-line); border-radius:7px; background:white; font:inherit; font-size:11px; }
 @media(max-width:520px) { .owner-topbar { min-height:65px; padding:0 15px; } .owner-shell .admin-account { gap:8px; } .owner-shell .admin-account span { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } }
 @media(prefers-color-scheme:dark) { .owner-topbar { background:#18231c; border-color:var(--line); } .owner-shell .admin-brand { color:#b7e2c5; } .owner-shell .admin-account { color:var(--ink); } .owner-shell .admin-account button,.owner-shell .admin-refresh,.owner-shell .admin-modal { color:var(--ink); border-color:var(--line); background:#1b2920; } .owner-shell .admin-modal textarea { color:var(--ink); border-color:var(--line); background:#1b2920; } .owner-shell .admin-alert.success { color:#b7e2c5; background:#203d2c; } }
+
+.inventory-history-modal { max-height:min(82vh,720px); overflow:auto; }
+.inventory-history-list article { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--admin-line); }
+.inventory-history-list article>div { display:flex; flex:1; flex-direction:column; gap:4px; }
+.inventory-history-list strong { font-size:11px; text-transform:capitalize; }
+.inventory-history-list small { color:var(--admin-muted); font-size:9px; }
+.inventory-history-list .history-increase,.inventory-history-list .history-decrease { font-size:12px; font-weight:800; }
+.history-increase { color:#237b52; }
+.history-decrease { color:#b42318; }
