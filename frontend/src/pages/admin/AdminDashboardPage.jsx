@@ -17,17 +17,23 @@ export default function AdminDashboardPage() {
   const [search, setSearch] = useState('');
   const [rejecting, setRejecting] = useState(null);
   const [reason, setReason] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [categoryName, setCategoryName] = useState('');
+  const [categoryDescription, setCategoryDescription] = useState('');
+  const [busyCategory, setBusyCategory] = useState(false);
 
   const load = useCallback(async ({ showLoading = true } = {}) => {
     if (showLoading) setLoading(true);
     setError('');
     try {
-      const [stats, pending] = await Promise.all([
+      const [stats, pending, categoryResult] = await Promise.all([
         apiRequest('/admin/shops/summary', { token }),
         apiRequest('/admin/shops?status=pending_approval&limit=50', { token }),
+        apiRequest('/admin/product-categories', { token }),
       ]);
       setSummary(stats.data);
       setShops(pending.data.shops);
+      setCategories(categoryResult.data);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -40,13 +46,15 @@ export default function AdminDashboardPage() {
 
     async function fetchInitialData() {
       try {
-        const [stats, pending] = await Promise.all([
+        const [stats, pending, categoryResult] = await Promise.all([
           apiRequest('/admin/shops/summary', { token }),
           apiRequest('/admin/shops?status=pending_approval&limit=50', { token }),
+          apiRequest('/admin/product-categories', { token }),
         ]);
         if (!isCurrent) return;
         setSummary(stats.data);
         setShops(pending.data.shops);
+        setCategories(categoryResult.data);
       } catch (requestError) {
         if (isCurrent) setError(requestError.message);
       } finally {
@@ -92,6 +100,34 @@ export default function AdminDashboardPage() {
     } finally {
       setBusyId('');
     }
+  }
+
+  async function createCategory(event) {
+    event.preventDefault();
+    setBusyCategory(true); setError(''); setNotice('');
+    try {
+      const result = await apiRequest('/admin/product-categories', {
+        method: 'POST', token, body: { name: categoryName, description: categoryDescription },
+      });
+      setNotice(result.message || 'Category created.');
+      setCategoryName(''); setCategoryDescription('');
+      await load({ showLoading: false });
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally { setBusyCategory(false); }
+  }
+
+  async function toggleCategory(category) {
+    setBusyCategory(true); setError(''); setNotice('');
+    try {
+      const result = await apiRequest(`/admin/product-categories/${category._id}`, {
+        method: 'PATCH', token, body: { isActive: !category.isActive },
+      });
+      setNotice(result.message || 'Category updated.');
+      await load({ showLoading: false });
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally { setBusyCategory(false); }
   }
 
   const visibleShops = shops.filter((shop) => [shop.name, shop.ownerName, shop.ownerEmail, shop.address]
@@ -140,6 +176,17 @@ export default function AdminDashboardPage() {
                   </div>
                 </article>
               ))}</div>}
+        </section>
+        <section className="admin-panel category-admin-panel">
+          <div className="admin-panel-head"><div><h2>Product categories</h2><p>Manage the categories shop owners can assign to products.</p></div></div>
+          <form className="category-create-form" onSubmit={createCategory}>
+            <div><label htmlFor="category-name">Category name</label><input id="category-name" value={categoryName} onChange={(event) => setCategoryName(event.target.value)} minLength={2} maxLength={60} placeholder="e.g. Fresh Vegetables" required /></div>
+            <div><label htmlFor="category-description">Description (optional)</label><input id="category-description" value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} maxLength={240} placeholder="Short category description" /></div>
+            <button className="approve-button" type="submit" disabled={busyCategory}>Add category</button>
+          </form>
+          {categories.length === 0 ? <div className="admin-empty">No product categories created yet.</div> : <div className="category-admin-list">
+            {categories.map((category) => <article key={category._id}><div><strong>{category.name}</strong><small>{category.description || 'No description'}</small></div><span className={category.isActive ? 'category-active' : 'category-inactive'}>{category.isActive ? 'Active' : 'Inactive'}</span><button type="button" onClick={() => toggleCategory(category)} disabled={busyCategory}>{category.isActive ? 'Deactivate' : 'Activate'}</button></article>)}
+          </div>}
         </section>
         {rejecting && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRejecting(null); }}>
           <form className="admin-modal" onSubmit={reject}>
