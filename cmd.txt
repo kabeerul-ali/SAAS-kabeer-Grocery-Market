@@ -1080,3 +1080,193 @@ This master definition is the project's primary business and technical reference
 No implementation decision may silently contradict these requirements.
 
 **Build the platform as a real multi-vendor business system, not merely as a grocery shopping UI.**
+
+---
+
+# 26. AUTONOMOUS REPOSITORY WORKFLOW AND EXISTING PROJECT STATE
+
+The repository currently has root-level `frontend` and `backend` folders. npm dependencies have already been installed. A root-level `cmd.txt` contains this master project definition.
+
+## 26.1 First Actions
+
+Before writing or changing code:
+
+1. Read `cmd.txt` completely.
+2. Inspect the complete repository, including frontend/backend `package.json`, existing source files, configuration and installed dependencies.
+3. Identify what already exists and what is missing.
+4. Do not assume that an empty-looking folder or an unfamiliar file is safe to delete.
+5. Prepare and establish the complete frontend and backend folder structure.
+6. Present a concise architecture/structure summary in the task report.
+7. Only then begin implementation, following the development phases in this document.
+
+Do not recreate the project, replace its package files or reinstall dependencies without a concrete technical reason.
+
+## 26.2 Independent Technical Decisions
+
+Act as the engineer responsible for delivering the project, not as a code suggestion assistant.
+
+- Make routine implementation and technical decisions independently.
+- Choose secure, maintainable and production-appropriate solutions that fit this document.
+- Inspect relevant code and dependencies before making changes.
+- Debug root causes rather than applying superficial workarounds.
+- Continue through implementation, integration and verification without asking the user to approve every small step.
+- Ask the user only when a genuinely unresolved business rule, irreversible action or credential-dependent choice prevents safe progress.
+- Never invent a business rule. If a requirement is not defined here, use a conservative technical default where possible and document the assumption; request approval if it changes business behavior or money handling.
+
+## 26.3 Command Files — User Runs Commands Manually
+
+Maintain these files in the repository root:
+
+- `frontend-commands.txt`
+- `backend-commands.txt`
+
+Whenever the user must run a terminal command:
+
+- Add it to the correct command file immediately.
+- State the exact working directory (`frontend` or `backend`).
+- Keep commands in the order they should be executed.
+- Include purpose and any prerequisite where useful.
+- Keep the files updated when scripts, dependencies, setup or workflows change.
+- Include commands for development, build, tests, linting, database setup/seeding and other required tasks when applicable.
+- Do not rely on chat messages as the only place where a required command is documented.
+
+The user will execute commands manually. Do not claim a command was run or its result verified unless the environment actually allowed you to run it and observe the result. Never run destructive commands or commands that can delete user data without explicit permission.
+
+## 26.4 Environment Example Files
+
+Maintain:
+
+- `backend/.env.example`
+- `frontend/.env.example` only if the frontend actually requires environment variables.
+
+Rules:
+
+- Add every environment variable referenced by the code.
+- Use descriptive names and safe placeholder values; never put real credentials in example files.
+- Include database, authentication, payment, email, image storage, frontend origin and other required configuration as applicable.
+- Keep actual `.env` files out of Git using `.gitignore`.
+- Never expose server secrets or private API keys through Vite client-side variables.
+- Update the relevant example file whenever a variable is added, renamed or removed.
+- Report which values the user must supply and where they belong.
+- Do not invent or commit credentials.
+
+## 26.5 Frontend Design System and UI Standards
+
+The complete application must have a consistent premium visual design, not disconnected pages made with unrelated styles.
+
+- Use React components and separate external CSS files.
+- Keep styling out of large JSX inline-style blocks; use inline styles only when a genuinely dynamic value requires them.
+- Establish shared design tokens for colors, typography, spacing, radii, shadows, borders, layering and transitions.
+- Create reusable buttons, inputs, form fields, cards, tables, badges, navigation, loaders, empty states, alerts, modals and toast notifications.
+- Maintain consistent layouts and interactions across customer, shop-owner and admin areas.
+- Use accessible labels, keyboard-friendly controls, visible focus states and sufficient color contrast.
+- Provide responsive layouts for mobile, tablet, laptop and desktop. Tables and dashboards must remain usable on narrow screens.
+- Avoid clutter, excessive gradients, unnecessary animation, inconsistent spacing and oversized decorative elements.
+- Use realistic loading, empty, error, success and disabled states. Do not leave dead buttons or placeholder screens presented as finished features.
+
+### Light and Dark Themes
+
+- Provide both Light Mode and Dark Mode.
+- Include a clearly discoverable theme toggle.
+- Persist the selected theme across reloads and navigation.
+- Apply theme tokens consistently to every page, modal, form, table, chart and dashboard.
+- Check text contrast, borders, hover states and disabled states in both themes.
+- Avoid hardcoding colors in individual components when they should use shared theme tokens.
+
+### Modals, Popups and Feedback
+
+- Never use browser-native `alert()`, `confirm()` or `prompt()`.
+- Build reusable in-app modal/dialog components with external CSS.
+- Use custom confirmation dialogs for destructive or important actions such as delete, cancel, disable, reject and logout.
+- Clearly explain the action and provide explicit Confirm and Cancel controls.
+- Support appropriate close behavior, keyboard accessibility and mobile sizing.
+- Use toast notifications for brief success/error feedback; use a modal when the user must make a decision or provide information.
+- Do not use a popup merely to display information that belongs naturally on the page.
+
+### Dashboard Quality
+
+Build role-specific dashboards with clear navigation, useful summaries and operational workflows.
+
+- Admin: platform overview, shops, customers, owners, products, categories, orders, payments, quota, reviews, reports, settings and audit logs.
+- Shop owner: shop profile, products, stock, orders, delivery/COD collection, sales, quota and payment history.
+- Customer: profile, addresses, cart, active orders, order history, tracking and reviews.
+
+Use real backend data. Show meaningful loading, empty and error states. Protect every dashboard route and API with server-side authorization; hiding a menu item is not security.
+
+## 26.6 Implementation and Integration Standards
+
+- Keep the backend modular: routes, controllers, models, middleware, services, validators and configuration should have clear responsibilities.
+- Keep frontend pages, reusable components, layouts, API clients, hooks, state and styles organized consistently.
+- Centralize API configuration and error handling.
+- Keep request/response contracts synchronized between frontend and backend.
+- Validate all important inputs on both client and server; the backend is authoritative.
+- Keep business calculations in backend services, not duplicated across UI components.
+- Use reusable components without creating needless abstraction.
+- Avoid adding libraries when existing dependencies or simple native solutions are sufficient.
+- Add pagination, filtering and search on data-heavy management screens where appropriate.
+- Handle loading, network failures, expired sessions and unauthorized responses gracefully.
+- Do not leave console errors, broken imports, dead links or unfinished TODOs in features reported as complete.
+
+## 26.7 Testing and Self-Review
+
+For each module, verify as much as the available environment permits:
+
+- Frontend build and route rendering.
+- Backend startup and route behavior.
+- API validation and error responses.
+- Authentication, role permissions and resource ownership.
+- Database reads/writes and transaction-sensitive workflows.
+- Payment verification and webhook idempotency logic.
+- Inventory, quota and cancellation consistency.
+- Responsive behavior and both themes.
+- Important success, failure and edge cases.
+
+Use the project's existing test tools where available. Add focused tests for critical business logic, especially payments, orders, stock, quota and authorization. Do not claim live Razorpay, email, Cloudinary or database integration has been verified unless valid credentials and a real test environment were available.
+
+If a required command cannot be run by the agent, add it to the appropriate command file and clearly mark the result as not yet verified by the user.
+
+## 26.8 GitHub and Change Safety
+
+- Work only within the existing repository and preserve unrelated user work.
+- Do not commit `.env`, credentials, tokens, private customer data or generated secrets.
+- Review changes before committing.
+- Do not force-push, rewrite shared history, delete branches or perform destructive repository operations without explicit permission.
+- Keep README and relevant technical documentation current.
+- Do not silently change dependencies, scripts, build tools or project architecture.
+- Explain significant changes and their reasons in the completion report.
+
+## 26.9 Completion Report
+
+After each meaningful module or development phase, report:
+
+1. What was implemented.
+2. Files created and modified.
+3. API, model and database changes.
+4. Commands added or updated in `frontend-commands.txt` and `backend-commands.txt`.
+5. Environment variables added or changed in `.env.example`.
+6. Tests/checks actually performed and their results.
+7. Bugs found and fixed.
+8. What remains incomplete.
+9. What action or credentials are required from the user.
+
+Use accurate statuses:
+- Completed and tested
+- Implemented but not fully tested
+- Waiting for user command or credentials
+- Pending implementation
+
+Never report a feature as complete merely because its page or component exists.
+
+## 26.10 Immediate Starting Task
+
+Start by reading this entire `cmd.txt` and inspecting the current GitHub repository. Then:
+
+1. Report a brief repository audit: existing files, dependencies, gaps and risks.
+2. Propose and establish the complete frontend/backend folder structure.
+3. Identify the implementation phases and dependencies.
+4. Create or update the command files and `.env.example` files as needed.
+5. Begin implementation in the defined phase order.
+6. After each phase, test, debug, update documentation and report the actual result.
+
+The user's responsibility is to provide credentials and manually execute documented terminal commands. The AI developer is responsible for repository changes, implementation, integration, debugging, testing within its available environment and keeping all documentation consistent.
+
