@@ -1,29 +1,26 @@
 # Backend commands
-# First sync the repository from its root directory: git pull origin main
-# Then run all backend commands from: backend/
+# Pull the latest repository changes from the project root: git pull origin main
+# Run all backend commands from: backend/
 
-# Install/update backend dependencies after package.json changes
 npm install
-
-# Run automated backend validation and authorization tests
 npm test
-
-# Start the development server (Node.js 20+; uses built-in --watch)
 npm run dev
-
-# Start the production server
 npm start
 
-# Verify the health endpoint in a browser or API client:
-# GET http://localhost:5000/api/health
+# Health check: GET http://localhost:5000/api/health
+# Customer auth: POST /api/auth/register, POST /api/auth/login, GET /api/auth/me,
+# POST /api/auth/logout, POST /api/auth/forgot-password, POST /api/auth/reset-password
 
-# Authentication API (use Postman/Insomnia or PowerShell Invoke-RestMethod):
-# POST http://localhost:5000/api/auth/register
-# POST http://localhost:5000/api/auth/login
-# GET  http://localhost:5000/api/auth/me       (Bearer access token)
-# POST http://localhost:5000/api/auth/logout   (Bearer access token)
-# POST http://localhost:5000/api/auth/forgot-password
-# POST http://localhost:5000/api/auth/reset-password
+# Shop owner registration
+# POST http://localhost:5000/api/shops/registration/register
+# POST http://localhost:5000/api/shops/registration/verify-email
+# POST http://localhost:5000/api/shops/registration/payment/order (Bearer registrationToken)
+# POST http://localhost:5000/api/shops/registration/payment/verify (Bearer registrationToken)
+# POST http://localhost:5000/api/shops/registration/payment/webhook (Razorpay webhook)
 
-# Password-reset email requires valid EMAIL_HOST, EMAIL_PORT, EMAIL_USER and EMAIL_PASS in backend/.env.
-# JWT_SECRET in backend/.env must be a unique random value of at least 32 characters.
+# Configure Razorpay webhook URL:
+# https://<your-public-api-host>/api/shops/registration/payment/webhook
+# Subscribe to payment.captured and copy its webhook secret to RAZORPAY_WEBHOOK_SECRET.
+
+# backend/.env needs a unique JWT_SECRET (32+ chars), MongoDB URI,
+# SMTP credentials and Razorpay test-mode credentials before testing shop registration.
