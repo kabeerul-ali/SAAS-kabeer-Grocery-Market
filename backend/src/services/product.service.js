@@ -3,6 +3,7 @@ const Product = require('../models/product.model');
 const ProductCategory = require('../models/product-category.model');
 const InventoryMovement = require('../models/inventory-movement.model');
 const Shop = require('../models/shop.model');
+const AuditLog = require('../models/audit-log.model');
 const AppError = require('../utils/app-error');
 const { uploadProductImage, deleteProductImage } = require('../config/cloudinary');
 
@@ -63,8 +64,14 @@ async function updateProduct(ownerId, productId, data, file) {
   if (data.price !== undefined) product.pricePaise = Math.round(data.price * 100);
   if (data.unit !== undefined) product.unit = data.unit;
   if (data.customUnit !== undefined) product.customUnit = data.customUnit;
+  if (data.isAvailable !== undefined) product.isAvailable = data.isAvailable && product.stockQuantity > 0;
   if (uploadedImage) product.image = uploadedImage;
-  await product.save();
+  try {
+    await product.save();
+  } catch (error) {
+    if (uploadedImage) await deleteProductImage(uploadedImage.publicId).catch(() => {});
+    throw error;
+  }
   if (uploadedImage && previousImage) deleteProductImage(previousImage).catch((error) => console.error('Old product image cleanup failed:', error.message));
   return productView(product);
 }
@@ -72,17 +79,18 @@ async function updateProduct(ownerId, productId, data, file) {
 async function adjustInventory(ownerId, productId, { adjustment, reason }) {
   const shop = await getOwnerShop(ownerId);
   const filter = { _id: productId, shop: shop._id, owner: ownerId, isActive: true };
-  const product = await Product.findOne(filter).select('stockQuantity');
+  const product = await Product.findOne(filter).select('stockQuantity isAvailable');
   if (!product) throw new AppError('Product not found.', 404);
   const before = product.stockQuantity;
   const updated = await Product.findOneAndUpdate({
     ...filter,
-    ...(adjustment < 0 ? { stockQuantity: { $gte: Math.abs(adjustment) } } : {}),
+    stockQuantity: before,
+    ...(adjustment < 0 ? { stockQuantity: { $gte: Math.abs(adjustment), $eq: before } } : {}),
   }, {
     $inc: { stockQuantity: adjustment },
-    $set: { isAvailable: before + adjustment > 0 },
+    $set: { isAvailable: before + adjustment > 0 && (product.isAvailable || before === 0) },
   }, { new: true, runValidators: true }).select('stockQuantity name');
-  if (!updated) throw new AppError('Insufficient stock for this adjustment. Refresh and try again.', 409);
+  if (!updated) throw new AppError('Inventory changed in another request or stock is insufficient. Refresh and try again.', 409);
   try {
     await InventoryMovement.create({
       product: productId, shop: shop._id, owner: ownerId,
@@ -93,11 +101,11 @@ async function adjustInventory(ownerId, productId, { adjustment, reason }) {
   } catch (error) {
     await Product.updateOne({ ...filter, stockQuantity: updated.stockQuantity }, {
       $inc: { stockQuantity: -adjustment },
-      $set: { isAvailable: before > 0 },
+      $set: { isAvailable: product.isAvailable },
     });
     throw error;
   }
-  return { productId, stockQuantity: updated.stockQuantity, isAvailable: updated.stockQuantity > 0 };
+  return { productId, stockQuantity: updated.stockQuantity, isAvailable: updated.stockQuantity > 0 && product.isAvailable };
 }
 
 async function deactivateProduct(ownerId, productId) {
@@ -114,7 +122,7 @@ async function deactivateProduct(ownerId, productId) {
 async function listOwnerProducts(ownerId, { search = '', page = 1, limit = 20 }) {
   const shop = await getOwnerShop(ownerId);
   const filter = { shop: shop._id, owner: ownerId, isActive: true };
-  if (search) filter.name = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+  if (search) filter.name = { $regex: search.replace(/[.*+?^$\u007b\u007d()|[\\]\\\\]/g, '\\\\$&'), $options: 'i' };
   const [products, total] = await Promise.all([
     Product.find(filter).populate('category', 'name slug').sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Product.countDocuments(filter),
@@ -123,9 +131,12 @@ async function listOwnerProducts(ownerId, { search = '', page = 1, limit = 20 })
 }
 
 async function listPublicProducts(query) {
+  const eligibleShopIds = await Shop.find({
+    registrationStatus: 'active', isActive: true, isAcceptingOrders: true,
+  }).distinct('_id');
   const filter = {
     isActive: true, isAvailable: true, stockQuantity: { $gt: 0 },
-    shop: { $in: await Shop.find({ registrationStatus: 'active', isActive: true, isAcceptingOrders: true }).distinct('_id') },
+    shop: { $in: eligibleShopIds },
   };
   if (query.category) filter.category = query.category;
   if (query.shop) filter.shop = query.shop;
@@ -159,10 +170,14 @@ async function listInventory(ownerId, productId) {
   return InventoryMovement.find({ product: productId, shop: shop._id }).sort({ createdAt: -1 }).limit(100).lean();
 }
 
-async function createCategory(data, actorId) {
+async function createCategory(data, actorId, ipAddress) {
   const name = data.name.trim();
   try {
     const category = await ProductCategory.create({ name, slug: slugify(name), description: data.description });
+    await AuditLog.create({
+      actor: actorId, action: 'product_category.created', resourceType: 'ProductCategory',
+      resourceId: category._id, details: { name: category.name }, ipAddress,
+    });
     return category;
   } catch (error) {
     if (error.code === 11000) throw new AppError('A category with this name already exists.', 409);
@@ -170,16 +185,23 @@ async function createCategory(data, actorId) {
   }
 }
 
-async function updateCategory(categoryId, data) {
+async function updateCategory(categoryId, data, actorId, ipAddress) {
   const category = await ProductCategory.findById(categoryId);
   if (!category) throw new AppError('Category not found.', 404);
+  const before = { name: category.name, description: category.description, isActive: category.isActive };
   if (data.name !== undefined) {
     category.name = data.name;
     category.slug = slugify(data.name);
   }
   if (data.description !== undefined) category.description = data.description;
   if (data.isActive !== undefined) category.isActive = data.isActive;
-  try { await category.save(); } catch (error) {
+  try {
+    await category.save();
+    await AuditLog.create({
+      actor: actorId, action: 'product_category.updated', resourceType: 'ProductCategory',
+      resourceId: category._id, details: { before, after: { name: category.name, description: category.description, isActive: category.isActive } }, ipAddress,
+    });
+  } catch (error) {
     if (error.code === 11000) throw new AppError('A category with this name already exists.', 409);
     throw error;
   }
