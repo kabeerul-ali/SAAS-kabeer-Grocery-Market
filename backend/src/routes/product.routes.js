@@ -25,6 +25,7 @@ ownerRouter.delete('/:productId', validate(productIdSchema), asyncHandler(contro
 
 const adminCategoryRouter = Router();
 adminCategoryRouter.use(authenticate, authorize('admin'));
+adminCategoryRouter.get('/', asyncHandler(controller.adminCategories));
 adminCategoryRouter.post('/', validate(categoryCreateSchema), asyncHandler(controller.createCategory));
 adminCategoryRouter.patch('/:categoryId', validate(categoryUpdateSchema), asyncHandler(controller.updateCategory));
 
