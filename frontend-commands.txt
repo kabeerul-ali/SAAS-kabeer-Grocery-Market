@@ -1,0 +1,17 @@
+# Frontend commands
+# Run all commands from: frontend/
+
+# Start the Vite development server
+npm run dev
+
+# Create a production build
+npm run build
+
+# Run ESLint
+npm run lint
+
+# Preview the production build locally
+npm run preview
+
+# When frontend dependencies are added/changed in package.json, run from frontend/:
+npm install
