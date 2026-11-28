@@ -60,7 +60,7 @@ All endpoints are prefixed with /api/shops/registration:
 
 Required shop fields: shop name, full address, latitude, longitude, owner name, owner email, owner phone and password. GST number is optional. The owner email must be verified before payment. Successful payment creates a shop-owner account and a shop with pending_approval status; payment alone never activates or publishes the shop.
 
-Registration OTPs are hashed and expire after ten minutes. Registration sessions expire after thirty minutes. Razorpay amount and payment status are checked by the backend; the frontend cannot set the fee or mark a payment successful.
+Registration OTPs are hashed and expire after ten minutes. Registration sessions expire after twenty-four hours. Razorpay amount and payment status are checked by the backend; the frontend cannot set the fee or mark a payment successful.
 
 ## Razorpay webhook setup
 
