@@ -3,6 +3,8 @@
 # Run all backend commands from: backend/
 
 npm install
+# Upgrade the SMTP library to the patched major release (also refreshes package-lock.json):
+npm install nodemailer@^10.6.1
 npm test
 npm run dev
 npm start
