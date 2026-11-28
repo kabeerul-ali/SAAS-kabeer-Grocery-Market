@@ -25,6 +25,15 @@ A modular monolith: one Express API and one MongoDB deployment, with clear domai
 - `utils/`: shared primitives
 - `jobs/`: background and scheduled work
 
+### Authentication boundary
+- User roles are `customer`, `shop_owner` and `admin`; public signup creates customers only.
+- Shop-owner accounts are provisioned by the controlled shop-registration workflow, not public customer signup.
+- Administrator accounts must be provisioned securely and cannot self-register.
+- Passwords are bcrypt-hashed; JWTs are short-lived bearer credentials and every protected request rechecks active status and token version against MongoDB.
+- Logout increments token version, invalidating existing access tokens.
+- Password reset uses a hashed, six-digit, ten-minute email OTP with a limited number of verification attempts.
+- Sensitive authentication endpoints have rate limits. Authorization is enforced on the API, not just in the UI.
+
 ### Data and security boundaries
 - Users, Shops, Products, Categories, Carts, Orders, ShopOrders, Addresses, Reviews, Payments, QuotaTransactions, Notifications, OTPs and AuditLogs are the planned domain collections.
 - Shop discovery uses a GeoJSON point with a 2dsphere index.
