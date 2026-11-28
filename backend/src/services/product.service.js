@@ -54,6 +54,7 @@ async function updateProduct(ownerId, productId, data, file) {
   const product = await Product.findOne({ _id: productId, shop: shop._id, owner: ownerId, isActive: true });
   if (!product) throw new AppError('Product not found.', 404);
   if (data.categoryId) await requireActiveCategory(data.categoryId);
+  if (data.unit === 'other' && !(data.customUnit || product.customUnit)) throw new AppError('Enter the custom product unit.', 400);
   const previousImage = product.image?.publicId;
   let uploadedImage;
   if (file) uploadedImage = await uploadProductImage(file);
@@ -85,6 +86,7 @@ async function adjustInventory(ownerId, productId, { adjustment, reason }) {
   if (adjustment < 0 && before < Math.abs(adjustment)) {
     throw new AppError('Insufficient stock for this adjustment.', 409);
   }
+  if (before + adjustment > 1000000) throw new AppError('Stock quantity exceeds the supported limit.', 400);
   const updated = await Product.findOneAndUpdate({
     ...filter,
     stockQuantity: before,
