@@ -102,6 +102,11 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
         }
         const quotaBefore = shop.quotaConsumedPaise;
         shop.quotaConsumedPaise = Math.max(0, quotaBefore - shopOrder.subtotalPaise);
+        if (shop.quotaBlocked && shop.quotaConsumedPaise < shop.quotaLimitPaise
+          && shop.registrationStatus === 'active' && shop.isActive) {
+          shop.quotaBlocked = false;
+          shop.isAcceptingOrders = true;
+        }
         await shop.save({ session });
         await QuotaTransaction.create([{
           shop: shop._id, owner: shopOrder.owner, type: 'cancellation_reversal',
