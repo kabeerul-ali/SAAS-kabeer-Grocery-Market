@@ -130,3 +130,16 @@ Public marketplace discovery endpoints are available without authentication:
 - `GET /api/products?lat=28.6139&lng=77.2090` — returns only available products from approved, active shops accepting orders within the configured radius. Search, category, shop and sorting filters remain supported.
 
 The server uses the existing MongoDB 2dsphere index and `SHOP_SEARCH_RADIUS_KM` (default 5 km). The radius is controlled by server configuration and cannot be overridden by a client query. The public frontend requests browser geolocation or accepts manually entered latitude/longitude. Location permission denial is handled with a manual-coordinate fallback. This phase provides discovery and product detail views; guest cart and checkout are later phases.
+
+### Phase 6 local branch setup
+
+Run these commands from the project root. First inspect and preserve any local changes (especially backend/package-lock.json); do not discard them.
+
+```bash
+git status --short
+git fetch origin
+git switch -c phase-6-geolocation-marketplace --track origin/phase-6-geolocation-marketplace
+git merge origin/main
+```
+
+If the local Phase 6 branch already exists, use `git switch phase-6-geolocation-marketplace` instead of creating it. The merge brings the latest Phase 5 merge commit on main into the feature branch before local verification.
