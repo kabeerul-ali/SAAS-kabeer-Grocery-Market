@@ -8,7 +8,6 @@ const AuditLog = require('../models/audit-log.model');
 const AppError = require('../utils/app-error');
 const { getRazorpay } = require('./razorpay.service');
 
-const paise = (rupees) => Math.round(rupees * 100);
 function resetPercent() {
   const value = Number(process.env.SHOP_QUOTA_RESET_PERCENT || 2);
   if (!Number.isFinite(value) || value <= 0 || value > 100) throw new AppError('Invalid SHOP_QUOTA_RESET_PERCENT configuration.', 500);
