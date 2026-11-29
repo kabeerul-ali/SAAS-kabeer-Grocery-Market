@@ -88,3 +88,12 @@ Each phase must be verified before advancing. External integrations remain crede
 - Shop image upload reuses the memory-limited image middleware and Cloudinary integration, with replacement cleanup after successful persistence.
 - Order acceptance can be toggled only for an admin-approved active shop. Quota-blocked shops cannot reopen through the owner endpoint; admin disabled state is never overridden.
 - Owner profile endpoints are mounted behind authenticate + shop_owner authorization. No new collections, dependencies or environment variables.
+
+
+### Administrator dashboard (Phase 14)
+- Admin platform services aggregate shop/user/order/payment/product/review totals and expose paginated account, product, payment and audit-log views behind the existing authenticate + admin authorization middleware.
+- Captured Razorpay registration and quota-reset payments are the only amounts reported as platform revenue; customer COD order values are reported separately as operational order activity.
+- Account deactivation increments tokenVersion to invalidate sessions. Deactivating a shop-owner account also disables its shop; reactivating the account does not silently reactivate the shop. Admin shop reactivation requires an active owner and preserves quota-blocked order acceptance.
+- Product moderation uses soft activation flags and preserves historical order snapshots. Product restoration requires an active shop and category.
+- Administrative status changes write AuditLog records. Settings are exposed read-only from environment configuration; database-backed overrides are intentionally not enabled until all business services can consume audited settings consistently.
+- No new collections, dependencies or environment variables.
