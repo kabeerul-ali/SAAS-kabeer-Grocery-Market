@@ -96,7 +96,8 @@ async function createResetPaymentOrder(ownerId) {
   const sales = await eligibleSales(shop._id, periodStart);
   const feePaise = calculateResetFeePaise(sales.totalPaise);
   if (feePaise < 1) throw new AppError('No eligible delivered sales are available for a quota reset fee.', 409);
-  const pending = await Payment.findOne({ shop: shop._id, type: 'quota_reset', status: 'created' }).sort({ createdAt: -1 });
+  const idempotencyKey = `${String(shop._id)}:${new Date(periodStart).getTime()}:${shop.quotaConsumedPaise}`;
+  const pending = await Payment.findOne({ idempotencyKey, type: 'quota_reset', status: 'created' });
   if (pending && pending.amount === feePaise && pending.metadata?.quotaConsumedPaise === shop.quotaConsumedPaise) {
     return { orderId: pending.providerOrderId, amount: feePaise, currency: 'INR', keyId: process.env.RAZORPAY_KEY_ID };
   }
@@ -108,7 +109,7 @@ async function createResetPaymentOrder(ownerId) {
   });
   await Payment.create({
     type: 'quota_reset', status: 'created', amount: feePaise, currency: 'INR',
-    providerOrderId: order.id, shop: shop._id,
+    providerOrderId: order.id, shop: shop._id, idempotencyKey,
     metadata: {
       quotaConsumedPaise: shop.quotaConsumedPaise,
       quotaLimitPaise: shop.quotaLimitPaise,
