@@ -31,7 +31,7 @@ A modular monolith: one Express API and one MongoDB deployment, with clear domai
 - Product prices are persisted as integer paise. Product quantities support decimals and are bounded to prevent invalid stock values.
 - Product images are uploaded to Cloudinary through a memory-limited multipart endpoint; only secure image URLs and Cloudinary public IDs are stored.
 - Product deactivation is soft deletion so historical order snapshots and image references remain available.
-- Inventory adjustments use a conditional atomic stock update and create an InventoryMovement audit record with before/after quantities, actor, reason and timestamp. Checkout stock reservation/decrement is intentionally deferred to the order phase.
+- Inventory adjustments use a conditional atomic stock update and create an InventoryMovement audit record with before/after quantities, actor, reason and timestamp. Checkout stock reservation/decrement is performed by the Phase 8 transactional order service with conditional stock updates and inventory movement records.
 - Public product discovery only returns active, available, in-stock products belonging to approved, active shops currently accepting orders.
 
 ### Authentication and shop registration
@@ -49,7 +49,7 @@ A modular monolith: one Express API and one MongoDB deployment, with clear domai
 - Users, ShopRegistrations, Shops, Products, Categories, Carts, Orders, ShopOrders, Addresses, Reviews, Payments, QuotaTransactions, Notifications and AuditLogs are the planned domain collections.
 - Shop discovery uses a GeoJSON point with a 2dsphere index.
 - All prices, roles, inventory, payment status and quota calculations are backend-authoritative.
-- Parent orders and per-shop orders preserve independent fulfillment.
+- Parent orders and per-shop orders preserve independent fulfillment. Checkout uses MongoDB transactions, idempotency keys, product/price/address snapshots, per-shop quota consumption and COD-only payment status. MongoDB must run as a replica set or sharded cluster for checkout transactions.
 - Secrets remain server-side. Vite variables are public by definition.
 
 ## Delivery sequence
