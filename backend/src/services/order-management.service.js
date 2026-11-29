@@ -54,7 +54,8 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
   ]);
   return {
     orders: orders.map((order) => ({
-      id: String(order._id), orderId: String(order.order), orderNumber: order.order?.orderNumber || '',
+      id: String(order._id), orderId: String(order.order?._id || order.order),
+      orderNumber: order.order?.orderNumber || '',
       shopName: order.shop?.name || 'Your shop', status: order.status,
       paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus,
       subtotal: order.subtotalPaise / 100, items: order.items,
@@ -65,12 +66,13 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
   };
 }
 
-async function updateOwnerOrderStatus(ownerId, shopOrderId, nextStatus) {
+async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nextStatus }) {
   const session = await mongoose.startSession();
   let updatedOrder;
   try {
     await session.withTransaction(async () => {
-      const shopOrder = await ShopOrder.findOne({ _id: shopOrderId, owner: ownerId }).session(session);
+      const filter = { _id: shopOrderId, ...(ownerId ? { owner: ownerId } : {}) };
+      const shopOrder = await ShopOrder.findOne(filter).session(session);
       if (!shopOrder) throw new AppError('Order not found for this shop.', 404);
       if (!transitions[shopOrder.status]?.includes(nextStatus)) {
         throw new AppError(`Order cannot move from ${shopOrder.status} to ${nextStatus}.`, 409);
@@ -91,9 +93,9 @@ async function updateOwnerOrderStatus(ownerId, shopOrderId, nextStatus) {
           product.isAvailable = product.isActive && after > 0;
           await product.save({ session });
           await InventoryMovement.create([{
-            product: product._id, shop: shop._id, owner: ownerId, type: 'correction',
+            product: product._id, shop: shop._id, owner: shopOrder.owner, type: 'correction',
             quantityChange: item.quantity, quantityBefore: before, quantityAfter: after,
-            reason: `Cancelled shop order ${shopOrder._id}`, actor: ownerId,
+            reason: `Cancelled shop order ${shopOrder._id}`, actor: actorId,
           }], { session });
         }
         shop.quotaConsumedPaise = Math.max(0, shop.quotaConsumedPaise - shopOrder.subtotalPaise);
@@ -104,7 +106,7 @@ async function updateOwnerOrderStatus(ownerId, shopOrderId, nextStatus) {
       shopOrder.status = nextStatus;
       await shopOrder.save({ session });
       await AuditLog.create([{
-        actor: ownerId, action: nextStatus === 'cancelled' ? 'order.shop_cancelled' : 'order.shop_status_updated',
+        actor: actorId, action: nextStatus === 'cancelled' ? 'order.shop_cancelled' : 'order.shop_status_updated',
         resourceType: 'ShopOrder', resourceId: shopOrder._id,
         details: { orderId: String(shopOrder.order), from: previousStatus, to: nextStatus },
       }], { session });
@@ -115,6 +117,14 @@ async function updateOwnerOrderStatus(ownerId, shopOrderId, nextStatus) {
     await session.endSession();
   }
   return { id: String(updatedOrder._id), status: updatedOrder.status, cancelledAt: updatedOrder.cancelledAt || null };
+}
+
+async function updateOwnerOrderStatus(ownerId, shopOrderId, nextStatus) {
+  return updateShopOrderStatus({ ownerId, actorId: ownerId, shopOrderId, nextStatus });
+}
+
+async function updateAdminOrderStatus(actorId, shopOrderId, nextStatus) {
+  return updateShopOrderStatus({ actorId, shopOrderId, nextStatus });
 }
 
 async function markCodCollected(ownerId, shopOrderId) {
@@ -182,5 +192,6 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
 
 module.exports = {
   transitions, deriveParentStatus, derivePaymentStatus,
-  listOwnerOrders, updateOwnerOrderStatus, markCodCollected, listAdminOrders,
+  listOwnerOrders, updateOwnerOrderStatus, updateAdminOrderStatus,
+  markCodCollected, listAdminOrders,
 };
