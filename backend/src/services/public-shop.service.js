@@ -23,7 +23,7 @@ async function findNearbyShops({ lat, lng }) {
     { $limit: 50 },
     {
       $project: {
-        name: 1, address: 1, location: 1, ownerPhone: 1,
+        name: 1, address: 1, location: 1, ownerPhone: 1, image: 1,
         isAcceptingOrders: 1, distanceMeters: 1,
       },
     },
@@ -43,6 +43,7 @@ async function findNearbyShops({ lat, lng }) {
         id: String(shop._id),
         name: shop.name,
         address: shop.address,
+        image: shop.image || null,
         phone: shop.ownerPhone,
         location: shop.location,
         isAcceptingOrders: shop.isAcceptingOrders,
@@ -61,7 +62,7 @@ async function getPublicShop(shopId) {
     _id: shopId,
     registrationStatus: 'active',
     isActive: true,
-  }).select('name address location ownerPhone isAcceptingOrders createdAt').lean();
+  }).select('name address location ownerPhone image isAcceptingOrders createdAt').lean();
 
   if (!shop) throw new AppError('Shop not found.', 404);
   const [rating] = await Review.aggregate([
@@ -72,6 +73,7 @@ async function getPublicShop(shopId) {
     id: String(shop._id),
     name: shop.name,
     address: shop.address,
+    image: shop.image || null,
     phone: shop.ownerPhone,
     location: shop.location,
     isAcceptingOrders: shop.isAcceptingOrders,
