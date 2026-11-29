@@ -13,6 +13,8 @@ export default function AdminOrdersPanel() {
   const [paymentStatus, setPaymentStatus] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState('');
+  const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -28,6 +30,19 @@ export default function AdminOrdersPanel() {
 
   useEffect(() => { load(); }, [load]);
 
+  async function updateStatus(shopOrderId, nextStatus) {
+    if (nextStatus === 'cancelled' && !window.confirm('Cancel this shop order and return its items to stock?')) return;
+    setBusyId(shopOrderId); setError(''); setNotice('');
+    try {
+      const result = await apiRequest(`/admin/orders/${shopOrderId}/status`, {
+        method: 'PATCH', token, body: { status: nextStatus },
+      });
+      setNotice(result.message || 'Shop order updated.');
+      await load();
+    } catch (requestError) { setError(requestError.message); }
+    finally { setBusyId(''); }
+  }
+
   return (
     <section className="admin-panel owner-orders-panel">
       <div className="admin-panel-head"><div><h2>Order & COD monitor</h2><p>Platform-wide parent orders and each independent shop's fulfillment and cash collection.</p></div>
@@ -38,6 +53,7 @@ export default function AdminOrdersPanel() {
         </div>
       </div>
       {error && <div className="orders-alert error" role="alert">{error}</div>}
+      {notice && <div className="orders-alert success" role="status">{notice}</div>}
       {loading ? <div className="admin-empty">Loading platform orders…</div> : orders.length === 0 ? <div className="admin-empty">No orders match the selected filters.</div> :
         <div className="shop-order-list">{orders.map((order) => (
           <article className="shop-order-card" key={order.id}>
@@ -45,7 +61,7 @@ export default function AdminOrdersPanel() {
               <div className="shop-order-badges"><span className={`order-status ${order.status}`}>{labels[order.status]}</span><span className={`order-payment ${order.paymentStatus}`}>{order.paymentStatus.replace('_', ' ')}</span></div>
             </div>
             <div className="shop-order-footer"><strong>{money(order.total)}</strong><span>{order.shopOrders.length} shop order(s)</span></div>
-            <div className="admin-order-shops">{order.shopOrders.map((child) => <div key={child.id}><strong>{child.shopName}</strong><span>{child.ownerName} · {child.ownerEmail}</span><span>{labels[child.status]}</span><span>{child.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span><b>{money(child.subtotal)}</b></div>)}</div>
+            <div className="admin-order-shops">{order.shopOrders.map((child) => <div key={child.id}><strong>{child.shopName}</strong><span>{child.ownerName} · {child.ownerEmail}</span><span>{labels[child.status]}</span><span>{child.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span><b>{money(child.subtotal)}</b><div className="admin-order-actions">{(child.status === 'pending' ? [['confirmed','Accept'],['cancelled','Cancel']] : child.status === 'confirmed' ? [['shipped','Ship'],['cancelled','Cancel']] : child.status === 'shipped' ? [['delivered','Deliver']] : []).map(([next,label]) => <button type="button" key={next} disabled={busyId === child.id} onClick={() => updateStatus(child.id,next)}>{busyId === child.id ? 'Wait…' : label}</button>)}</div></div>)}</div>
           </article>
         ))}</div>}
     </section>
