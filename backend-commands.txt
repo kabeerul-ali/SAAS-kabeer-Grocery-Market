@@ -54,3 +54,9 @@ npm run admin:create
 # POST /api/admin/product-categories (JSON: {"name":"Fresh Vegetables","description":"..."})
 # PATCH /api/admin/product-categories/:categoryId (JSON fields: name, description, isActive)
 # Cloudinary credentials in backend/.env are required for product image upload.
+
+# Phase 6: public geolocation marketplace (no authentication required)
+# GET /api/shops/nearby?lat=28.6139&lng=77.2090
+# GET /api/shops/<shopId>
+# GET /api/products?lat=28.6139&lng=77.2090&search=apple&category=<categoryId>&sort=price_asc
+# Search radius is configured by SHOP_SEARCH_RADIUS_KM (default 5 km).
