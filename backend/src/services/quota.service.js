@@ -43,10 +43,9 @@ async function getOwnerShop(ownerId, session) {
 }
 async function eligibleSales(shopId, periodStart, session) {
   const match = { shop: shopId, status: 'delivered' };
-  if (periodStart) match.deliveredAt = { $gte: periodStart };
-  const [result] = await ShopOrder.aggregate([
-    { $match: match },
-    { $group: { _id: null, totalPaise: { $sum: '$subtotalPaise' }, count: { $sum: 1 } } },
+  const pipeline = [{ $match: match }];
+  if (periodStart) pipeline.push({ $match: { $expr: { $gte: [{ $ifNull: ['$deliveredAt', '$updatedAt'] }, periodStart] } } });
+  pipeline.push({ $group: { _id: null, totalPaise: { $sum: '$subtotalPaise' }, count: { $sum: 1 } } },
   ]);
   return { totalPaise: result?.totalPaise || 0, count: result?.count || 0 };
 }
@@ -54,7 +53,10 @@ async function getOwnerQuota(ownerId) {
   const shop = await getOwnerShop(ownerId);
   const sales = await eligibleSales(shop._id, shop.quotaPeriodStartedAt || shop.createdAt);
   const transactions = await QuotaTransaction.find({ shop: shop._id }).sort({ createdAt: -1 }).limit(50).lean();
-  const payments = await Payment.find({ shop: shop._id, type: 'quota_reset' }).sort({ createdAt: -1 }).limit(25).lean();
+  const [payments, registrationPayment] = await Promise.all([
+    Payment.find({ shop: shop._id, type: 'quota_reset' }).sort({ createdAt: -1 }).limit(25).lean(),
+    Payment.findById(shop.registrationPayment).lean(),
+  ]);
   return {
     quota: quotaView(shop, sales.totalPaise),
     sales: { deliveredOrderCount: sales.count, eligibleSales: sales.totalPaise / 100 },
@@ -63,6 +65,11 @@ async function getOwnerQuota(ownerId) {
       quotaBefore: item.quotaBeforePaise / 100, quotaAfter: item.quotaAfterPaise / 100,
       description: item.description, createdAt: item.createdAt,
     })),
+    registrationPayment: registrationPayment ? {
+      status: registrationPayment.status, amount: registrationPayment.amount / 100,
+      providerPaymentId: registrationPayment.providerPaymentId || null,
+      capturedAt: registrationPayment.capturedAt || null,
+    } : null,
     payments: payments.map((item) => ({
       id: String(item._id), status: item.status, amount: item.amount / 100,
       providerPaymentId: item.providerPaymentId || null, createdAt: item.createdAt,
@@ -143,7 +150,10 @@ async function finalizeReset({ orderId, paymentId }) {
       const periodStart = shop.quotaPeriodStartedAt || shop.createdAt;
       shop.quotaConsumedPaise = 0;
       shop.quotaPeriodStartedAt = new Date();
-      shop.isAcceptingOrders = true;
+      if (shop.quotaBlocked) {
+        shop.quotaBlocked = false;
+        shop.isAcceptingOrders = true;
+      }
       await shop.save({ session });
       await QuotaTransaction.create([{
         shop: shop._id, owner: shop.owner, type: 'reset', amountPaise: payment.amount,
@@ -200,7 +210,7 @@ async function listAdminQuotas({ page, limit, status }) {
     { $match: { shop: { $in: shopIds }, status: 'delivered' } },
     { $lookup: { from: 'shops', localField: 'shop', foreignField: '_id', as: 'shopRecord' } },
     { $unwind: '$shopRecord' },
-    { $match: { $expr: { $gte: ['$deliveredAt', { $ifNull: ['$shopRecord.quotaPeriodStartedAt', '$shopRecord.createdAt'] }] } } },
+    { $match: { $expr: { $gte: [{ $ifNull: ['$deliveredAt', '$updatedAt'] }, { $ifNull: ['$shopRecord.quotaPeriodStartedAt', '$shopRecord.createdAt'] }] } } },
     { $group: { _id: '$shop', eligibleSalesPaise: { $sum: '$subtotalPaise' }, deliveredOrders: { $sum: 1 } } },
   ]);
   const salesMap = new Map(salesRows.map((row) => [String(row._id), row]));
