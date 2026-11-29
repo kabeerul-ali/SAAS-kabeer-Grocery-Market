@@ -14,6 +14,11 @@ function resetPercent() {
   if (!Number.isFinite(value) || value <= 0 || value > 100) throw new AppError('Invalid SHOP_QUOTA_RESET_PERCENT configuration.', 500);
   return value;
 }
+function calculateResetFeePaise(eligibleSalesPaise, percentage = resetPercent()) {
+  if (!Number.isSafeInteger(eligibleSalesPaise) || eligibleSalesPaise < 0) throw new AppError('Eligible sales must be a non-negative integer amount in paise.', 400);
+  if (!Number.isFinite(percentage) || percentage <= 0 || percentage > 100) throw new AppError('Reset percentage must be greater than 0 and no more than 100.', 500);
+  return Math.round(eligibleSalesPaise * percentage / 100);
+}
 function quotaView(shop, eligibleSalesPaise = 0) {
   const limit = shop.quotaLimitPaise;
   const consumed = shop.quotaConsumedPaise;
@@ -25,7 +30,7 @@ function quotaView(shop, eligibleSalesPaise = 0) {
     isExhausted: consumed >= limit, isAcceptingOrders: shop.isAcceptingOrders,
     eligibleSales: eligibleSalesPaise / 100,
     resetPercent: resetPercent(),
-    resetFee: paise(eligibleSalesPaise / 100 * resetPercent() / 100) / 100,
+    resetFee: calculateResetFeePaise(eligibleSalesPaise) / 100,
     periodStartedAt: shop.quotaPeriodStartedAt || shop.createdAt,
   };
 }
@@ -73,7 +78,7 @@ async function createResetPaymentOrder(ownerId) {
   }
   const periodStart = shop.quotaPeriodStartedAt || shop.createdAt;
   const sales = await eligibleSales(shop._id, periodStart);
-  const feePaise = paise((sales.totalPaise / 100) * resetPercent() / 100);
+  const feePaise = calculateResetFeePaise(sales.totalPaise);
   if (feePaise < 1) throw new AppError('No eligible delivered sales are available for a quota reset fee.', 409);
   const pending = await Payment.findOne({ shop: shop._id, type: 'quota_reset', status: 'created' }).sort({ createdAt: -1 });
   if (pending && pending.amount === feePaise && pending.metadata?.quotaConsumedPaise === shop.quotaConsumedPaise) {
@@ -194,6 +199,9 @@ async function listAdminQuotas({ page, limit, status }) {
   const shopIds = shops.map((shop) => shop._id);
   const salesRows = await ShopOrder.aggregate([
     { $match: { shop: { $in: shopIds }, status: 'delivered' } },
+    { $lookup: { from: 'shops', localField: 'shop', foreignField: '_id', as: 'shopRecord' } },
+    { $unwind: '$shopRecord' },
+    { $match: { $expr: { $gte: ['$deliveredAt', { $ifNull: ['$shopRecord.quotaPeriodStartedAt', '$shopRecord.createdAt'] }] } } },
     { $group: { _id: '$shop', eligibleSalesPaise: { $sum: '$subtotalPaise' }, deliveredOrders: { $sum: 1 } } },
   ]);
   const salesMap = new Map(salesRows.map((row) => [String(row._id), row]));
@@ -209,5 +217,5 @@ async function listAdminQuotas({ page, limit, status }) {
 }
 module.exports = {
   getOwnerQuota, createResetPaymentOrder, verifyResetPayment,
-  handleQuotaResetWebhook, listAdminQuotas, quotaView,
+  handleQuotaResetWebhook, listAdminQuotas, quotaView, calculateResetFeePaise,
 };
