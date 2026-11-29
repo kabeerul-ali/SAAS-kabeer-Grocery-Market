@@ -18,8 +18,7 @@ export default function AdminPlatformPanel({ section }) {
   const [notice, setNotice] = useState('');
   const [confirm, setConfirm] = useState(null);
 
-  const load = useCallback(async ({ showLoading = true } = {}) => {
-    if (showLoading) { setLoading(true); setError('');
+  const load = useCallback(async () => {
     try {
       let path = '';
       if (section === 'overview') path = '/admin/overview';
@@ -37,7 +36,12 @@ export default function AdminPlatformPanel({ section }) {
     finally { setLoading(false); }
   }, [page, search, section, status, token]);
 
-  useEffect(() => { load({ showLoading: false }); }, [load]);
+  useEffect(() => { load(); }, [load]);
+
+  function refresh() {
+    setLoading(true);
+    load();
+  }
 
   async function applyAction() {
     if (!confirm) return;
@@ -49,7 +53,7 @@ export default function AdminPlatformPanel({ section }) {
       if (action.kind === 'product') result = await apiRequest(`/admin/products/${action.id}/status`, { method: 'PATCH', token, body: { isActive: action.next } });
       if (action.kind === 'shop') result = await apiRequest(`/admin/shops/${action.id}/status`, { method: 'PATCH', token, body: { status: action.next } });
       setNotice(result?.message || 'Status updated successfully.');
-      setConfirm(null); await load();
+      setConfirm(null); setLoading(true); await load();
     } catch (requestError) { setError(requestError.message); }
     finally { setBusy(''); }
   }
@@ -75,7 +79,7 @@ export default function AdminPlatformPanel({ section }) {
       ['Products', count(overview.products)],
     ];
     return <section className="admin-platform-section">
-      <div className="admin-platform-heading"><div><h2>Platform overview</h2><p>Live operational totals and captured Razorpay revenue. COD order value is not treated as platform revenue.</p></div><button type="button" onClick={load} disabled={loading}>Refresh</button></div>
+      <div className="admin-platform-heading"><div><h2>Platform overview</h2><p>Live operational totals and captured Razorpay revenue. COD order value is not treated as platform revenue.</p></div><button type="button" onClick={refresh} disabled={loading}>Refresh</button></div>
       {error && <div className="admin-alert error" role="alert">{error}</div>}
       {loading ? <div className="admin-empty">Loading platform overview…</div> : <div className="admin-platform-grid">{tiles.map(([label,value]) => <article key={label}><span>{label}</span><strong>{value}</strong></article>)}</div>}
     </section>;
