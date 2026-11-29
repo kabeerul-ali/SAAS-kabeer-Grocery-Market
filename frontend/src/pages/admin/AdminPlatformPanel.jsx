@@ -36,7 +36,47 @@ export default function AdminPlatformPanel({ section }) {
     finally { setLoading(false); }
   }, [page, search, section, status, token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({ page: String(page), limit: '20' });
+    if (section === 'overview') params.set('view', 'overview');
+    if (section === 'shops') {
+      params.set('status', ['pending_approval', 'active', 'rejected', 'disabled', 'suspended'].includes(status) ? status : 'all');
+      params.set('search', search);
+    } else if (section === 'customers' || section === 'owners') {
+      params.set('role', section === 'customers' ? 'customer' : 'shop_owner');
+      params.set('status', ['active', 'inactive'].includes(status) ? status : 'all');
+      params.set('search', search);
+    } else if (section === 'products') {
+      params.set('status', ['active', 'inactive'].includes(status) ? status : 'all');
+      params.set('search', search);
+    } else if (section === 'payments') {
+      params.set('type', ['shop_registration', 'quota_reset'].includes(status) ? status : 'all');
+      params.set('status', 'all');
+    } else if (section === 'audit') {
+      params.set('resourceType', 'all');
+      params.set('action', search);
+    } else if (section === 'reports') params.set('days', '30');
+
+    const paths = {
+      overview: '/admin/overview',
+      shops: `/admin/shops?${params}`,
+      customers: `/admin/users?${params}`,
+      owners: `/admin/users?${params}`,
+      products: `/admin/products?${params}`,
+      payments: `/admin/payments?${params}`,
+      audit: `/admin/audit-logs?${params}`,
+      reports: '/admin/reports?days=30',
+      settings: '/admin/settings',
+    };
+    const path = paths[section];
+    if (!path) return () => { active = false; };
+    apiRequest(path, { token })
+      .then((result) => { if (active) { setData(result.data); setError(''); } })
+      .catch((requestError) => { if (active) setError(requestError.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [page, search, section, status, token]);
 
   function refresh() {
     setLoading(true);
