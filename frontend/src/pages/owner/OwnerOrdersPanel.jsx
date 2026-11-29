@@ -33,7 +33,24 @@ export default function OwnerOrdersPanel() {
     } finally { setLoading(false); }
   }, [status, token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let current = true;
+    async function fetchOrders() {
+      setLoading(true);
+      setError('');
+      try {
+        const query = status === 'all' ? '' : `?status=${status}`;
+        const result = await apiRequest(`/owner/orders${query}`, { token });
+        if (current) setOrders(result.data.orders);
+      } catch (requestError) {
+        if (current) setError(requestError.message);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    fetchOrders();
+    return () => { current = false; };
+  }, [status, token]);
 
   async function updateStatus(order, nextStatus) {
     if (nextStatus === 'cancelled' && !window.confirm('Cancel this shop order? Stock will be returned to inventory.')) return;
