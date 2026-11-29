@@ -4,6 +4,7 @@ const Order = require('../models/order.model');
 const Product = require('../models/product.model');
 const Shop = require('../models/shop.model');
 const InventoryMovement = require('../models/inventory-movement.model');
+const AuditLog = require('../models/audit-log.model');
 const AppError = require('../utils/app-error');
 
 const transitions = {
@@ -98,8 +99,14 @@ async function updateOwnerOrderStatus(ownerId, shopOrderId, nextStatus) {
         await shop.save({ session });
         shopOrder.cancelledAt = new Date();
       }
+      const previousStatus = shopOrder.status;
       shopOrder.status = nextStatus;
       await shopOrder.save({ session });
+      await AuditLog.create([{
+        actor: ownerId, action: nextStatus === 'cancelled' ? 'order.shop_cancelled' : 'order.shop_status_updated',
+        resourceType: 'ShopOrder', resourceId: shopOrder._id,
+        details: { orderId: String(shopOrder.order), from: previousStatus, to: nextStatus },
+      }], { session });
       await syncParent(shopOrder.order, session);
       updatedOrder = shopOrder.toObject();
     });
@@ -124,6 +131,10 @@ async function markCodCollected(ownerId, shopOrderId) {
       }
       shopOrder.paymentStatus = 'collected';
       await shopOrder.save({ session });
+      await AuditLog.create([{
+        actor: ownerId, action: 'order.cod_collected', resourceType: 'ShopOrder',
+        resourceId: shopOrder._id, details: { orderId: String(shopOrder.order), amountPaise: shopOrder.subtotalPaise },
+      }], { session });
       await syncParent(shopOrder.order, session);
       result = { id: String(shopOrder._id), paymentStatus: shopOrder.paymentStatus };
     });
