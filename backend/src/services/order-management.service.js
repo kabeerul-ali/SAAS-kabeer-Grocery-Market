@@ -24,9 +24,11 @@ function deriveParentStatus(children) {
 }
 
 function derivePaymentStatus(children) {
-  const collected = children.filter((child) => child.paymentStatus === 'collected').length;
+  const active = children.filter((child) => child.status !== 'cancelled');
+  if (!active.length) return 'pending';
+  const collected = active.filter((child) => child.paymentStatus === 'collected').length;
   if (collected === 0) return 'pending';
-  if (collected === children.length) return 'collected';
+  if (collected === active.length) return 'collected';
   return 'partially_collected';
 }
 
@@ -44,13 +46,13 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
   const filter = { owner: ownerId };
   if (status) filter.status = status;
   const [orders, total] = await Promise.all([
-    ShopOrder.find(filter).populate('shop', 'name').populate('customer', 'name email phone')
+    ShopOrder.find(filter).populate('shop', 'name').populate('customer', 'name email phone').populate('order', 'orderNumber')
       .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     ShopOrder.countDocuments(filter),
   ]);
   return {
     orders: orders.map((order) => ({
-      id: String(order._id), orderId: String(order.order), orderNumber: order.orderNumber,
+      id: String(order._id), orderId: String(order.order), orderNumber: order.order?.orderNumber || '',
       shopName: order.shop?.name || 'Your shop', status: order.status,
       paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus,
       subtotal: order.subtotalPaise / 100, items: order.items,
