@@ -23,7 +23,7 @@ async function getOverview() {
     User.aggregate([{ $group: { _id: '$role', total: { $sum: 1 }, active: { $sum: { $cond: ['$isActive', 1, 0] } } } }]),
     Order.aggregate([{ $group: { _id: null, total: { $sum: 1 }, cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } } } }]),
     ShopOrder.aggregate([{ $group: { _id: null, delivered: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, 1, 0] } }, cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } } } }]),
-    Payment.aggregate([{ $match: { status: 'captured' } }, { $group: { _id: '$type', totalPaise: { $sum: '$amount' }, count: { $sum: 1 } } }]),
+    Payment.aggregate([{ $match: { status: 'captured', 'metadata.seed': { $ne: true } } }, { $group: { _id: '$type', totalPaise: { $sum: '$amount' }, count: { $sum: 1 } } }]),
     Product.countDocuments(),
     Review.countDocuments({ status: 'visible' }),
   ]);
@@ -129,7 +129,7 @@ async function setProductStatus({ productId, isActive, actorId, ipAddress }) {
 }
 
 async function listPayments({ type, status, page, limit }) {
-  const filter = {};
+  const filter = { 'metadata.seed': { $ne: true } };
   if (type !== 'all') filter.type = type;
   if (status !== 'all') filter.status = status;
   const [payments, total] = await Promise.all([
@@ -153,7 +153,7 @@ async function listAuditLogs({ action, resourceType, page, limit }) {
 async function getReports({ days }) {
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const [paymentSeries, orderSeries] = await Promise.all([
-    Payment.aggregate([{ $match: { status: 'captured', capturedAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$capturedAt' } }, totalPaise: { $sum: '$amount' }, count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
+    Payment.aggregate([{ $match: { status: 'captured', 'metadata.seed': { $ne: true }, capturedAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$capturedAt' } }, totalPaise: { $sum: '$amount' }, count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
     Order.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, orders: { $sum: 1 }, totalPaise: { $sum: '$totalPaise' } } }, { $sort: { _id: 1 } }]),
   ]);
   return { days, payments: paymentSeries.map((item) => ({ date: item._id, totalPaise: item.totalPaise, count: item.count })), orders: orderSeries.map((item) => ({ date: item._id, orders: item.orders, totalPaise: item.totalPaise })) };
