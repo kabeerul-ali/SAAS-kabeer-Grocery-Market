@@ -1,0 +1,13 @@
+const { Router } = require('express');
+const { authenticate, authorize } = require('../middleware/auth.middleware');
+const validate = require('../middleware/validate.middleware');
+const asyncHandler = require('../utils/async-handler');
+const controller = require('../controllers/address.controller');
+const { createAddressSchema, updateAddressSchema, addressIdSchema } = require('../validators/checkout.validators');
+const router = Router();
+router.use(authenticate, authorize('customer'));
+router.get('/', asyncHandler(controller.list));
+router.post('/', validate(createAddressSchema), asyncHandler(controller.create));
+router.patch('/:addressId', validate(updateAddressSchema), asyncHandler(controller.update));
+router.delete('/:addressId', validate(addressIdSchema), asyncHandler(controller.remove));
+module.exports = router;
