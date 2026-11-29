@@ -235,3 +235,5 @@ New admin APIs (all require an administrator Bearer token):
 - GET /api/admin/settings — read-only view of current server environment settings.
 
 Account, shop and product status changes are audited. Platform revenue is limited to successfully captured Razorpay registration and quota-reset payments; COD sales are not misreported as platform revenue. Platform settings remain read-only until database-backed, auditable overrides are implemented and integrated with the existing business calculation services. No new dependencies or environment variables.
+
+Development seed payment fixtures (`metadata.seed: true`) are excluded from captured platform revenue, reports and administrator payment history; they represent no real money movement.
