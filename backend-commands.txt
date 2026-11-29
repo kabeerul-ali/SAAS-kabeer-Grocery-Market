@@ -123,3 +123,13 @@ npm run seed:faridabad
 # If branch does not exist locally: git switch --track -c phase-10-quota-financial-management origin/phase-10-quota-financial-management
 # If it already exists: git switch phase-10-quota-financial-management && git pull origin phase-10-quota-financial-management
 \n# Phase 11 — Ratings and reviews\n# From repository root: git fetch origin\n# git switch --track -c phase-11-ratings-reviews origin/phase-11-ratings-reviews\n# Or update an existing local branch: git switch phase-11-ratings-reviews && git pull origin phase-11-ratings-reviews\n# From backend/: npm test; npm audit; npm run dev\n# Review writes validate delivered ShopOrder ownership and purchased products server-side.\n# Admin moderation uses MongoDB transactions; use a replica-set MongoDB deployment.\n\n# Phase 12 — Customer dashboard\n# From repository root: git fetch origin\n# git switch --track -c phase-12-customer-dashboard origin/phase-12-customer-dashboard\n# Or update: git switch phase-12-customer-dashboard && git pull origin phase-12-customer-dashboard\n# From backend/: npm test; npm audit; npm run dev\n# Customer-only APIs: PATCH /api/customer/profile; PATCH /api/customer/password; PATCH /api/orders/:orderId/shops/:shopOrderId/cancel\n# MongoDB replica-set support is required for transactional order cancellation.\n
+
+# Phase 13 — Shop owner dashboard (run backend commands from backend/)
+# npm test
+# npm audit
+# npm run dev
+# GET   /api/owner/shop (shop-owner Bearer token): owner-scoped dashboard + shop profile
+# PATCH /api/owner/shop (multipart/form-data): name, address, ownerName, ownerPhone,
+#       gstNumber, latitude, longitude; optional image field (JPG/PNG/WEBP/AVIF, max 5 MB)
+# PATCH /api/owner/shop/order-acceptance JSON: { "isAcceptingOrders": true|false }
+# Cloudinary image upload uses existing CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET values.
