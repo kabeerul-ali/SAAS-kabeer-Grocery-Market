@@ -56,10 +56,6 @@ export default function MarketplacePage({ onSignIn }) {
       .catch((requestError) => setError(requestError.message));
   }, []);
 
-  useEffect(() => {
-    if (location) loadCatalog(location);
-  }, [location, loadCatalog]);
-
   function useCurrentLocation() {
     setLocationError('');
     if (!navigator.geolocation) {
@@ -73,6 +69,7 @@ export default function MarketplacePage({ onSignIn }) {
         setCoordinates(next);
         setLocation(next);
         setLocationBusy(false);
+        loadCatalog(next);
       },
       () => {
         setLocationError('We could not access your location. Allow location permission or enter coordinates manually.');
@@ -91,7 +88,9 @@ export default function MarketplacePage({ onSignIn }) {
       return;
     }
     setLocationError('');
-    setLocation({ lat, lng });
+    const next = { lat, lng };
+    setLocation(next);
+    loadCatalog(next);
   }
 
   const availableShops = useMemo(() => shops.filter((shop) => shop.isAcceptingOrders), [shops]);
