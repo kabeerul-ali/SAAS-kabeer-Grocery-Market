@@ -130,9 +130,9 @@ export default function MarketplacePage({ onSignIn }) {
       {location && <>
         <section className="market-section">
           <div className="market-section-heading"><div><span className="eyebrow">LOCAL STORES</span><h2>Shops near you</h2><p>{shops.length} approved shop(s) found in the configured search radius</p></div><span className="market-radius">{radiusKm} km search radius</span></div>
-          {shops.length === 0 && !loading ? <div className="market-empty"><strong>Sorry! No registered grocery shops available in your area.</strong><p>Try another location to discover more local stores.</p></div> : <div className="market-shop-grid">
-            {shops.map((shop) => <article className="market-shop-card" key={shop.id}><div className="market-shop-icon">⌂</div><div className="market-shop-card-main"><h3>{shop.name}</h3><p>{shop.address}</p><small>{shop.distanceKm} km away</small></div><span className={shop.isAcceptingOrders ? 'market-shop-status open' : 'market-shop-status closed'}>{shop.isAcceptingOrders ? 'Accepting orders' : 'Not accepting orders'}</span><button type="button" className="market-detail-button" onClick={() => viewShop(shop)}>View shop</button></article>)}
-          </div>}
+          {shops.length === 0 && !loading ? <div className="market-empty"><strong>Sorry! No registered grocery shops available in your area.</strong><p>Try another location to discover more local stores.</p></div> : <><div className="market-shop-search"><input aria-label="Search nearby shops" placeholder="Search nearby shops…" value={shopSearch} onChange={(event) => setShopSearch(event.target.value)} /></div>{visibleShops.length === 0 ? <div className="market-empty">No nearby shops match that search.</div> : <div className="market-shop-grid">
+            {visibleShops.map((shop) => <article className="market-shop-card" key={shop.id}><div className="market-shop-icon">⌂</div><div className="market-shop-card-main"><h3>{shop.name}</h3><p>{shop.address}</p><small>{shop.distanceKm} km away</small></div><span className={shop.isAcceptingOrders ? 'market-shop-status open' : 'market-shop-status closed'}>{shop.isAcceptingOrders ? 'Accepting orders' : 'Not accepting orders'}</span><button type="button" className="market-detail-button" onClick={() => viewShop(shop)}>View shop</button></article>)}
+          </div>}</>}
         </section>
 
         <section className="market-section market-products-section">
