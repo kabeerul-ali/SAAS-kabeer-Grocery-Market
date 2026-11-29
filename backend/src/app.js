@@ -9,6 +9,7 @@ const shopRegistrationRoutes = require('./routes/shop-registration.routes');
 const publicShopRoutes = require('./routes/public-shop.routes');
 const adminRoutes = require('./routes/admin.routes');
 const productRoutes = require('./routes/product.routes');
+const cartRoutes = require('./routes/cart.routes');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -33,6 +34,7 @@ app.use('/api', rateLimit({
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/cart', cartRoutes);
 app.use('/api/shops/registration', shopRegistrationRoutes);
 app.use('/api/shops', publicShopRoutes);
 app.use('/api/admin/product-categories', productRoutes.adminCategoryRouter);
