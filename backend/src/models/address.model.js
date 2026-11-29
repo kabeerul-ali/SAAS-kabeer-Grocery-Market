@@ -10,7 +10,7 @@ const addressSchema = new mongoose.Schema({
   landmark: { type: String, trim: true, maxlength: 120, default: '' },
   city: { type: String, required: true, trim: true, maxlength: 80 },
   state: { type: String, required: true, trim: true, maxlength: 80 },
-  postalCode: { type: String, required: true, trim: true, match: /^\\d{6}$/ },
+  postalCode: { type: String, required: true, trim: true, match: /^\d{6}$/ },
   isDefault: { type: Boolean, default: false },
 }, { timestamps: true, versionKey: false });
 
