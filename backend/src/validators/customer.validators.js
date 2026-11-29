@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const request = (body, params = z.object({})) => z.object({ body, params });
+const request = (body, params = z.object({})) => z.object({ body, params: params.default({}) });
 const updateProfileSchema = request(z.object({
   name: z.string().trim().min(2).max(100),
   phone: z.string().trim().regex(/^[6-9]\d{9}$/).or(z.literal('')).optional(),
