@@ -69,7 +69,7 @@ async function setUserStatus({ userId, isActive, actorId, ipAddress }) {
   let result;
   try {
     await session.withTransaction(async () => {
-      const user = await User.findOne({ _id: userId, role: { $in: ['customer', 'shop_owner'] } }).session(session);
+      const user = await User.findOne({ _id: userId, role: { $in: ['customer', 'shop_owner'] } }).select('+tokenVersion').session(session);
       if (!user) throw new AppError('Customer or shop owner not found.', 404);
       if (user.isActive === isActive) { result = user.toSafeObject(); return; }
       user.isActive = isActive;
@@ -185,6 +185,10 @@ async function setShopStatus({ shopId, status, actorId, ipAddress }) {
   if (!allowed.includes(status)) throw new AppError('Unsupported shop status.', 400);
   const shop = await Shop.findById(shopId);
   if (!shop) throw new AppError('Shop not found.', 404);
+  if (status === 'active') {
+    const owner = await User.findById(shop.owner).select('isActive');
+    if (!owner?.isActive) throw new AppError('Reactivate the shop owner account before enabling this shop.', 409);
+  }
   if (shop.registrationStatus === 'pending_approval' || shop.registrationStatus === 'rejected') {
     throw new AppError('Pending or rejected registrations must use the approval workflow.', 409);
   }
