@@ -1,0 +1,36 @@
+.orders-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.orders-toolbar select,.orders-toolbar button { min-height:38px; padding:0 10px; border:1px solid var(--admin-line); border-radius:8px; background:#fff; color:var(--admin-ink); font:inherit; font-size:11px; }
+.orders-toolbar button { font-weight:750; cursor:pointer; }
+.orders-toolbar button:disabled { opacity:.55; }
+.shop-order-list { display:flex; flex-direction:column; }
+.shop-order-card { padding:20px 22px; border-bottom:1px solid var(--admin-line); }
+.shop-order-card:last-child { border-bottom:0; }
+.shop-order-head,.shop-order-footer { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.shop-order-head h3 { margin:5px 0 3px; font-size:14px; }
+.shop-order-head small,.shop-order-footer small { display:block; margin-top:5px; color:var(--admin-muted); font-size:10px; }
+.shop-order-badges { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.order-status,.order-payment { display:inline-flex; padding:5px 8px; border-radius:20px; background:#f0f3f1; color:#536258; font-size:9px; font-weight:800; text-transform:capitalize; }
+.order-status.pending { color:#8a5b09; background:#fff4d8; }
+.order-status.confirmed { color:#245f91; background:#eaf3fc; }
+.order-status.shipped { color:#6046a2; background:#f0ebff; }
+.order-status.delivered,.order-payment.collected { color:#236b49; background:#eaf4ee; }
+.order-status.cancelled { color:#a32c22; background:#fff0ee; }
+.shop-order-items { margin:15px 0; padding:12px 13px; border-radius:9px; background:var(--admin-bg); }
+.shop-order-items>div { display:flex; justify-content:space-between; gap:12px; padding:4px 0; color:var(--admin-muted); font-size:11px; }
+.shop-order-items strong { color:var(--admin-ink); white-space:nowrap; }
+.shop-order-footer { align-items:center; }
+.shop-order-footer>div:first-child>strong { display:block; font-size:17px; }
+.shop-order-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
+.shop-order-actions button { padding:8px 10px; border:1px solid var(--admin-line); border-radius:7px; background:#fff; color:var(--admin-ink); font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
+.shop-order-actions button.primary { color:#fff; border-color:var(--admin-green); background:var(--admin-green); }
+.shop-order-actions button.danger { color:#a32c22; background:#fff8f7; }
+.shop-order-actions button:disabled { opacity:.55; cursor:wait; }
+.orders-alert { margin:12px 20px 0; padding:10px 12px; border-radius:8px; font-size:11px; }
+.orders-alert.error { color:#a32c22; background:#fff0ee; }
+.orders-alert.success { color:#236b49; background:#eaf4ee; }
+.admin-order-shops { display:grid; gap:7px; margin-top:13px; }
+.admin-order-shops>div { display:grid; grid-template-columns:1.2fr 1.5fr .8fr .9fr auto; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--admin-line); border-radius:8px; font-size:10px; }
+.admin-order-shops span { color:var(--admin-muted); }
+.admin-order-shops b { text-align:right; }
+@media(max-width:760px) { .shop-order-head,.shop-order-footer { align-items:flex-start; flex-direction:column; } .shop-order-badges { justify-content:flex-start; } .shop-order-actions { justify-content:flex-start; } .admin-order-shops>div { grid-template-columns:1fr 1fr; } .admin-order-shops b { text-align:left; } }
+@media(prefers-color-scheme:dark) { .orders-toolbar select,.orders-toolbar button,.shop-order-actions button { color:var(--ink); border-color:var(--line); background:#1b2920; } .shop-order-items { background:#1b2920; } .shop-order-items strong { color:var(--ink); } .order-status,.order-payment { background:#26362c; color:var(--ink); } .admin-order-shops>div { border-color:var(--line); } .orders-alert.success { color:#b7e2c5; background:#203d2c; } }
