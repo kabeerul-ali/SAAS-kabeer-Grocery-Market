@@ -1,6 +1,6 @@
 const { z } = require('zod');
 const request = (body) => z.object({ body, params: z.object({}).default({}), query: z.object({}).default({}) });
-const phone = z.string().trim().regex(/^\\+?[0-9 ()-]{7,20}$/);
+const phone = z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/);
 const updateOwnerShopSchema = request(z.object({
   name: z.string().trim().min(2).max(120).optional(),
   address: z.string().trim().min(8).max(500).optional(),
