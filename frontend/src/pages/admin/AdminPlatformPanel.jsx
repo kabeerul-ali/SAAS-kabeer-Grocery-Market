@@ -18,8 +18,8 @@ export default function AdminPlatformPanel({ section }) {
   const [notice, setNotice] = useState('');
   const [confirm, setConfirm] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
+  const load = useCallback(async ({ showLoading = true } = {}) => {
+    if (showLoading) { setLoading(true); setError('');
     try {
       let path = '';
       if (section === 'overview') path = '/admin/overview';
@@ -37,7 +37,7 @@ export default function AdminPlatformPanel({ section }) {
     finally { setLoading(false); }
   }, [page, search, section, status, token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load({ showLoading: false }); }, [load]);
 
   async function applyAction() {
     if (!confirm) return;
