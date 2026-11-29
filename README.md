@@ -16,16 +16,18 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 
 ## Current delivery status
 
-- Phase 1 — foundation and architecture: implemented and locally verified by the user (backend startup, frontend production build and lint).
-- Phase 2 — authentication and authorization: implemented and locally verified by the user (8 backend tests, MongoDB/API startup, frontend build and lint). Browser end-to-end authentication and live SMTP delivery remain manual checks.
-- Phase 3 — shop registration and registration payment: implemented; user-confirmed local checks pass (13 backend tests, frontend build/lint and backend startup). End-to-end SMTP OTP and Razorpay test checkout/webhook still require credential-backed manual verification.
-- Phase 4 — admin shop approval: implemented and locally verified (17 backend tests passed; frontend build and lint passed; npm audit reports 0 vulnerabilities).
-- Phase 5 — product and inventory: implemented; user-confirmed local verification passed (25 backend tests, frontend lint/build, and npm audit with 0 vulnerabilities). Manual product and inventory workflow testing was also confirmed by the user.
-- Phase 6 — public geolocation marketplace: implemented; user's first local run reported one validator test failure and one frontend lint failure. Fixes are committed in the Phase 7 branch; Phase 6 rerun verification is still required.
-- Phase 7 — customer authentication and guest/server cart: implementation in progress on `phase-7-customer-cart`; local automated and browser verification pending.
-- Phase 9 — COD and independent shop order management: implemented on phase-9-order-management; user confirmed 48/48 backend tests, frontend lint/build, zero npm audit vulnerabilities and manual COD/delivery/product-edit workflows. Phase 9 PR remains open/draft pending merge.
-- Phase 10 — quota and financial management: implementation in progress on phase-10-quota-financial-management; automated and browser/payment verification pending.
-- Later phases: pending implementation.
+- Phases 1–5 — implemented and locally verified by the user (backend startup/tests, frontend build/lint and product/inventory workflows).
+- Phase 6 — geolocation marketplace implemented; a dedicated standalone rerun after the early validator/lint fixes is not recorded.
+- Phase 7 — customer authentication and guest/server cart implemented and locally verified (35 backend tests, frontend lint/build).
+- Phase 8 — multi-shop COD checkout implemented and locally verified (40 backend tests, frontend lint/build and manual multi-shop order).
+- Phase 9 — COD and independent shop order management implemented and locally verified (48 backend tests, frontend lint/build, audit and manual order/product workflows).
+- Phase 10 — quota and financial management implemented; user confirmed successful Razorpay test-mode quota reset. Reset eligibility is 40% quota usage, subject to eligible delivered sales and verified payment.
+- Phase 11 — ratings and reviews implemented and user-confirmed backend/frontend tests and review workflows; review modal scrolling improvements included in Phase 12 branch.
+- Phase 12 — customer dashboard implemented and user-confirmed as done. Includes customer profile/security, addresses, order history/cancellation and review history.
+- Phase 13 — shop owner dashboard implemented on `phase-13-shop-owner-dashboard`; backend/frontend automated and browser verification pending. Draft PR #10 is stacked on PR #9.
+- Phase 14 — administrator dashboard; pending.
+- Phase 15 — notifications and analytics; pending.
+- Phase 16 — final testing, security and deployment; pending.
 
 ## Local setup
 
