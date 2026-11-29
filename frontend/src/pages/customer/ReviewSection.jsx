@@ -20,8 +20,6 @@ export default function ReviewSection({ type, targetId }) {
   useEffect(() => {
     let active = true;
     async function load() {
-      setLoading(true);
-      setError('');
       try {
         const publicPath = type === 'product' ? `/reviews/products/${targetId}` : `/reviews/shops/${targetId}`;
         const tasks = [apiRequest(publicPath)];
