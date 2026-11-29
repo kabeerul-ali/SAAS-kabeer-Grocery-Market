@@ -22,10 +22,10 @@ export default function AdminPlatformPanel({ section }) {
     try {
       let path = '';
       if (section === 'overview') path = '/admin/overview';
-      else if (section === 'shops') path = `/admin/shops?status=${status}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
-      else if (section === 'customers' || section === 'owners') path = `/admin/users?role=${section === 'customers' ? 'customer' : 'shop_owner'}&status=${status}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
-      else if (section === 'products') path = `/admin/products?status=${status}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
-      else if (section === 'payments') path = `/admin/payments?type=${status === 'all' ? 'all' : status}&status=all&page=${page}&limit=20`;
+      else if (section === 'shops') path = `/admin/shops?status=${['pending_approval', 'active', 'rejected', 'disabled', 'suspended'].includes(status) ? status : 'all'}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
+      else if (section === 'customers' || section === 'owners') path = `/admin/users?role=${section === 'customers' ? 'customer' : 'shop_owner'}&status=${['active', 'inactive'].includes(status) ? status : 'all'}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
+      else if (section === 'products') path = `/admin/products?status=${['active', 'inactive'].includes(status) ? status : 'all'}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
+      else if (section === 'payments') path = `/admin/payments?type=${['shop_registration', 'quota_reset'].includes(status) ? status : 'all'}&status=all&page=${page}&limit=20`;
       else if (section === 'audit') path = `/admin/audit-logs?resourceType=all&page=${page}&limit=20&action=${encodeURIComponent(search)}`;
       else if (section === 'reports') path = '/admin/reports?days=30';
       else if (section === 'settings') path = '/admin/settings';
