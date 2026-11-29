@@ -41,14 +41,24 @@ async function getOwnerShop(ownerId, session) {
   if (shop.registrationStatus !== 'active' || !shop.isActive) throw new AppError('Only an approved, active shop can manage quota.', 403);
   return shop;
 }
-async function eligibleSales(shopId, periodStart, session) {
-  const match = { shop: shopId, status: 'delivered' };
-  const pipeline = [{ $match: match }];
-  if (periodStart) pipeline.push({ $match: { $expr: { $gte: [{ $ifNull: ['$deliveredAt', '$updatedAt'] }, periodStart] } } });
-  pipeline.push({ $group: { _id: null, totalPaise: { $sum: '$subtotalPaise' }, count: { $sum: 1 } } },
-  ]);
+async function eligibleSales(shopId, periodStart) {
+  const pipeline = [{ $match: { shop: shopId, status: 'delivered' } }];
+  if (periodStart) {
+    pipeline.push({
+      $match: {
+        $expr: {
+          $gte: [{ $ifNull: ['$deliveredAt', '$updatedAt'] }, periodStart],
+        },
+      },
+    });
+  }
+  pipeline.push({
+    $group: { _id: null, totalPaise: { $sum: '$subtotalPaise' }, count: { $sum: 1 } },
+  });
+  const [result] = await ShopOrder.aggregate(pipeline);
   return { totalPaise: result?.totalPaise || 0, count: result?.count || 0 };
 }
+
 async function getOwnerQuota(ownerId) {
   const shop = await getOwnerShop(ownerId);
   const sales = await eligibleSales(shop._id, shop.quotaPeriodStartedAt || shop.createdAt);
