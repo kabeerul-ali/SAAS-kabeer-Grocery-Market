@@ -1,0 +1,7 @@
+.quota-admin-table-wrap { width: 100%; overflow-x: auto; }
+.quota-admin-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.quota-admin-table th, .quota-admin-table td { padding: 13px 12px; text-align: left; border-bottom: 1px solid var(--border, #e5e7eb); vertical-align: middle; }
+.quota-admin-table th { color: var(--muted, #667085); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+.quota-admin-table td small { display: block; margin-top: 5px; color: var(--muted, #667085); }
+.quota-admin-progress { height: 6px; width: 140px; max-width: 100%; margin-top: 7px; border-radius: 99px; background: var(--surface-muted, #edf1ee); overflow: hidden; }
+.quota-admin-progress span { display: block; height: 100%; background: var(--brand, #237b52); }
