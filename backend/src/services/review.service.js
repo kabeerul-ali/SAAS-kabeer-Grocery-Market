@@ -10,7 +10,7 @@ function reviewView(review) {
   const value = review.toObject ? review.toObject() : review;
   return {
     id: String(value._id),
-    shopOrderId: String(value.shopOrder),
+    shopOrderId: String(value.shopOrder?._id || value.shopOrder),
     productId: value.product ? String(value.product._id || value.product) : null,
     shopId: String(value.shop?._id || value.shop),
     type: value.type,
