@@ -28,7 +28,26 @@ export default function AdminOrdersPanel() {
     finally { setLoading(false); }
   }, [paymentStatus, status, token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let current = true;
+    async function fetchOrders() {
+      setLoading(true);
+      setError('');
+      try {
+        const params = new URLSearchParams();
+        if (status !== 'all') params.set('status', status);
+        if (paymentStatus !== 'all') params.set('paymentStatus', paymentStatus);
+        const result = await apiRequest(`/admin/orders?${params.toString()}`, { token });
+        if (current) setOrders(result.data.orders);
+      } catch (requestError) {
+        if (current) setError(requestError.message);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    fetchOrders();
+    return () => { current = false; };
+  }, [paymentStatus, status, token]);
 
   async function updateStatus(shopOrderId, nextStatus) {
     if (nextStatus === 'cancelled' && !window.confirm('Cancel this shop order and return its items to stock?')) return;
