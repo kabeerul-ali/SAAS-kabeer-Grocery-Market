@@ -56,3 +56,11 @@ npm run preview
 # Sign in as an approved shop owner. Review dashboard metrics, update shop profile,
 # upload a shop image, and pause/resume order acceptance. Verify quota-blocked shops
 # cannot reopen and the public marketplace displays the saved shop image.
+
+
+# Phase 14 — Admin dashboard (run from frontend/)
+# npm run lint
+# npm run build
+# npm run dev
+# Sign in using an administrator account. Verify navigation, overview, shop/user/product controls,
+# payments, reports, read-only settings and audit log filters. Test narrow mobile widths.
