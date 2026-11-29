@@ -31,3 +31,8 @@ npm run preview
 # Checkout groups the cart into one parent order with independent shop orders.
 # Grocery orders are COD only; Razorpay is not used for customer purchases.
 # Test address create/select, COD checkout, order confirmation and cleared cart.
+
+# Phase 9: COD and order management
+# Shop-owner dashboard now includes Shop orders: accept, ship, deliver, cancel and record COD collected.
+# Admin dashboard includes Order & COD monitor with parent and per-shop fulfillment/payment states.
+# Shop owners can only view and update shop orders belonging to their own shop.
