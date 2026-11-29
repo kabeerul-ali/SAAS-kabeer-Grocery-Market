@@ -73,13 +73,16 @@ async function removeReview(customerId, reviewId) {
 }
 
 async function publicReviews(filter, page, limit) {
+  const aggregateFilter = { ...filter, status: 'visible' };
+  if (aggregateFilter.product) aggregateFilter.product = new mongoose.Types.ObjectId(aggregateFilter.product);
+  if (aggregateFilter.shop) aggregateFilter.shop = new mongoose.Types.ObjectId(aggregateFilter.shop);
   const [reviews, total, aggregate] = await Promise.all([
     Review.find({ ...filter, status: 'visible' })
       .populate('customer', 'name').populate('product', 'name').populate('shop', 'name')
       .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Review.countDocuments({ ...filter, status: 'visible' }),
     Review.aggregate([
-      { $match: { ...filter, status: 'visible' } },
+      { $match: aggregateFilter },
       { $group: { _id: null, averageRating: { $avg: '$rating' }, reviewCount: { $sum: 1 } } },
     ]),
   ]);
