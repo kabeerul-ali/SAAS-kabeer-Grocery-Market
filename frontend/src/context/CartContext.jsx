@@ -7,10 +7,17 @@ const STORAGE_KEY = 'freshlocal_guest_cart_v1';
 const readGuest = () => {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value.filter((x) => x?.productId && x?.shopId && Number(x.quantity) > 0) : [];
-  } catch { return []; }
+    return Array.isArray(value)
+      ? value.filter((item) => item?.productId && item?.shopId && Number(item.quantity) > 0)
+      : [];
+  } catch {
+    return [];
+  }
 };
-const persistGuest = (items) => localStorage.setItem(STORAGE_KEY, JSON.stringify(items.map(({ productId, shopId, quantity }) => ({ productId, shopId, quantity }))));
+const persistGuest = (items) => localStorage.setItem(
+  STORAGE_KEY,
+  JSON.stringify(items.map(({ productId, shopId, quantity }) => ({ productId, shopId, quantity }))),
+);
 
 export function CartProvider({ children }) {
   const { token } = useAuth();
@@ -24,22 +31,27 @@ export function CartProvider({ children }) {
     try {
       const result = await apiRequest('/cart', { token });
       setCart(result.data);
-      setMessage(result.data.issues?.map((x) => x.message).join(' ') || '');
-    } finally { setLoading(false); }
+      setMessage(result.data.issues?.map((issue) => issue.message).join(' ') || '');
+    } finally {
+      setLoading(false);
+    }
   }, [token]);
 
   useEffect(() => {
     let cancelled = false;
     async function synchronize() {
       if (token) {
+        setLoading(true);
         try {
           const guestItems = readGuest();
           if (guestItems.length) {
-            const merged = await apiRequest('/cart/merge', { method: 'POST', body: { items: guestItems }, token });
+            const merged = await apiRequest('/cart/merge', {
+              method: 'POST', body: { items: guestItems }, token,
+            });
             localStorage.removeItem(STORAGE_KEY);
             if (!cancelled) {
               setCart(merged.data.cart);
-              setMessage(merged.data.warnings?.map((x) => x.message).join(' ') || '');
+              setMessage(merged.data.warnings?.map((issue) => issue.message).join(' ') || '');
             }
           } else {
             const result = await apiRequest('/cart', { token });
@@ -47,16 +59,36 @@ export function CartProvider({ children }) {
           }
         } catch (error) {
           if (!cancelled) setMessage(error.message);
-        } finally { if (!cancelled) setLoading(false); }
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
       } else {
         const guestItems = readGuest();
-        const resolved = await Promise.all(guestItems.map(async (item) => {
+        const resolved = await Promise.all(guestItems.map(async (guestItem) => {
           try {
-            const result = await apiRequest('/products/' + item.productId);
-            return { ...result.data, productId: item.productId, shopId: item.shopId, quantity: item.quantity, available: true, lineTotal: Math.round(result.data.price * 100 * item.quantity) / 100 };
-          } catch { return { ...item, name: 'Unavailable product', available: false, lineTotal: 0 }; }
+            const result = await apiRequest('/products/' + guestItem.productId);
+            return {
+              ...result.data,
+              productId: guestItem.productId,
+              shopId: guestItem.shopId,
+              quantity: guestItem.quantity,
+              available: true,
+              lineTotal: Math.round(result.data.price * 100 * guestItem.quantity) / 100,
+            };
+          } catch {
+            return { ...guestItem, name: 'Unavailable product', available: false, lineTotal: 0 };
+          }
         }));
-        if (!cancelled) setCart({ items: resolved, subtotal: resolved.reduce((s, x) => s + x.lineTotal, 0), itemCount: resolved.filter((x) => x.available).reduce((s, x) => s + x.quantity, 0), issues: resolved.filter((x) => !x.available).map((x) => ({ message: 'A guest cart item is no longer available.' })) });
+        if (!cancelled) {
+          const availableItems = resolved.filter((item) => item.available);
+          setCart({
+            items: resolved,
+            subtotal: availableItems.reduce((sum, item) => sum + item.lineTotal, 0),
+            itemCount: availableItems.reduce((sum, item) => sum + item.quantity, 0),
+            issues: resolved.filter((item) => !item.available)
+              .map(() => ({ message: 'A guest cart item is no longer available.' })),
+          });
+        }
       }
     }
     synchronize();
@@ -66,46 +98,85 @@ export function CartProvider({ children }) {
   const addItem = useCallback(async (product, quantity = 1) => {
     setMessage('');
     if (token) {
-      const result = await apiRequest('/cart/items', { method: 'POST', body: { productId: product.id, shopId: product.shopId, quantity }, token });
+      const result = await apiRequest('/cart/items', {
+        method: 'POST',
+        body: { productId: product.id, shopId: product.shopId, quantity },
+        token,
+      });
       setCart(result.data);
-    } else {
-      const items = readGuest();
-      const existing = items.find((x) => x.productId === product.id);
-      if (existing) existing.quantity += quantity;
-      else items.push({ productId: product.id, shopId: product.shopId, quantity });
-      persistGuest(items);
-      const enriched = cart.items.filter((x) => x.productId !== product.id);
-      const q = existing?.quantity || quantity;
-      const item = { ...product, productId: product.id, quantity: q, available: true, lineTotal: Math.round(product.price * 100 * q) / 100 };
-      const next = [...enriched, item];
-      setCart({ items: next, subtotal: next.filter((x) => x.available).reduce((s, x) => s + x.lineTotal, 0), itemCount: next.filter((x) => x.available).reduce((s, x) => s + x.quantity, 0), issues: [] });
+      return;
     }
+    const items = readGuest();
+    const existing = items.find((item) => item.productId === product.id);
+    if (existing) existing.quantity += quantity;
+    else items.push({ productId: product.id, shopId: product.shopId, quantity });
+    persistGuest(items);
+    const nextQuantity = existing?.quantity || quantity;
+    const next = [
+      ...cart.items.filter((item) => item.productId !== product.id),
+      {
+        ...product,
+        productId: product.id,
+        quantity: nextQuantity,
+        available: true,
+        lineTotal: Math.round(product.price * 100 * nextQuantity) / 100,
+      },
+    ];
+    const availableItems = next.filter((item) => item.available);
+    setCart({
+      items: next,
+      subtotal: availableItems.reduce((sum, item) => sum + item.lineTotal, 0),
+      itemCount: availableItems.reduce((sum, item) => sum + item.quantity, 0),
+      issues: [],
+    });
   }, [token, cart.items]);
 
   const updateItem = useCallback(async (productId, quantity) => {
     if (token) {
-      const result = await apiRequest('/cart/items/' + productId, { method: 'PATCH', body: { quantity }, token });
+      const result = await apiRequest('/cart/items/' + productId, {
+        method: 'PATCH', body: { quantity }, token,
+      });
       setCart(result.data);
-    } else {
-      const items = readGuest().map((x) => x.productId === productId ? { ...x, quantity } : x);
-      persistGuest(items);
-      const next = cart.items.map((x) => x.productId === productId ? { ...x, quantity, lineTotal: Math.round(x.price * 100 * quantity) / 100 } : x);
-      setCart({ ...cart, items: next, subtotal: next.reduce((s, x) => s + (x.available ? x.lineTotal : 0), 0), itemCount: next.filter((x) => x.available).reduce((s, x) => s + x.quantity, 0) });
+      return;
     }
+    const items = readGuest().map((item) => (
+      item.productId === productId ? { ...item, quantity } : item
+    ));
+    persistGuest(items);
+    const next = cart.items.map((item) => (
+      item.productId === productId
+        ? { ...item, quantity, lineTotal: Math.round(item.price * 100 * quantity) / 100 }
+        : item
+    ));
+    const availableItems = next.filter((item) => item.available);
+    setCart({
+      ...cart,
+      items: next,
+      subtotal: availableItems.reduce((sum, item) => sum + item.lineTotal, 0),
+      itemCount: availableItems.reduce((sum, item) => sum + item.quantity, 0),
+    });
   }, [token, cart]);
 
   const removeItem = useCallback(async (productId) => {
     if (token) {
       const result = await apiRequest('/cart/items/' + productId, { method: 'DELETE', token });
       setCart(result.data);
-    } else {
-      const nextIds = readGuest().filter((x) => x.productId !== productId);
-      persistGuest(nextIds);
-      const next = cart.items.filter((x) => x.productId !== productId);
-      setCart({ ...cart, items: next, subtotal: next.reduce((s, x) => s + (x.available ? x.lineTotal : 0), 0), itemCount: next.filter((x) => x.available).reduce((s, x) => s + x.quantity, 0) });
+      return;
     }
+    persistGuest(readGuest().filter((item) => item.productId !== productId));
+    const next = cart.items.filter((item) => item.productId !== productId);
+    const availableItems = next.filter((item) => item.available);
+    setCart({
+      ...cart,
+      items: next,
+      subtotal: availableItems.reduce((sum, item) => sum + item.lineTotal, 0),
+      itemCount: availableItems.reduce((sum, item) => sum + item.quantity, 0),
+    });
   }, [token, cart]);
 
-  const value = useMemo(() => ({ cart, loading, message, addItem, updateItem, removeItem, refresh }), [cart, loading, message, addItem, updateItem, removeItem, refresh]);
+  const value = useMemo(() => ({
+    cart, loading, message, addItem, updateItem, removeItem, refresh,
+  }), [cart, loading, message, addItem, updateItem, removeItem, refresh]);
+
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
