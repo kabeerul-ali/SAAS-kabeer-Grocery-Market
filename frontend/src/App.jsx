@@ -3,6 +3,7 @@ import AuthPage from './pages/customer/AuthPage';
 import ShopRegistrationPage from './pages/owner/ShopRegistrationPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import OwnerDashboardPage from './pages/owner/OwnerDashboardPage';
+import MarketplacePage from './pages/customer/MarketplacePage';
 import { useAuth } from './context/useAuth';
 import './App.css';
 
@@ -31,11 +32,19 @@ function SessionView() {
 export default function App() {
   const { user, loading } = useAuth();
   const [showShopRegistration, setShowShopRegistration] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
   if (loading) return <main className="loading-screen"><span className="brand-mark">f</span><p>Preparing your local marketplace…</p></main>;
   if (user?.role === 'admin') return <AdminDashboardPage />;
   if (user?.role === 'shop_owner') return <OwnerDashboardPage />;
   if (user) return <SessionView />;
-  return showShopRegistration
-    ? <ShopRegistrationPage onBack={() => setShowShopRegistration(false)} />
-    : <AuthPage onShopRegister={() => setShowShopRegistration(true)} />;
+  if (showShopRegistration) {
+    return <ShopRegistrationPage onBack={() => { setShowShopRegistration(false); setShowAuth(true); }} />;
+  }
+  if (showAuth) {
+    return <AuthPage
+      onShopRegister={() => setShowShopRegistration(true)}
+      onBrowse={() => setShowAuth(false)}
+    />;
+  }
+  return <MarketplacePage onSignIn={() => setShowAuth(true)} />;
 }
