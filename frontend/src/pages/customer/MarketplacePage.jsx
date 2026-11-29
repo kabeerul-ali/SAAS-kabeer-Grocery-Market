@@ -43,7 +43,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     apiRequest('/addresses', { token }).then((result) => {
       if (cancelled) return;
       setAddresses(result.data);
-      setSelectedAddressId((current) => current || result.data.find((address) => address.isDefault)?._id || result.data[0]?._id || '');
+      setSelectedAddressId(result.data.find((address) => address.isDefault)?._id || result.data[0]?._id || '');
     }).catch((requestError) => { if (!cancelled) setCheckoutError(requestError.message); });
     return () => { cancelled = true; };
   }, [checkoutOpen, token]);
