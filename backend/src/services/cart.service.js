@@ -4,7 +4,7 @@ const Shop=require('../models/shop.model');
 const AppError=require('../utils/app-error');
 const eligibleShop={registrationStatus:'active',isActive:true,isAcceptingOrders:true};
 async function loadCart(customerId){
- const cart=await Cart.findOne({customer:customerId}).populate({path:'items.product',select:'name description image pricePaise stockQuantity unit customUnit isAvailable isActive shop'}).populate({path:'items.shop',select:'name registrationStatus isActive isAcceptingOrders'}).lean();
+ const cart=await Cart.findOne({customer:customerId}).populate({path:'items.product',select:'name description image pricePaise stockQuantity unit customUnit isAvailable isActive shop',transform:(doc,id)=>doc||{_id:id,missing:true}}).populate({path:'items.shop',select:'name registrationStatus isActive isAcceptingOrders',transform:(doc,id)=>doc||{_id:id,missing:true}}).lean();
  if(!cart)return{id:null,items:[],subtotal:0,itemCount:0,issues:[]};
  const issues=[],items=[];
  for(const entry of cart.items){
