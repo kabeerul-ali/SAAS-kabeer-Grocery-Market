@@ -1,17 +1,17 @@
 const { z } = require('zod');
-const id = z.string().regex(/^[a-f\\d]{24}$/i, 'Invalid identifier');
+const id = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
 const request = (body, params = z.object({}), query = z.object({})) => z.object({ body, params, query });
 
 const createAddressSchema = request(z.object({
   label: z.string().trim().min(1).max(40).optional(),
   recipientName: z.string().trim().min(2).max(100),
-  phone: z.string().trim().regex(/^[6-9]\\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
   line1: z.string().trim().min(5).max(180),
   line2: z.string().trim().max(180).optional(),
   landmark: z.string().trim().max(120).optional(),
   city: z.string().trim().min(2).max(80),
   state: z.string().trim().min(2).max(80),
-  postalCode: z.string().trim().regex(/^\\d{6}$/, 'Enter a valid 6-digit PIN code'),
+  postalCode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit PIN code'),
   isDefault: z.boolean().optional(),
 }));
 const updateAddressSchema = request(createAddressSchema.shape.body.partial(), z.object({ addressId: id }));
