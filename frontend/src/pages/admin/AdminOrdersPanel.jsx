@@ -15,6 +15,7 @@ export default function AdminOrdersPanel() {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirmCancel, setConfirmCancel] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -50,7 +51,11 @@ export default function AdminOrdersPanel() {
   }, [paymentStatus, status, token]);
 
   async function updateStatus(shopOrderId, nextStatus) {
-    if (nextStatus === 'cancelled' && !window.confirm('Cancel this shop order and return its items to stock?')) return;
+    if (nextStatus === 'cancelled') { setConfirmCancel(shopOrderId); return; }
+    await performStatusUpdate(shopOrderId, nextStatus);
+  }
+
+  async function performStatusUpdate(shopOrderId, nextStatus) {
     setBusyId(shopOrderId); setError(''); setNotice('');
     try {
       const result = await apiRequest(`/admin/orders/${shopOrderId}/status`, {
@@ -83,6 +88,13 @@ export default function AdminOrdersPanel() {
             <div className="admin-order-shops">{order.shopOrders.map((child) => <div key={child.id}><strong>{child.shopName}</strong><span>{child.ownerName} · {child.ownerEmail}</span><span>{labels[child.status]}</span><span>{child.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span><b>{money(child.subtotal)}</b><div className="admin-order-actions">{(child.status === 'pending' ? [['confirmed','Accept'],['cancelled','Cancel']] : child.status === 'confirmed' ? [['shipped','Ship'],['cancelled','Cancel']] : child.status === 'shipped' ? [['delivered','Deliver']] : []).map(([next,label]) => <button type="button" key={next} disabled={busyId === child.id} onClick={() => updateStatus(child.id,next)}>{busyId === child.id ? 'Wait…' : label}</button>)}</div></div>)}</div>
           </article>
         ))}</div>}
+      {confirmCancel && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmCancel(null); }}>
+        <section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-order-cancel-title">
+          <span className="eyebrow">ORDER CONTROL</span><h2 id="admin-order-cancel-title">Cancel this shop order?</h2>
+          <p>The shop order will be cancelled, eligible inventory will be restored and the shop quota will be reversed using the existing transactional workflow.</p>
+          <div className="admin-modal-actions"><button type="button" onClick={() => setConfirmCancel(null)}>Keep order</button><button className="reject-button" type="button" disabled={busyId === confirmCancel} onClick={async () => { const id = confirmCancel; setConfirmCancel(null); await performStatusUpdate(id, 'cancelled'); }}>Confirm cancellation</button></div>
+        </section>
+      </div>}
     </section>
   );
 }
