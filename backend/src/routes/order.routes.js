@@ -1,0 +1,12 @@
+const { Router } = require('express');
+const { authenticate, authorize } = require('../middleware/auth.middleware');
+const validate = require('../middleware/validate.middleware');
+const asyncHandler = require('../utils/async-handler');
+const controller = require('../controllers/order.controller');
+const { checkoutSchema, orderIdSchema } = require('../validators/checkout.validators');
+const router = Router();
+router.use(authenticate, authorize('customer'));
+router.post('/checkout', validate(checkoutSchema), asyncHandler(controller.checkout));
+router.get('/', asyncHandler(controller.list));
+router.get('/:orderId', validate(orderIdSchema), asyncHandler(controller.detail));
+module.exports = router;
