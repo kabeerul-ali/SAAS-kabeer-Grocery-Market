@@ -8,6 +8,7 @@ const paymentSchema = new mongoose.Schema({
   provider: { type: String, enum: ['razorpay'], default: 'razorpay' },
   providerOrderId: { type: String, required: true, unique: true },
   providerPaymentId: { type: String, unique: true, sparse: true },
+  idempotencyKey: { type: String, unique: true, sparse: true },
   shopRegistration: { type: mongoose.Schema.Types.ObjectId, ref: 'ShopRegistration', default: null },
   shop: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', default: null },
   capturedAt: Date,
