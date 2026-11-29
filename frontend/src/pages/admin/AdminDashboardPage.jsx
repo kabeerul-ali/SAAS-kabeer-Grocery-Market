@@ -148,7 +148,7 @@ export default function AdminDashboardPage() {
       <section className="admin-content">
         <div className="admin-heading">
           <div><span className="eyebrow">PLATFORM CONTROL CENTRE</span><h1>Administration</h1><p>Manage marketplace operations, accounts, products and platform finances.</p></div>
-          <button className="admin-refresh" type="button" onClick={() => load()} disabled={loading}>↻ Refresh</button>
+          {activeSection === 'approvals' && <button className="admin-refresh" type="button" onClick={() => load()} disabled={loading}>↻ Refresh</button>}
         </div>
 
         <nav className="admin-section-nav" aria-label="Admin dashboard sections">
