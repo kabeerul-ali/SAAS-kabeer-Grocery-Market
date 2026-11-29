@@ -117,3 +117,8 @@ npm run seed:faridabad
 # Existing RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET are reused.
 # The existing signed payment.captured webhook handles both registration and quota reset payments.
 # MongoDB replica set is required for atomic quota reset, payment and ledger writes.
+
+# Phase 10 local branch verification (run git commands from repository root first):
+# git fetch origin
+# If branch does not exist locally: git switch --track -c phase-10-quota-financial-management origin/phase-10-quota-financial-management
+# If it already exists: git switch phase-10-quota-financial-management && git pull origin phase-10-quota-financial-management
