@@ -18,6 +18,7 @@ const shopOrderSchema = new mongoose.Schema({
   owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   items: { type: [shopOrderItemSchema], required: true, validate: (v) => v.length > 0 },
   subtotalPaise: { type: Number, required: true, min: 1 },
+  quotaPeriodStartedAt: { type: Date, default: null },
   deliveryAddress: {
     label: String, recipientName: String, phone: String, line1: String,
     line2: String, landmark: String, city: String, state: String, postalCode: String,
