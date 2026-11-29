@@ -6,7 +6,7 @@ const listShopsSchema = request(
   z.object({}).optional(),
   z.object({}),
   z.object({
-    status: z.enum(['pending_approval', 'active', 'rejected', 'disabled', 'suspended']).default('pending_approval'),
+    status: z.enum(['all', 'pending_approval', 'active', 'rejected', 'disabled', 'suspended']).default('pending_approval'),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(50).default(20),
     search: z.string().trim().max(100).optional(),
