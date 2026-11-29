@@ -1,0 +1,11 @@
+const { Router } = require('express');
+const { authenticate, authorize } = require('../middleware/auth.middleware');
+const validate = require('../middleware/validate.middleware');
+const asyncHandler = require('../utils/async-handler');
+const controller = require('../controllers/customer.controller');
+const { updateProfileSchema, changePasswordSchema } = require('../validators/customer.validators');
+const router = Router();
+router.use(authenticate, authorize('customer'));
+router.patch('/profile', validate(updateProfileSchema), asyncHandler(controller.updateProfile));
+router.patch('/password', validate(changePasswordSchema), asyncHandler(controller.changePassword));
+module.exports = router;
