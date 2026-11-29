@@ -108,6 +108,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }
         const [shopOrder] = await ShopOrder.create([{
           order: order._id, customer: customerId, shop: shop._id, owner: shop.owner,
           items: group.items, subtotalPaise: group.subtotalPaise,
+          quotaPeriodStartedAt: shop.quotaPeriodStartedAt || shop.createdAt,
           deliveryAddress: addressSnapshot(address), paymentMethod: 'cod',
           status: 'pending', paymentStatus: 'pending',
         }], { session });
