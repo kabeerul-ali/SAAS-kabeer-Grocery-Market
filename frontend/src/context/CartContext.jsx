@@ -32,7 +32,6 @@ export function CartProvider({ children }) {
     let cancelled = false;
     async function synchronize() {
       if (token) {
-        setLoading(true);
         try {
           const guestItems = readGuest();
           if (guestItems.length) {
@@ -76,12 +75,10 @@ export function CartProvider({ children }) {
       else items.push({ productId: product.id, shopId: product.shopId, quantity });
       persistGuest(items);
       const enriched = cart.items.filter((x) => x.productId !== product.id);
-      const previous = cart.items.find((x) => x.productId === product.id);
       const q = existing?.quantity || quantity;
       const item = { ...product, productId: product.id, quantity: q, available: true, lineTotal: Math.round(product.price * 100 * q) / 100 };
       const next = [...enriched, item];
       setCart({ items: next, subtotal: next.filter((x) => x.available).reduce((s, x) => s + x.lineTotal, 0), itemCount: next.filter((x) => x.available).reduce((s, x) => s + x.quantity, 0), issues: [] });
-      void previous;
     }
   }, [token, cart.items]);
 
