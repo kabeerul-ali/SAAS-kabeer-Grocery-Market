@@ -135,9 +135,27 @@ async function listOwnerProducts(ownerId, { search = '', page = 1, limit = 20 })
 }
 
 async function listPublicProducts(query) {
-  const eligibleShopIds = await Shop.find({
+  const eligibleShopFilter = {
     registrationStatus: 'active', isActive: true, isAcceptingOrders: true,
-  }).distinct('_id');
+  };
+  let eligibleShopIds;
+  if (Number.isFinite(query.lat) && Number.isFinite(query.lng)) {
+    const configuredRadius = Number(process.env.SHOP_SEARCH_RADIUS_KM);
+    const radiusKm = Number.isFinite(configuredRadius) && configuredRadius > 0
+      ? Math.min(configuredRadius, 50) : 5;
+    const nearbyShops = await Shop.aggregate([{
+      $geoNear: {
+        near: { type: 'Point', coordinates: [query.lng, query.lat] },
+        distanceField: 'distanceMeters',
+        maxDistance: radiusKm * 1000,
+        spherical: true,
+        query: eligibleShopFilter,
+      },
+    }, { $project: { _id: 1 } }]);
+    eligibleShopIds = nearbyShops.map((shop) => shop._id);
+  } else {
+    eligibleShopIds = await Shop.find(eligibleShopFilter).distinct('_id');
+  }
   const filter = {
     isActive: true, isAvailable: true, stockQuantity: { $gt: 0 },
     shop: { $in: eligibleShopIds },
