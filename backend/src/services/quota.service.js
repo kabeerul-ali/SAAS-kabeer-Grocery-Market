@@ -107,18 +107,25 @@ async function createResetPaymentOrder(ownerId) {
     receipt: `quota_${String(shop._id).slice(-12)}_${Date.now().toString(36)}`,
     notes: { purpose: 'quota_reset', shopId: String(shop._id), ownerId: String(ownerId) },
   });
-  await Payment.create({
-    type: 'quota_reset', status: 'created', amount: feePaise, currency: 'INR',
-    providerOrderId: order.id, shop: shop._id, idempotencyKey,
-    metadata: {
-      quotaConsumedPaise: shop.quotaConsumedPaise,
-      quotaLimitPaise: shop.quotaLimitPaise,
-      eligibleSalesPaise: sales.totalPaise,
-      eligibleOrderCount: sales.count,
-      resetPercent: resetPercent(),
-      periodStartedAt: periodStart,
-    },
-  });
+  try {
+    await Payment.create({
+      type: 'quota_reset', status: 'created', amount: feePaise, currency: 'INR',
+      providerOrderId: order.id, shop: shop._id, idempotencyKey,
+      metadata: {
+        quotaConsumedPaise: shop.quotaConsumedPaise,
+        quotaLimitPaise: shop.quotaLimitPaise,
+        eligibleSalesPaise: sales.totalPaise,
+        eligibleOrderCount: sales.count,
+        resetPercent: resetPercent(),
+        periodStartedAt: periodStart,
+      },
+    });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    const existing = await Payment.findOne({ idempotencyKey, type: 'quota_reset', status: 'created' });
+    if (!existing) throw error;
+    return { orderId: existing.providerOrderId, amount: existing.amount, currency: 'INR', keyId: process.env.RAZORPAY_KEY_ID };
+  }
   return { orderId: order.id, amount: feePaise, currency: 'INR', keyId: process.env.RAZORPAY_KEY_ID };
 }
 async function finalizeReset({ orderId, paymentId }) {
