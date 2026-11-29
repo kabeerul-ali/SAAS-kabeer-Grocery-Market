@@ -30,7 +30,7 @@ function SessionView() {
 }
 
 export default function App() {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   const [showShopRegistration, setShowShopRegistration] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   if (loading) return <main className="loading-screen"><span className="brand-mark">f</span><p>Preparing your local marketplace…</p></main>;
