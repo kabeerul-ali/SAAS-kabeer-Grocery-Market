@@ -8,6 +8,7 @@ const User = require('../models/user.model');
 const AppError = require('../utils/app-error');
 const { sendShopVerificationOtp } = require('./email.service');
 const { getRazorpay } = require('./razorpay.service');
+const quotaService = require('./quota.service');
 
 const otpHash = (otp) => crypto.createHash('sha256').update(otp).digest('hex');
 const amountInPaise = () => {
@@ -239,6 +240,8 @@ async function handleRegistrationWebhook(rawBody, signature) {
   if (event.event !== 'payment.captured') return { ignored: true };
   const entity = event.payload?.payment?.entity;
   if (!entity?.order_id || !entity?.id) return { ignored: true };
+  const quotaResult = await quotaService.handleQuotaResetWebhook(entity);
+  if (!quotaResult.ignored) return quotaResult;
   return finalizeRegistrationPayment({
     orderId: entity.order_id,
     paymentId: entity.id,
