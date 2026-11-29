@@ -100,21 +100,25 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
             reason: `Cancelled shop order ${shopOrder._id}`, actor: actorId,
           }], { session });
         }
-        const quotaBefore = shop.quotaConsumedPaise;
-        shop.quotaConsumedPaise = Math.max(0, quotaBefore - shopOrder.subtotalPaise);
-        if (shop.quotaBlocked && shop.quotaConsumedPaise < shop.quotaLimitPaise
-          && shop.registrationStatus === 'active' && shop.isActive) {
-          shop.quotaBlocked = false;
-          shop.isAcceptingOrders = true;
+        const currentPeriodStart = shop.quotaPeriodStartedAt || shop.createdAt;
+        const orderPeriodStart = shopOrder.quotaPeriodStartedAt || shopOrder.createdAt;
+        if (orderPeriodStart >= currentPeriodStart) {
+          const quotaBefore = shop.quotaConsumedPaise;
+          shop.quotaConsumedPaise = Math.max(0, quotaBefore - shopOrder.subtotalPaise);
+          if (shop.quotaBlocked && shop.quotaConsumedPaise < shop.quotaLimitPaise
+            && shop.registrationStatus === 'active' && shop.isActive) {
+            shop.quotaBlocked = false;
+            shop.isAcceptingOrders = true;
+          }
+          await shop.save({ session });
+          await QuotaTransaction.create([{
+            shop: shop._id, owner: shopOrder.owner, type: 'cancellation_reversal',
+            amountPaise: Math.min(quotaBefore, shopOrder.subtotalPaise),
+            quotaBeforePaise: quotaBefore, quotaAfterPaise: shop.quotaConsumedPaise,
+            order: shopOrder.order, shopOrder: shopOrder._id, actor: actorId,
+            description: `Quota reversed for cancelled shop order ${shopOrder._id}`,
+          }], { session });
         }
-        await shop.save({ session });
-        await QuotaTransaction.create([{
-          shop: shop._id, owner: shopOrder.owner, type: 'cancellation_reversal',
-          amountPaise: Math.min(quotaBefore, shopOrder.subtotalPaise),
-          quotaBeforePaise: quotaBefore, quotaAfterPaise: shop.quotaConsumedPaise,
-          order: shopOrder.order, shopOrder: shopOrder._id, actor: actorId,
-          description: `Quota reversed for cancelled shop order ${shopOrder._id}`,
-        }], { session });
         shopOrder.cancelledAt = new Date();
       }
       const previousStatus = shopOrder.status;
