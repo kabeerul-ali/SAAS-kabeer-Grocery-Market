@@ -60,7 +60,14 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }
       if (!cart?.items?.length) throw new AppError('Your cart is empty.', 400);
 
       const grouped = new Map();
-      for (const cartItem of cart.items) {
+      const uniqueCartItems = new Map();
+      for (const item of cart.items) {
+        const key = `${String(item.product)}:${String(item.shop)}`;
+        const existingItem = uniqueCartItems.get(key);
+        if (existingItem) existingItem.quantity += item.quantity;
+        else uniqueCartItems.set(key, { ...item });
+      }
+      for (const cartItem of uniqueCartItems.values()) {
         const product = await Product.findById(cartItem.product).session(session).lean();
         if (!product || String(product.shop) !== String(cartItem.shop)
           || !product.isActive || !product.isAvailable || product.stockQuantity < cartItem.quantity) {
