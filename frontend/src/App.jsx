@@ -36,6 +36,7 @@ export default function App() {
   if (loading) return <main className="loading-screen"><span className="brand-mark">f</span><p>Preparing your local marketplace…</p></main>;
   if (user?.role === 'admin') return <AdminDashboardPage />;
   if (user?.role === 'shop_owner') return <OwnerDashboardPage />;
+  if (user?.role === 'customer') return <MarketplacePage onSignIn={() => setShowAuth(true)} onSignOut={logout} />;
   if (user) return <SessionView />;
   if (showShopRegistration) {
     return <ShopRegistrationPage onBack={() => { setShowShopRegistration(false); setShowAuth(true); }} />;
