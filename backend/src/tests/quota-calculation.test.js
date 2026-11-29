@@ -22,3 +22,16 @@ test('quota summary never reports negative remaining quota and caps usage at 100
   assert.equal(view.isExhausted, true);
   assert.equal(view.resetFee, 10);
 });
+
+test('quota reset becomes eligible at 40 percent usage, not before', () => {
+  const shop = {
+    _id: 'shop', name: 'Demo', quotaLimitPaise: 10000,
+    quotaConsumedPaise: 3999, isAcceptingOrders: true,
+  };
+  assert.equal(quotaView(shop, 50000).isResetEligible, false);
+  shop.quotaConsumedPaise = 4000;
+  const eligible = quotaView(shop, 50000);
+  assert.equal(eligible.isResetEligible, true);
+  assert.equal(eligible.resetThresholdPercent, 40);
+  assert.equal(eligible.resetFee, 10);
+});
