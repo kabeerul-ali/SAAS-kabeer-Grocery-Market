@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const request = (body, params = z.object({}), query = z.object({})) => z.object({ body, params, query });
-const id = z.string().regex(/^[a-f\\d]{24}$/i, 'Invalid shop identifier');
+const id = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid shop identifier');
 
 const coordinates = z.object({
   lat: z.coerce.number().finite().min(-90).max(90),
