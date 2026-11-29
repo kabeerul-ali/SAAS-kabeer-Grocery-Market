@@ -49,6 +49,9 @@ async function createReview(customerId, data) {
     if (previousReview.status !== 'removed') {
       throw new AppError('You have already reviewed this purchase. Edit your existing review instead.', 409);
     }
+    if (previousReview.moderatedBy) {
+      throw new AppError('This review was removed by an administrator and cannot be republished.', 403);
+    }
     previousReview.rating = data.rating;
     previousReview.text = data.text;
     previousReview.status = 'visible';
