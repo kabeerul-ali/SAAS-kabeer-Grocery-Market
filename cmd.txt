@@ -600,7 +600,7 @@ Never calculate or modify quota directly from frontend code.
 
 ### Quota Reset
 
-The shop owner requests a reset.
+The shop owner may request a reset once at least 40% of the current quota has been consumed; full quota exhaustion is not required.
 
 The system calculates the applicable 2% fee using eligible sales.
 
