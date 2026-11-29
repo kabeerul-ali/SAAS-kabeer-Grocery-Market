@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const request = (body, params = z.object({}), query = z.object({})) => z.object({ body, params, query });
-const objectId = z.string().regex(/^[a-f\\d]{24}$/i, 'Invalid identifier');
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
 
 const ownerOrderListSchema = request(
   z.object({}).optional(),
