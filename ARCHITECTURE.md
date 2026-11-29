@@ -76,7 +76,7 @@ Each phase must be verified before advancing. External integrations remain crede
 ### Quota and financial management (Phase 10)
 - Shop quota balances remain on Shop in integer paise. A quota-period start timestamp scopes delivered sales for the next reset-fee calculation.
 - QuotaTransaction is the append-only ledger for quota consumption, cancellation reversals and successful resets. Checkout and cancellation write ledger entries in the same MongoDB transaction as stock/order/quota updates.
-- Eligible reset sales include only delivered ShopOrders with a delivery timestamp within the current quota period. Reset fees are calculated server-side in integer paise using SHOP_QUOTA_RESET_PERCENT.
+- Eligible reset sales include only delivered ShopOrders created in the current quota period. Each ShopOrder snapshots the quota-period start at checkout, so an older pending order delivered after a reset cannot be charged again in the new period. Reset fees are calculated server-side in integer paise using SHOP_QUOTA_RESET_PERCENT.
 - Razorpay quota reset payments use the existing Payment collection with type quota_reset. A captured payment must match provider order, exact amount, INR currency, owner/shop and current exhausted quota before resetting the balance.
 - The existing raw-body-signed Razorpay payment.captured webhook dispatches registration and quota-reset events by stored payment type. Duplicate webhook delivery is idempotent.
 - Admin financial visibility is read-only; quota reset remains owner-initiated and payment-gated.
