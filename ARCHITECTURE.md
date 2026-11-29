@@ -97,3 +97,5 @@ Each phase must be verified before advancing. External integrations remain crede
 - Product moderation uses soft activation flags and preserves historical order snapshots. Product restoration requires an active shop and category.
 - Administrative status changes write AuditLog records. Settings are exposed read-only from environment configuration; database-backed overrides are intentionally not enabled until all business services can consume audited settings consistently.
 - No new collections, dependencies or environment variables.
+
+- Development seed Payment records carry `metadata.seed: true` and are excluded from revenue totals, daily captured-payment reports and the administrator payment ledger so test fixtures cannot inflate financial reporting.
