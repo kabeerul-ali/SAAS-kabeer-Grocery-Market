@@ -11,8 +11,7 @@ const ProductCategory = require('../models/product-category.model');
 const InventoryMovement = require('../models/inventory-movement.model');
 
 const BASE = { lat: 28.42104, lng: 77.36673 }; // Sector 89 locality reference; shop pins are illustrative test coordinates.
-const DEMO_PASSWORD = process.env.SEED_OWNER_PASSWORD || 'Demo@12345';
-const ADDRESS = 'Sector 89, Faridabad, Haryana 121002, India';
+const DEMO_PASSWORD = process.env.SEED_OWNER_PASSWORD || 'Demo@12345-ChangeMe';
 
 const categories = [
   ['Fruits', 'Fresh seasonal fruits'],
