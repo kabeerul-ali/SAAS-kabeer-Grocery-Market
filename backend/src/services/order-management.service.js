@@ -16,6 +16,7 @@ const transitions = {
 };
 
 function deriveParentStatus(children) {
+  if (!children.length) return 'pending';
   if (children.every((child) => child.status === 'cancelled')) return 'cancelled';
   const active = children.filter((child) => child.status !== 'cancelled');
   if (active.length && active.every((child) => child.status === 'delivered')) return 'delivered';
