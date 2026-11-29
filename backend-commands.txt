@@ -150,3 +150,8 @@ npm run seed:faridabad
 # GET   /api/admin/reports?days=30
 # GET   /api/admin/audit-logs?resourceType=all&page=1&limit=20
 # GET   /api/admin/settings (read-only environment configuration)
+
+# Phase 14 branch setup (run from repository root):
+# git fetch origin
+# git switch --track -c phase-14-admin-dashboard origin/phase-14-admin-dashboard
+# If the local branch already exists: git switch phase-14-admin-dashboard && git pull origin phase-14-admin-dashboard
