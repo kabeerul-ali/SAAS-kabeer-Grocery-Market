@@ -23,7 +23,7 @@ export default function AdminPlatformPanel({ section }) {
     try {
       let path = '';
       if (section === 'overview') path = '/admin/overview';
-      else if (section === 'shops') path = `/admin/shops?status=${status === 'all' ? 'active' : status}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
+      else if (section === 'shops') path = `/admin/shops?status=${status}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
       else if (section === 'customers' || section === 'owners') path = `/admin/users?role=${section === 'customers' ? 'customer' : 'shop_owner'}&status=${status}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
       else if (section === 'products') path = `/admin/products?status=${status}&page=${page}&limit=20&search=${encodeURIComponent(search)}`;
       else if (section === 'payments') path = `/admin/payments?type=${status === 'all' ? 'all' : status}&status=all&page=${page}&limit=20`;
@@ -90,7 +90,7 @@ export default function AdminPlatformPanel({ section }) {
     {notice && <div className="admin-alert success" role="status">{notice}</div>}
     {['shops','customers','owners','products','payments','audit'].includes(section) && <div className="admin-platform-toolbar">
       {section !== 'payments' && <input aria-label="Search records" placeholder={section === 'audit' ? 'Filter action name' : 'Search by name, email or product'} value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} />}
-      {section === 'shops' && <select aria-label="Shop status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }}><option value="all">Active shops</option><option value="disabled">Disabled</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option><option value="pending_approval">Pending approval</option></select>}
+      {section === 'shops' && <select aria-label="Shop status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }}><option value="all">All shops</option><option value="active">Active</option><option value="disabled">Disabled</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option><option value="pending_approval">Pending approval</option></select>}
       {['customers','owners'].includes(section) && <select aria-label="Account status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }}><option value="all">All accounts</option><option value="active">Active</option><option value="inactive">Inactive</option></select>}
       {section === 'products' && <select aria-label="Product status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }}><option value="all">All products</option><option value="active">Active</option><option value="inactive">Inactive</option></select>}
       {section === 'payments' && <select aria-label="Payment type" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }}><option value="all">All payment types</option><option value="shop_registration">Registration</option><option value="quota_reset">Quota reset</option></select>}
