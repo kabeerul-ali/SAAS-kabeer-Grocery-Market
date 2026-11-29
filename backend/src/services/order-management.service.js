@@ -85,7 +85,7 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
         const shop = await Shop.findById(shopOrder.shop).session(session);
         if (!shop) throw new AppError('Shop not found.', 404);
         for (const item of shopOrder.items) {
-          const product = await Product.findById(item.product).session(session);
+          const product = await Product.findOne({ _id: item.product, shop: shopOrder.shop, owner: shopOrder.owner }).session(session);
           if (!product) continue;
           const before = product.stockQuantity;
           const after = before + item.quantity;
