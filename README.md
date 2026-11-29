@@ -19,7 +19,8 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 1 — foundation and architecture: implemented and locally verified by the user (backend startup, frontend production build and lint).
 - Phase 2 — authentication and authorization: implemented and locally verified by the user (8 backend tests, MongoDB/API startup, frontend build and lint). Browser end-to-end authentication and live SMTP delivery remain manual checks.
 - Phase 3 — shop registration and registration payment: implemented; user-confirmed local checks pass (13 backend tests, frontend build/lint and backend startup). End-to-end SMTP OTP and Razorpay test checkout/webhook still require credential-backed manual verification.
-- Phase 4 — admin shop approval: implementation merged into main; four admin validation tests added; local verification pending.
+- Phase 4 — admin shop approval: implemented and locally verified (17 backend tests passed; frontend build and lint passed; npm audit reports 0 vulnerabilities).
+- Phase 5 — product and inventory: implementation in progress on `phase-5-product-inventory`; local integration verification pending.
 - Later phases: pending implementation.
 
 ## Local setup
@@ -97,3 +98,25 @@ Use a secure public HTTPS endpoint (or a temporary HTTPS tunnel for local testin
 ## Verification status
 
 For the latest changes, run npm test in backend/, npm run build and npm run lint in frontend/. Test OTP and admin decision emails using configured SMTP, and test registration checkout using Razorpay test mode. Do not use live payment credentials for development testing.
+
+## Product and inventory API (Phase 5)
+
+Public catalog endpoints use `/api/products`:
+- `GET /categories` — active product categories.
+- `GET /?search=apple&category=<categoryId>&shop=<shopId>&sort=price_asc&page=1&limit=20` — paginated products from active, approved, accepting shops only.
+- `GET /:productId` — an eligible product detail.
+
+Shop-owner endpoints use `/api/owner/products` and require a shop-owner bearer token:
+- `GET /` — only the authenticated owner's shop products.
+- `POST /` — create a product using multipart form data and a required image.
+- `PATCH /:productId` — update details and optionally replace the image.
+- `POST /:productId/inventory` — apply a stock adjustment with a reason.
+- `GET /:productId/inventory` — latest inventory movement history.
+- `DELETE /:productId` — soft-deactivate a product; product and image references are retained for historical records.
+
+Administrator category endpoints use `/api/admin/product-categories`:
+- `GET /` — all categories, including inactive categories.
+- `POST /` — create a category.
+- `PATCH /:categoryId` — rename, edit or deactivate/reactivate a category.
+
+Product prices are stored as integer paise. Inventory quantities support decimals. Image uploads use Cloudinary and require the server-side Cloudinary credentials in `backend/.env`. Stock adjustments are atomic conditional updates and create inventory movement records. This phase does not yet decrement stock during order checkout; checkout integration is in the later order phase.

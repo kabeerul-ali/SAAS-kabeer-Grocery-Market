@@ -46,3 +46,19 @@
 .admin-modal-actions>button:first-child { padding:8px 13px; border:1px solid var(--admin-line); border-radius:7px; background:white; font:inherit; font-size:11px; }
 @media(max-width:760px) { .admin-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-shop { flex-direction:column; } .admin-shop-actions { width:100%; flex-direction:row; } .admin-shop-actions button { flex:1; } }
 @media(max-width:520px) { .admin-content { padding:28px 14px 50px; } .admin-topbar { min-height:65px; padding:0 15px; } .admin-account { gap:8px; } .admin-account span { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .admin-heading { align-items:flex-start; } .admin-panel-head { align-items:stretch; flex-direction:column; padding:18px; } .admin-panel-head input { width:auto; } .admin-shop { padding:19px 17px; } .admin-stats article { padding:15px; } }
+
+.category-admin-panel { margin-top:22px; }
+.category-create-form { display:grid; grid-template-columns:1fr 1.4fr auto; align-items:end; gap:12px; padding:20px 23px; border-bottom:1px solid var(--admin-line); }
+.category-create-form label { display:block; margin-bottom:7px; color:#536258; font-size:11px; font-weight:750; }
+.category-create-form input { width:100%; min-height:39px; padding:0 11px; border:1px solid var(--admin-line); border-radius:8px; font:inherit; font-size:12px; }
+.category-create-form button { min-height:39px; }
+.category-admin-list article { display:flex; align-items:center; gap:14px; padding:14px 22px; border-bottom:1px solid var(--admin-line); }
+.category-admin-list article:last-child { border-bottom:0; }
+.category-admin-list article>div { display:flex; flex:1; flex-direction:column; gap:4px; }
+.category-admin-list strong { font-size:12px; }
+.category-admin-list small { color:var(--admin-muted); font-size:10px; }
+.category-active,.category-inactive { padding:4px 7px; border-radius:20px; font-size:9px; font-weight:800; }
+.category-active { color:#236b49; background:#eaf4ee; }
+.category-inactive { color:#8a5b12; background:#fff4d9; }
+.category-admin-list button { padding:7px 10px; border:1px solid var(--admin-line); border-radius:7px; background:#fff; font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
+@media(max-width:760px) { .category-create-form { grid-template-columns:1fr; padding:18px; } .category-admin-list article { padding:13px 17px; } }

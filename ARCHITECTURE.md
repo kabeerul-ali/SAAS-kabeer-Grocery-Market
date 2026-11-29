@@ -25,6 +25,15 @@ A modular monolith: one Express API and one MongoDB deployment, with clear domai
 - utils/: shared primitives
 - jobs/: background and scheduled work
 
+### Product and inventory domain
+- ProductCategory records are administrator-managed and soft-deactivated; products reference a category.
+- Every Product belongs to one Shop and one owner. Shop-owner product APIs resolve the authenticated owner's approved active shop on the server; clients cannot select a shop or owner ID.
+- Product prices are persisted as integer paise. Product quantities support decimals and are bounded to prevent invalid stock values.
+- Product images are uploaded to Cloudinary through a memory-limited multipart endpoint; only secure image URLs and Cloudinary public IDs are stored.
+- Product deactivation is soft deletion so historical order snapshots and image references remain available.
+- Inventory adjustments use a conditional atomic stock update and create an InventoryMovement audit record with before/after quantities, actor, reason and timestamp. Checkout stock reservation/decrement is intentionally deferred to the order phase.
+- Public product discovery only returns active, available, in-stock products belonging to approved, active shops currently accepting orders.
+
 ### Authentication and shop registration
 - Public signup creates customer accounts only. Shop-owner accounts are created only after verified shop email and verified registration payment.
 - Administrator accounts must be provisioned securely and cannot self-register.
