@@ -4,6 +4,7 @@ const ProductCategory = require('../models/product-category.model');
 const InventoryMovement = require('../models/inventory-movement.model');
 const Shop = require('../models/shop.model');
 const AuditLog = require('../models/audit-log.model');
+const Review = require('../models/review.model');
 const AppError = require('../utils/app-error');
 const { uploadProductImage, deleteProductImage } = require('../config/cloudinary');
 
@@ -46,7 +47,8 @@ async function createProduct(ownerId, data, file) {
     await deleteProductImage(image.publicId).catch(() => {});
     throw error;
   }
-  return productView(product);
+  const [ratedProduct] = await attachRatingSummaries([product.toObject()]);
+  return productView(ratedProduct);
 }
 
 async function updateProduct(ownerId, productId, data, file) {
@@ -134,6 +136,34 @@ async function listOwnerProducts(ownerId, { search = '', page = 1, limit = 20 })
   return { products: products.map(productView), pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
 }
 
+async function attachRatingSummaries(products) {
+  if (!products.length) return products;
+  const productIds = products.map((item) => item._id);
+  const shopIds = [...new Set(products.map((item) => String(item.shop?._id || item.shop)))].map((id) => new (require('mongoose').Types.ObjectId)(id));
+  const [productRatings, shopRatings] = await Promise.all([
+    Review.aggregate([
+      { $match: { type: 'product', status: 'visible', product: { $in: productIds } } },
+      { $group: { _id: '$product', averageRating: { $avg: '$rating' }, reviewCount: { $sum: 1 } } },
+    ]),
+    Review.aggregate([
+      { $match: { type: 'shop', status: 'visible', shop: { $in: shopIds } } },
+      { $group: { _id: '$shop', averageRating: { $avg: '$rating' }, reviewCount: { $sum: 1 } } },
+    ]),
+  ]);
+  const productMap = new Map(productRatings.map((item) => [String(item._id), item]));
+  const shopMap = new Map(shopRatings.map((item) => [String(item._id), item]));
+  return products.map((item) => {
+    const productRating = productMap.get(String(item._id));
+    const shopId = String(item.shop?._id || item.shop);
+    const shopRating = shopMap.get(shopId);
+    const summary = (value) => ({
+      averageRating: value ? Math.round(value.averageRating * 10) / 10 : 0,
+      reviewCount: value?.reviewCount || 0,
+    });
+    return { ...item, ratingSummary: summary(productRating), shopRatingSummary: summary(shopRating) };
+  });
+}
+
 async function listPublicProducts(query) {
   const eligibleShopFilter = {
     registrationStatus: 'active', isActive: true, isAcceptingOrders: true,
@@ -168,7 +198,8 @@ async function listPublicProducts(query) {
     Product.find(filter).populate('category', 'name slug').populate('shop', 'name').sort(sort).skip((query.page - 1) * query.limit).limit(query.limit).lean(),
     Product.countDocuments(filter),
   ]);
-  return { products: products.map(productView), pagination: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit) } };
+  const ratedProducts = await attachRatingSummaries(products);
+  return { products: ratedProducts.map(productView), pagination: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit) } };
 }
 
 async function getPublicProduct(productId) {
@@ -257,6 +288,8 @@ function productView(product) {
     customUnit: item.customUnit,
     isAvailable: item.isAvailable && item.stockQuantity > 0,
     isActive: item.isActive,
+    ratingSummary: item.ratingSummary || { averageRating: 0, reviewCount: 0 },
+    shopRatingSummary: item.shopRatingSummary || { averageRating: 0, reviewCount: 0 },
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
   };
