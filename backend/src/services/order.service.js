@@ -135,7 +135,10 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }
         const quotaBefore = shop.quotaConsumedPaise;
         const nextQuota = quotaBefore + group.subtotalPaise;
         shop.quotaConsumedPaise = nextQuota;
-        if (nextQuota >= shop.quotaLimitPaise) shop.isAcceptingOrders = false;
+        if (nextQuota >= shop.quotaLimitPaise) {
+          shop.isAcceptingOrders = false;
+          shop.quotaBlocked = true;
+        }
         await shop.save({ session });
         await QuotaTransaction.create([{
           shop: shop._id, owner: shop.owner, type: 'consumption',
