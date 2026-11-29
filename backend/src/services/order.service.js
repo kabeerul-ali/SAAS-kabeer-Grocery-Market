@@ -1,0 +1,170 @@
+const mongoose = require('mongoose');
+const crypto = require('node:crypto');
+const Address = require('../models/address.model');
+const Cart = require('../models/cart.model');
+const Product = require('../models/product.model');
+const Shop = require('../models/shop.model');
+const Order = require('../models/order.model');
+const ShopOrder = require('../models/shop-order.model');
+const InventoryMovement = require('../models/inventory-movement.model');
+const AppError = require('../utils/app-error');
+
+const eligibleShop = { registrationStatus: 'active', isActive: true, isAcceptingOrders: true };
+const addressSnapshot = (address) => ({
+  label: address.label, recipientName: address.recipientName, phone: address.phone,
+  line1: address.line1, line2: address.line2, landmark: address.landmark,
+  city: address.city, state: address.state, postalCode: address.postalCode,
+});
+
+function presentOrder(order, shopOrders = []) {
+  const value = order.toObject ? order.toObject() : order;
+  return {
+    id: String(value._id), orderNumber: value.orderNumber, status: value.status,
+    paymentMethod: value.paymentMethod, paymentStatus: value.paymentStatus,
+    subtotal: value.subtotalPaise / 100, deliveryFee: value.deliveryFeePaise / 100,
+    total: value.totalPaise / 100, shopOrderCount: value.shopOrderCount,
+    deliveryAddress: value.deliveryAddress, createdAt: value.createdAt,
+    shopOrders: shopOrders.map((entry) => ({
+      id: String(entry._id), shopName: entry.shop?.name || entry.shopName,
+      status: entry.status, paymentStatus: entry.paymentStatus,
+      subtotal: entry.subtotalPaise / 100,
+      items: entry.items.map((item) => ({
+        productId: String(item.product), name: item.productName,
+        image: item.productImage, quantity: item.quantity, unit: item.unit,
+        customUnit: item.customUnit, unitPrice: item.unitPricePaise / 100,
+        lineTotal: item.lineTotalPaise / 100,
+      })),
+    })),
+  };
+}
+
+async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }) {
+  const existing = await Order.findOne({ customer: customerId, idempotencyKey }).lean();
+  if (existing) {
+    const children = await ShopOrder.find({ order: existing._id }).populate('shop', 'name').lean();
+    return { order: presentOrder(existing, children), alreadyProcessed: true };
+  }
+  if (paymentMethod !== 'cod') throw new AppError('Only Cash on Delivery is available.', 400);
+
+  const session = await mongoose.startSession();
+  let createdOrderId;
+  try {
+    await session.withTransaction(async () => {
+      const prior = await Order.findOne({ customer: customerId, idempotencyKey }).session(session);
+      if (prior) { createdOrderId = prior._id; return; }
+
+      const address = await Address.findOne({ _id: addressId, customer: customerId }).session(session).lean();
+      if (!address) throw new AppError('Select a valid delivery address from your account.', 400);
+      const cart = await Cart.findOne({ customer: customerId }).session(session).lean();
+      if (!cart?.items?.length) throw new AppError('Your cart is empty.', 400);
+
+      const grouped = new Map();
+      for (const cartItem of cart.items) {
+        const product = await Product.findById(cartItem.product).session(session).lean();
+        if (!product || String(product.shop) !== String(cartItem.shop)
+          || !product.isActive || !product.isAvailable || product.stockQuantity < cartItem.quantity) {
+          throw new AppError('A cart product is unavailable or its stock changed. Refresh your cart and try again.', 409);
+        }
+        const shop = await Shop.findOne({ _id: cartItem.shop, ...eligibleShop }).session(session);
+        if (!shop) throw new AppError('A shop in your cart is no longer accepting orders.', 409);
+        if (shop.quotaConsumedPaise >= shop.quotaLimitPaise) {
+          throw new AppError('A shop in your cart has reached its order quota and cannot accept new orders.', 409);
+        }
+        const lineTotalPaise = Math.round(product.pricePaise * cartItem.quantity);
+        if (!grouped.has(String(shop._id))) grouped.set(String(shop._id), { shop, items: [], subtotalPaise: 0 });
+        const group = grouped.get(String(shop._id));
+        group.items.push({
+          product: product._id, productName: product.name, productImage: product.image,
+          quantity: cartItem.quantity, unit: product.unit, customUnit: product.customUnit,
+          unitPricePaise: product.pricePaise, lineTotalPaise,
+        });
+        group.subtotalPaise += lineTotalPaise;
+      }
+
+      const groups = [...grouped.values()];
+      if (!groups.length) throw new AppError('Your cart has no purchasable items.', 400);
+      const subtotalPaise = groups.reduce((sum, group) => sum + group.subtotalPaise, 0);
+      const orderNumber = `FL-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      const [order] = await Order.create([{
+        orderNumber, customer: customerId, idempotencyKey,
+        deliveryAddress: addressSnapshot(address), paymentMethod: 'cod',
+        status: 'pending', paymentStatus: 'pending',
+        subtotalPaise, deliveryFeePaise: 0, totalPaise: subtotalPaise,
+        shopOrderCount: groups.length,
+      }], { session });
+      createdOrderId = order._id;
+
+      for (const group of groups) {
+        const shop = group.shop;
+        const [shopOrder] = await ShopOrder.create([{
+          order: order._id, customer: customerId, shop: shop._id, owner: shop.owner,
+          items: group.items, subtotalPaise: group.subtotalPaise,
+          deliveryAddress: addressSnapshot(address), paymentMethod: 'cod',
+          status: 'pending', paymentStatus: 'pending',
+        }], { session });
+
+        for (const item of group.items) {
+          const product = await Product.findById(item.product).session(session);
+          if (!product || product.stockQuantity < item.quantity || !product.isActive || !product.isAvailable) {
+            throw new AppError('Product stock changed while placing your order. Please retry.', 409);
+          }
+          const before = product.stockQuantity;
+          const after = before - item.quantity;
+          const updated = await Product.findOneAndUpdate(
+            { _id: product._id, stockQuantity: before, isActive: true, isAvailable: true },
+            { $inc: { stockQuantity: -item.quantity }, $set: { isAvailable: after > 0 } },
+            { new: true, session },
+          );
+          if (!updated) throw new AppError('Product stock changed while placing your order. Please retry.', 409);
+          await InventoryMovement.create([{
+            product: product._id, shop: shop._id, owner: shop.owner, type: 'order',
+            quantityChange: -item.quantity, quantityBefore: before, quantityAfter: after,
+            reason: `Customer order ${orderNumber}`, actor: customerId,
+          }], { session });
+        }
+
+        const nextQuota = shop.quotaConsumedPaise + group.subtotalPaise;
+        shop.quotaConsumedPaise = nextQuota;
+        if (nextQuota >= shop.quotaLimitPaise) shop.isAcceptingOrders = false;
+        await shop.save({ session });
+        void shopOrder;
+      }
+      await Cart.updateOne({ customer: customerId }, { $set: { items: [] } }, { session });
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      const duplicate = await Order.findOne({ customer: customerId, idempotencyKey }).lean();
+      if (duplicate) createdOrderId = duplicate._id;
+      else throw error;
+    } else throw error;
+  } finally {
+    await session.endSession();
+  }
+  const order = await Order.findOne({ _id: createdOrderId, customer: customerId }).lean();
+  if (!order) throw new AppError('Order could not be confirmed. Please check your order history before retrying.', 500);
+  const children = await ShopOrder.find({ order: order._id }).populate('shop', 'name').lean();
+  return { order: presentOrder(order, children), alreadyProcessed: false };
+}
+
+async function listCustomerOrders(customerId) {
+  const orders = await Order.find({ customer: customerId }).sort({ createdAt: -1 }).limit(50).lean();
+  if (!orders.length) return [];
+  const ids = orders.map((order) => order._id);
+  const children = await ShopOrder.find({ order: { $in: ids } }).populate('shop', 'name').lean();
+  const byOrder = new Map();
+  for (const child of children) {
+    const key = String(child.order);
+    if (!byOrder.has(key)) byOrder.set(key, []);
+    byOrder.get(key).push(child);
+  }
+  return orders.map((order) => presentOrder(order, byOrder.get(String(order._id)) || []));
+}
+
+async function getCustomerOrder(customerId, orderId) {
+  const order = await Order.findOne({ _id: orderId, customer: customerId }).lean();
+  if (!order) throw new AppError('Order not found.', 404);
+  const children = await ShopOrder.find({ order: order._id }).populate('shop', 'name').lean();
+  return presentOrder(order, children);
+}
+
+module.exports = { checkout, listCustomerOrders, getCustomerOrder };
