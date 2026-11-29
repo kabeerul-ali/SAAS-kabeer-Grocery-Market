@@ -102,4 +102,5 @@ npm run seed:faridabad
 # COD collection is separate from delivery status and can only be recorded after delivery.
 # Cancelling a shop order restores its stock, reverses that shop's quota consumption and writes inventory/audit records.
 # Admin monitoring (Bearer admin token): GET /api/admin/orders?status=delivered&paymentStatus=partially_collected&page=1&limit=25
+# Admin fulfillment override (same transition rules): PATCH /api/admin/orders/<shopOrderId>/status JSON: { "status":"confirmed|shipped|delivered|cancelled" }
 # Parent order status/payment state is derived from its independent shop orders.
