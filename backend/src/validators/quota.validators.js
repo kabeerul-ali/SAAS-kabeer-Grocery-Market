@@ -1,5 +1,9 @@
 const { z } = require('zod');
-const request = (body, params = z.object({}), query = z.object({})) => z.object({ body, params, query });
+const request = (body, params = z.object({}), query = z.object({})) => z.object({
+  body,
+  params: params.default({}),
+  query: query.default({}),
+});
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
 
 const createResetOrderSchema = request(
