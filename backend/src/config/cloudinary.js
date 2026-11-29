@@ -15,11 +15,11 @@ function getCloudinary() {
   return cloudinary;
 }
 
-function uploadProductImage(file) {
+function uploadImage(file, folder) {
   const client = getCloudinary();
   return new Promise((resolve, reject) => {
     const stream = client.uploader.upload_stream({
-      folder: 'freshlocal/products',
+      folder,
       resource_type: 'image',
       transformation: [{ width: 1200, height: 1200, crop: 'limit', quality: 'auto', fetch_format: 'auto' }],
     }, (error, result) => {
@@ -30,10 +30,14 @@ function uploadProductImage(file) {
   });
 }
 
-async function deleteProductImage(publicId) {
+async function deleteImage(publicId) {
   if (!publicId) return;
   const client = getCloudinary();
   await client.uploader.destroy(publicId, { resource_type: 'image', invalidate: true });
 }
 
-module.exports = { uploadProductImage, deleteProductImage };
+const uploadProductImage = (file) => uploadImage(file, 'freshlocal/products');
+const uploadShopImage = (file) => uploadImage(file, 'freshlocal/shops');
+const deleteProductImage = deleteImage;
+const deleteShopImage = deleteImage;
+module.exports = { uploadProductImage, deleteProductImage, uploadShopImage, deleteShopImage };
