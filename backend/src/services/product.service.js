@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const Product = require('../models/product.model');
 const ProductCategory = require('../models/product-category.model');
@@ -139,7 +140,7 @@ async function listOwnerProducts(ownerId, { search = '', page = 1, limit = 20 })
 async function attachRatingSummaries(products) {
   if (!products.length) return products;
   const productIds = products.map((item) => item._id);
-  const shopIds = [...new Set(products.map((item) => String(item.shop?._id || item.shop)))].map((id) => new (require('mongoose').Types.ObjectId)(id));
+  const shopIds = [...new Set(products.map((item) => String(item.shop?._id || item.shop)))].map((id) => new mongoose.Types.ObjectId(id));
   const [productRatings, shopRatings] = await Promise.all([
     Review.aggregate([
       { $match: { type: 'product', status: 'visible', product: { $in: productIds } } },
