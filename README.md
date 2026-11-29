@@ -23,6 +23,8 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 5 — product and inventory: implemented; user-confirmed local verification passed (25 backend tests, frontend lint/build, and npm audit with 0 vulnerabilities). Manual product and inventory workflow testing was also confirmed by the user.
 - Phase 6 — public geolocation marketplace: implemented; user's first local run reported one validator test failure and one frontend lint failure. Fixes are committed in the Phase 7 branch; Phase 6 rerun verification is still required.
 - Phase 7 — customer authentication and guest/server cart: implementation in progress on `phase-7-customer-cart`; local automated and browser verification pending.
+- Phase 9 — COD and independent shop order management: implemented on phase-9-order-management; user confirmed 48/48 backend tests, frontend lint/build, zero npm audit vulnerabilities and manual COD/delivery/product-edit workflows. Phase 9 PR remains open/draft pending merge.
+- Phase 10 — quota and financial management: implementation in progress on phase-10-quota-financial-management; automated and browser/payment verification pending.
 - Later phases: pending implementation.
 
 ## Local setup
@@ -186,3 +188,18 @@ Customer order endpoints (customer Bearer token required):
 A unified cart is split into one parent Order and one ShopOrder per vendor. Each ShopOrder snapshots its product names, images, units, quantities, prices and delivery address. Checkout revalidates customer-owned address, shop approval/active/order-acceptance state, product ownership/availability, current price and stock. It conditionally decrements inventory, writes InventoryMovement records, updates the shop's independent order quota, creates COD-pending order records and clears the cart in one MongoDB transaction. Each shop independently fulfils its own sub-order. The complete final order may take a shop beyond its quota; subsequent orders are blocked when its quota is exhausted.
 
 **MongoDB deployment requirement:** checkout uses multi-document transactions. MongoDB transactions require a replica set or sharded cluster; MongoDB Atlas satisfies this. A local standalone MongoDB server must be configured as a single-node replica set before end-to-end checkout can work. No Razorpay customer payment is introduced; grocery orders remain COD only.
+
+
+## Shop quota and financial management (Phase 10)
+
+Shop owners can view quota limit, consumption, remaining quota, eligible delivered sales for the current quota period, reset fee, quota ledger and reset payment history. Quota reset is available only after quota exhaustion and requires eligible delivered sales.
+
+The reset fee is calculated server-side in integer paise using SHOP_QUOTA_RESET_PERCENT (default 2%) against successfully delivered shop orders since the previous successful quota reset. A reset payment order is created through Razorpay; quota is reset only after server-side signature verification and Razorpay captured-payment verification. The existing signed payment.captured webhook also handles quota reset payments idempotently. Failed, pending, duplicate or mismatched payments do not reset quota. Admins can inspect quota state and financial summaries for all shops.
+
+API:
+- GET /api/owner/quota
+- POST /api/owner/quota/reset/order
+- POST /api/owner/quota/reset/verify
+- GET /api/admin/quotas?status=all|exhausted|available&page=1&limit=25
+
+Quota consumption and cancellation reversals are recorded in the QuotaTransaction ledger inside the same MongoDB transaction as order/inventory changes. ShopOrder deliveredAt is recorded on delivery and used for eligible sales calculations. Existing commercial and Razorpay environment variables are reused; no new environment variables or npm dependencies are required.
