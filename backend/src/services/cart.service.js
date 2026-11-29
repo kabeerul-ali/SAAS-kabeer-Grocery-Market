@@ -6,8 +6,13 @@ const eligibleShop={registrationStatus:'active',isActive:true,isAcceptingOrders:
 async function loadCart(customerId){
  const cart=await Cart.findOne({customer:customerId}).populate({path:'items.product',select:'name description image pricePaise stockQuantity unit customUnit isAvailable isActive shop',transform:(doc,id)=>doc||{_id:id,missing:true}}).populate({path:'items.shop',select:'name registrationStatus isActive isAcceptingOrders',transform:(doc,id)=>doc||{_id:id,missing:true}}).lean();
  if(!cart)return{id:null,items:[],subtotal:0,itemCount:0,issues:[]};
- const issues=[],items=[];
+ const issues=[],items=[],deduplicated=new Map();
  for(const entry of cart.items){
+  const key=`${String(entry.product?._id||entry.product)}:${String(entry.shop?._id||entry.shop)}`;
+  const current=deduplicated.get(key);
+  if(current)current.quantity+=entry.quantity;else deduplicated.set(key,{...entry,quantity:entry.quantity});
+ }
+ for(const entry of deduplicated.values()){
   const p=entry.product,s=entry.shop;
   const valid=p&&s&&String(p.shop)===String(s._id)&&p.isActive&&p.isAvailable&&p.stockQuantity>0&&s.registrationStatus==='active'&&s.isActive&&s.isAcceptingOrders;
   if(!valid){issues.push({productId:p?._id?.toString()||null,message:'This item is currently unavailable or its shop is not accepting orders.'});items.push({productId:p?._id?.toString()||null,shopId:s?._id?.toString()||null,name:p?.name||'Unavailable product',quantity:entry.quantity,available:false,issue:'Unavailable'});continue;}
