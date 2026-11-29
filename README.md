@@ -143,3 +143,15 @@ git merge origin/main
 ```
 
 If the local Phase 6 branch already exists, use `git switch phase-6-geolocation-marketplace` instead of creating it. The merge brings the latest Phase 5 merge commit on main into the feature branch before local verification.
+
+## Faridabad Sector 89 development seed
+
+A development-only seed script creates five fictional, approved demo shops around the Sector 89, Faridabad 121002 locality reference and 30 grocery products with public Unsplash image URLs, INR sample prices, stock quantities and opening inventory movement records.
+
+Run from `backend/`:
+
+```bash
+npm run seed:faridabad
+```
+
+Configure `SEED_OWNER_PASSWORD` in `backend/.env` to set the shared demo-owner password (minimum 12 characters). The default is intended only for local development. Demo owner emails are `shop1@freshlocal.test` through `shop5@freshlocal.test`. This seed refuses to run in production, is idempotent for its named demo records, and does not delete unrelated database data. Seed shops are fictional test fixtures; coordinates are approximate offsets around the Sector 89 locality centroid, and product prices are indicative test prices rather than verified live quotations. The seed creates clearly marked fixture registration-payment records only to satisfy the existing shop model relationship; no payment is made.
