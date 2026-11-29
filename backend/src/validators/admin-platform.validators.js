@@ -1,6 +1,6 @@
 const { z } = require('zod');
 const request = (body, params = z.object({}), query = z.object({})) => z.object({ body, params, query });
-const id = z.string().regex(/^[a-f\\d]{24}$/i, 'Invalid resource id');
+const id = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid resource id');
 const pagination = {
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
