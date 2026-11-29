@@ -167,4 +167,22 @@ Customer cart API (all endpoints require a customer Bearer access token):
 - `DELETE /api/cart` — clear the cart.
 - `POST /api/cart/merge` — merge guest items after authentication.
 
-Guest carts are stored in browser LocalStorage with identifiers and quantities only (never prices). After successful customer login or signup, the frontend merges guest items into the customer's MongoDB cart. The backend checks product/shop ownership, shop approval/active/order-acceptance state, product availability and current stock. Duplicate products merge, quantities are capped to stock, and skipped/adjusted items are reported. Cart reads re-fetch current product prices and flag unavailable products. Checkout, order creation and stock reservation are later phases.
+Guest carts are stored in browser LocalStorage with identifiers and quantities only (never prices). After successful customer login or signup, the frontend merges guest items into the customer's MongoDB cart. The backend checks product/shop ownership, shop approval/active/order-acceptance state, product availability and current stock. Duplicate products merge, quantities are capped to stock, and skipped/adjusted items are reported. Cart reads re-fetch current product prices and flag unavailable products.
+
+
+## Multi-shop checkout (Phase 8)
+
+Customer address endpoints (customer Bearer token required):
+- `GET /api/addresses` — list the customer's saved delivery addresses.
+- `POST /api/addresses` — create an address; the first address becomes default unless otherwise specified.
+- `PATCH /api/addresses/:addressId` — update an owned address.
+- `DELETE /api/addresses/:addressId` — delete an owned address and select a replacement default when needed.
+
+Customer order endpoints (customer Bearer token required):
+- `POST /api/orders/checkout` — place a COD order using `addressId`, a unique `idempotencyKey` (16–100 safe characters), and `paymentMethod: "cod"`.
+- `GET /api/orders` — list the authenticated customer's recent orders.
+- `GET /api/orders/:orderId` — retrieve one of the authenticated customer's orders.
+
+A unified cart is split into one parent Order and one ShopOrder per vendor. Each ShopOrder snapshots its product names, images, units, quantities, prices and delivery address. Checkout revalidates customer-owned address, shop approval/active/order-acceptance state, product ownership/availability, current price and stock. It conditionally decrements inventory, writes InventoryMovement records, updates the shop's independent order quota, creates COD-pending order records and clears the cart in one MongoDB transaction. Each shop independently fulfils its own sub-order. The complete final order may take a shop beyond its quota; subsequent orders are blocked when its quota is exhausted.
+
+**MongoDB deployment requirement:** checkout uses multi-document transactions. MongoDB transactions require a replica set or sharded cluster; MongoDB Atlas satisfies this. A local standalone MongoDB server must be configured as a single-node replica set before end-to-end checkout can work. No Razorpay customer payment is introduced; grocery orders remain COD only.
