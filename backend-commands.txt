@@ -109,7 +109,7 @@ npm run seed:faridabad
 # Phase 10: shop quota and financial management
 # Owner endpoints (shop-owner Bearer token):
 # GET  /api/owner/quota
-# POST /api/owner/quota/reset/order (only when quota is exhausted and delivered sales exist)
+# POST /api/owner/quota/reset/order (when at least 40% of quota is consumed and eligible delivered sales exist)
 # POST /api/owner/quota/reset/verify (JSON: razorpay_order_id, razorpay_payment_id, razorpay_signature)
 # Admin endpoint (admin Bearer token):
 # GET /api/admin/quotas?status=all|exhausted|available&page=1&limit=25
