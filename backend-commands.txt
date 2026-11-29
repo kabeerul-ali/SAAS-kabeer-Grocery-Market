@@ -133,3 +133,20 @@ npm run seed:faridabad
 #       gstNumber, latitude, longitude; optional image field (JPG/PNG/WEBP/AVIF, max 5 MB)
 # PATCH /api/owner/shop/order-acceptance JSON: { "isAcceptingOrders": true|false }
 # Cloudinary image upload uses existing CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET values.
+
+
+# Phase 14 — Administrator dashboard (run backend commands from backend/)
+# npm test
+# npm audit
+# npm run dev
+# All endpoints below require an administrator Bearer access token.
+# GET   /api/admin/overview
+# GET   /api/admin/users?role=customer|shop_owner&status=all|active|inactive&page=1&limit=20
+# PATCH /api/admin/users/<userId>/status JSON: {"isActive":true|false}
+# GET   /api/admin/products?status=all|active|inactive&page=1&limit=20
+# PATCH /api/admin/products/<productId>/status JSON: {"isActive":true|false}
+# PATCH /api/admin/shops/<shopId>/status JSON: {"status":"active|disabled|suspended"}
+# GET   /api/admin/payments?type=all|shop_registration|quota_reset&status=all|created|captured|failed
+# GET   /api/admin/reports?days=30
+# GET   /api/admin/audit-logs?resourceType=all&page=1&limit=20
+# GET   /api/admin/settings (read-only environment configuration)
