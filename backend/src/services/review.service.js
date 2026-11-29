@@ -40,6 +40,25 @@ async function createReview(customerId, data) {
     productId = data.productId;
   }
 
+  const targetFilter = {
+    customer: customerId, shopOrder: shopOrder._id, type: data.type,
+    ...(data.type === 'product' ? { product: productId } : { shop: shopOrder.shop }),
+  };
+  const previousReview = await Review.findOne(targetFilter);
+  if (previousReview) {
+    if (previousReview.status !== 'removed') {
+      throw new AppError('You have already reviewed this purchase. Edit your existing review instead.', 409);
+    }
+    previousReview.rating = data.rating;
+    previousReview.text = data.text;
+    previousReview.status = 'visible';
+    previousReview.moderatedBy = null;
+    previousReview.moderatedAt = null;
+    previousReview.moderationReason = '';
+    await previousReview.save();
+    return Review.findById(previousReview._id).populate('customer', 'name').populate('product', 'name').populate('shop', 'name').lean().then(reviewView);
+  }
+
   try {
     const review = await Review.create({
       customer: customerId, shopOrder: shopOrder._id, shop: shopOrder.shop,
