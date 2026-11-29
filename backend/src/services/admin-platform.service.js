@@ -119,7 +119,6 @@ async function setProductStatus({ productId, isActive, actorId, ipAddress }) {
   }
   const before = { isActive: product.isActive, isAvailable: product.isAvailable };
   product.isActive = isActive;
-  product.isAvailable = isActive && product.stockQuantity > 0;
   await product.save();
   try {
     await AuditLog.create({ actor: actorId, action: isActive ? 'admin.product.activated' : 'admin.product.deactivated', resourceType: 'Product', resourceId: product._id, details: { before, after: { isActive: product.isActive, isAvailable: product.isAvailable }, name: product.name }, ipAddress });
