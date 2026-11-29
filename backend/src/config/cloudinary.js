@@ -4,7 +4,7 @@ const AppError = require('../utils/app-error');
 function getCloudinary() {
   const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
   if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
-    throw new AppError('Product image storage is not configured. Set the Cloudinary environment variables.', 503);
+    throw new AppError('Image storage is not configured. Set the Cloudinary environment variables.', 503);
   }
   cloudinary.config({
     cloud_name: CLOUDINARY_CLOUD_NAME,
@@ -23,7 +23,7 @@ function uploadImage(file, folder) {
       resource_type: 'image',
       transformation: [{ width: 1200, height: 1200, crop: 'limit', quality: 'auto', fetch_format: 'auto' }],
     }, (error, result) => {
-      if (error) return reject(new AppError('Product image upload failed. Please try again.', 502));
+      if (error) return reject(new AppError('Image upload failed. Please try again.', 502));
       return resolve({ url: result.secure_url, publicId: result.public_id });
     });
     stream.end(file.buffer);
