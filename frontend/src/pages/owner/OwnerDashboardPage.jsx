@@ -4,6 +4,7 @@ import { useAuth } from '../../context/useAuth';
 import './owner.css';
 import OwnerOrdersPanel from './OwnerOrdersPanel';
 import OwnerQuotaPanel from './OwnerQuotaPanel';
+import OwnerShopSettingsPanel from './OwnerShopSettingsPanel';
 
 const initialForm = { name: '', description: '', categoryId: '', price: '', stockQuantity: '', unit: 'piece', customUnit: '', isAvailable: true };
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
@@ -13,6 +14,7 @@ export default function OwnerDashboardPage() {
   const { user, token, logout } = useAuth();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [dashboard, setDashboard] = useState(null);
   const [form, setForm] = useState(initialForm);
   const [image, setImage] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -30,10 +32,12 @@ export default function OwnerDashboardPage() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [productResult, categoryResult] = await Promise.all([
+      const [productResult, categoryResult, dashboardResult] = await Promise.all([
         apiRequest('/owner/products?limit=40', { token }),
         apiRequest('/products/categories'),
+        apiRequest('/owner/shop', { token }),
       ]);
+      setDashboard(dashboardResult.data);
       setProducts(productResult.data.products);
       setCategories(categoryResult.data);
     } catch (requestError) {
@@ -47,13 +51,15 @@ export default function OwnerDashboardPage() {
     let current = true;
     async function fetchData() {
       try {
-        const [productResult, categoryResult] = await Promise.all([
+        const [productResult, categoryResult, dashboardResult] = await Promise.all([
           apiRequest('/owner/products?limit=40', { token }),
           apiRequest('/products/categories'),
+          apiRequest('/owner/shop', { token }),
         ]);
         if (!current) return;
         setProducts(productResult.data.products);
         setCategories(categoryResult.data);
+        setDashboard(dashboardResult.data);
       } catch (requestError) {
         if (current) setError(requestError.message);
       } finally {
@@ -164,12 +170,17 @@ export default function OwnerDashboardPage() {
         <div className="admin-account"><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
       </header>
       <section className="owner-content">
-        <div className="owner-heading"><div><span className="eyebrow">YOUR STORE WORKSPACE</span><h1>Products & inventory</h1><p>Add products, keep prices current and stay on top of stock.</p></div><button className="admin-refresh" type="button" onClick={load}>↻ Refresh</button></div>
-        <div className="owner-stats">
-          <article><span>Active products</span><strong>{products.length}</strong></article>
-          <article><span>Low stock · 5 or less</span><strong>{lowStock}</strong></article>
-          <article><span>Out of stock</span><strong>{outOfStock}</strong></article>
+        <div className="owner-heading"><div><span className="eyebrow">YOUR STORE WORKSPACE</span><h1>Shop owner dashboard</h1><p>Run your store, manage orders and keep your inventory and finances healthy.</p></div><button className="admin-refresh" type="button" onClick={load}>↻ Refresh</button></div>
+        <div className="owner-stats owner-overview-stats">
+          <article><span>Active products</span><strong>{dashboard?.products?.active ?? products.length}</strong></article>
+          <article><span>Low stock · 5 or less</span><strong>{dashboard?.products?.lowStock ?? lowStock}</strong></article>
+          <article><span>Out of stock</span><strong>{dashboard?.products?.outOfStock ?? outOfStock}</strong></article>
+          <article><span>Total shop orders</span><strong>{dashboard?.orders?.total ?? "—"}</strong></article>
+          <article><span>New orders</span><strong>{dashboard?.orders?.pending ?? "—"}</strong></article>
+          <article><span>Delivered sales</span><strong>{money((dashboard?.orders?.deliveredSalesPaise || 0) / 100)}</strong></article>
+          <article><span>COD to collect</span><strong>{money((dashboard?.orders?.pendingCodPaise || 0) / 100)}</strong></article>
         </div>
+        <OwnerShopSettingsPanel />
         <OwnerQuotaPanel />
         <OwnerOrdersPanel />
         {error && <div className="admin-alert error" role="alert">{error}</div>}
