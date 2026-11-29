@@ -68,6 +68,8 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
     finally { setBusy(false); }
   }
 
+  async function handleSignOut() { await onSignOut(); onClose(); }
+
   async function changePassword(event) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     if (password.newPassword !== password.confirmPassword) {
@@ -79,7 +81,7 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
       } });
       setNotice('Password changed. Please sign in again with your new password.');
       setPassword({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      await onSignOut();
+      await handleSignOut();
     } catch (requestError) { setError(requestError.message); }
     finally { setBusy(false); }
   }
@@ -167,7 +169,7 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
       <section className="customer-dashboard" role="dialog" aria-modal="true" aria-labelledby="customer-dashboard-title">
         <header className="customer-dashboard-header"><div><span className="eyebrow">YOUR FRESHLOCAL ACCOUNT</span><h2 id="customer-dashboard-title">My account</h2></div><button type="button" onClick={onClose} aria-label="Close account">×</button></header>
         <div className="customer-dashboard-layout">
-          <nav className="customer-dashboard-nav" aria-label="Account sections">{tabs.map(([key, label]) => <button type="button" key={key} className={tab === key ? 'active' : ''} onClick={() => { setTab(key); setSelectedOrder(null); setError(''); setNotice(''); }}>{label}</button>)}<button type="button" className="customer-logout-link" onClick={onSignOut}>Sign out</button></nav>
+          <nav className="customer-dashboard-nav" aria-label="Account sections">{tabs.map(([key, label]) => <button type="button" key={key} className={tab === key ? 'active' : ''} onClick={() => { setTab(key); setSelectedOrder(null); setError(''); setNotice(''); }}>{label}</button>)}<button type="button" className="customer-logout-link" onClick={handleSignOut}>Sign out</button></nav>
           <main className="customer-dashboard-content">
             <div className="customer-dashboard-welcome"><div><h3>Hello, {user?.name?.split(' ')[0] || 'there'}!</h3><p>Manage your orders, addresses and account details.</p></div><span>{user?.email}</span></div>
             {error && <p className="customer-dashboard-alert error" role="alert">{error}</p>}
