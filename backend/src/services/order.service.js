@@ -7,6 +7,7 @@ const Shop = require('../models/shop.model');
 const Order = require('../models/order.model');
 const ShopOrder = require('../models/shop-order.model');
 const InventoryMovement = require('../models/inventory-movement.model');
+const QuotaTransaction = require('../models/quota-transaction.model');
 const AppError = require('../utils/app-error');
 
 const eligibleShop = { registrationStatus: 'active', isActive: true, isAcceptingOrders: true };
@@ -131,11 +132,17 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }
           }], { session });
         }
 
-        const nextQuota = shop.quotaConsumedPaise + group.subtotalPaise;
+        const quotaBefore = shop.quotaConsumedPaise;
+        const nextQuota = quotaBefore + group.subtotalPaise;
         shop.quotaConsumedPaise = nextQuota;
         if (nextQuota >= shop.quotaLimitPaise) shop.isAcceptingOrders = false;
         await shop.save({ session });
-        void shopOrder;
+        await QuotaTransaction.create([{
+          shop: shop._id, owner: shop.owner, type: 'consumption',
+          amountPaise: group.subtotalPaise, quotaBeforePaise: quotaBefore,
+          quotaAfterPaise: nextQuota, order: order._id, shopOrder: shopOrder._id,
+          actor: customerId, description: `Quota consumed by order ${orderNumber}`,
+        }], { session });
       }
       await Cart.updateOne({ customer: customerId }, { $set: { items: [] } }, { session });
     });
