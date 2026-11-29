@@ -17,7 +17,9 @@ const quotaTransactionSchema = new mongoose.Schema({
 
 quotaTransactionSchema.index({ shop: 1, createdAt: -1 });
 quotaTransactionSchema.index({ owner: 1, createdAt: -1 });
-quotaTransactionSchema.index({ shopOrder: 1, type: 1 }, { unique: true, partialFilterExpression: { type: 'consumption' } });
-quotaTransactionSchema.index({ shopOrder: 1, type: 1 }, { unique: true, partialFilterExpression: { type: 'cancellation_reversal' } });
+quotaTransactionSchema.index(
+  { shopOrder: 1, type: 1 },
+  { unique: true, partialFilterExpression: { shopOrder: { $type: 'objectId' } } },
+);
 
 module.exports = mongoose.model('QuotaTransaction', quotaTransactionSchema);
