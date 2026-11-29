@@ -175,6 +175,20 @@ async function markCodCollected(ownerId, shopOrderId) {
   return result;
 }
 
+
+async function cancelCustomerShopOrder(customerId, orderId, shopOrderId) {
+  const shopOrder = await ShopOrder.findOne({
+    _id: shopOrderId, order: orderId, customer: customerId,
+  }).select('_id status');
+  if (!shopOrder) throw new AppError('Order item not found in your account.', 404);
+  if (shopOrder.status !== 'pending') {
+    throw new AppError('You can cancel a shop order only before the shop confirms it.', 409);
+  }
+  return updateShopOrderStatus({
+    actorId: customerId, shopOrderId, nextStatus: 'cancelled',
+  });
+}
+
 async function listAdminOrders({ status, paymentStatus, page, limit }) {
   const filter = {};
   if (status) filter.status = status;
@@ -213,5 +227,5 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
 module.exports = {
   transitions, deriveParentStatus, derivePaymentStatus,
   listOwnerOrders, updateOwnerOrderStatus, updateAdminOrderStatus,
-  markCodCollected, listAdminOrders,
+  markCodCollected, listAdminOrders, cancelCustomerShopOrder,
 };
