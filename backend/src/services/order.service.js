@@ -26,7 +26,7 @@ function presentOrder(order, shopOrders = []) {
     total: value.totalPaise / 100, shopOrderCount: value.shopOrderCount,
     deliveryAddress: value.deliveryAddress, createdAt: value.createdAt,
     shopOrders: shopOrders.map((entry) => ({
-      id: String(entry._id), shopName: entry.shop?.name || entry.shopName,
+      id: String(entry._id), shopId: String(entry.shop?._id || entry.shop), shopName: entry.shop?.name || entry.shopName,
       status: entry.status, paymentStatus: entry.paymentStatus,
       subtotal: entry.subtotalPaise / 100,
       items: entry.items.map((item) => ({
