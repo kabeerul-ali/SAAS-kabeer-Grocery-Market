@@ -25,3 +25,9 @@ npm run preview
 # Guest cart stores productId, shopId and quantity only in browser LocalStorage.
 # On customer login/signup the guest cart is merged into the authenticated MongoDB cart.
 # Start both apps and test add/remove/quantity controls and refresh persistence.
+
+# Phase 8: multi-shop checkout
+# Customer checkout requires login and at least one saved delivery address.
+# Checkout groups the cart into one parent order with independent shop orders.
+# Grocery orders are COD only; Razorpay is not used for customer purchases.
+# Test address create/select, COD checkout, order confirmation and cleared cart.
