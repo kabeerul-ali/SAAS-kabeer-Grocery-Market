@@ -18,6 +18,7 @@ export default function OwnerDashboardPage() {
   const [form, setForm] = useState(initialForm);
   const [image, setImage] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [confirmProduct, setConfirmProduct] = useState(null);
   const [adjusting, setAdjusting] = useState(null);
   const [historyProduct, setHistoryProduct] = useState(null);
   const [movements, setMovements] = useState([]);
@@ -147,12 +148,17 @@ export default function OwnerDashboardPage() {
     } finally { setHistoryLoading(false); }
   }
 
-  async function deactivate(product) {
-    if (!window.confirm(`Deactivate ${product.name}? Historical records will be preserved.`)) return;
+  function deactivate(product) {
+    setConfirmProduct(product);
+  }
+
+  async function confirmDeactivate() {
+    if (!confirmProduct) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await apiRequest(`/owner/products/${product.id}`, { method: 'DELETE', token });
+      const result = await apiRequest(`/owner/products/${confirmProduct.id}`, { method: 'DELETE', token });
       setNotice(result.message || 'Product deactivated.');
+      setConfirmProduct(null);
       await load();
     } catch (requestError) {
       setError(requestError.message);
@@ -218,6 +224,13 @@ export default function OwnerDashboardPage() {
             {historyLoading ? <div className="admin-empty">Loading stock movements…</div> : movements.length === 0 ? <div className="admin-empty">No inventory movements recorded yet.</div> :
               <div className="inventory-history-list">{movements.map((movement) => <article key={movement._id}><div><strong>{movement.type.replace('_', ' ')}</strong><small>{movement.reason || 'No reason provided'}</small><small>{new Date(movement.createdAt).toLocaleString('en-IN')}</small></div><span className={movement.quantityChange > 0 ? 'history-increase' : 'history-decrease'}>{movement.quantityChange > 0 ? '+' : ''}{movement.quantityChange}</span><small>{movement.quantityBefore} → {movement.quantityAfter}</small></article>)}</div>}
             <div className="admin-modal-actions"><button type="button" onClick={() => setHistoryProduct(null)}>Close</button></div>
+          </section>
+        </div>}
+        {confirmProduct && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setConfirmProduct(null); }}>
+          <section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="deactivate-product-title">
+            <span className="eyebrow">CONFIRM PRODUCT ACTION</span><h2 id="deactivate-product-title">Deactivate {confirmProduct.name}?</h2>
+            <p>This product will no longer be available for purchase. Historical order records and inventory references will be preserved.</p>
+            <div className="admin-modal-actions"><button type="button" disabled={busy} onClick={() => setConfirmProduct(null)}>Keep product</button><button className="approve-button" type="button" disabled={busy} onClick={confirmDeactivate}>{busy ? 'Please wait…' : 'Deactivate product'}</button></div>
           </section>
         </div>}
         {adjusting && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAdjusting(null); }}>
