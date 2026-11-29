@@ -6,7 +6,8 @@ const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', cur
 
 export default function MarketplacePage({ onSignIn }) {
   const [coordinates, setCoordinates] = useState({ lat: '', lng: '' });
-  const [locationReady, setLocationReady] = useState(false);
+  const [location, setLocation] = useState(null);
+  const [radiusKm, setRadiusKm] = useState(5);
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [shops, setShops] = useState([]);
@@ -15,6 +16,8 @@ export default function MarketplacePage({ onSignIn }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [shopFilter, setShopFilter] = useState('');
+  const [shopSearch, setShopSearch] = useState('');
+  const [selectedShop, setSelectedShop] = useState(null);
   const [sort, setSort] = useState('newest');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -33,6 +36,7 @@ export default function MarketplacePage({ onSignIn }) {
         apiRequest(`/products?${params.toString()}`),
       ]);
       setShops(nearbyResult.data.shops);
+      setRadiusKm(nearbyResult.data.radiusKm);
       setProducts(productResult.data.products);
     } catch (requestError) {
       setError(requestError.message);
@@ -50,8 +54,8 @@ export default function MarketplacePage({ onSignIn }) {
   }, []);
 
   useEffect(() => {
-    if (locationReady) loadCatalog(coordinates);
-  }, [coordinates, locationReady, loadCatalog]);
+    if (location) loadCatalog(location);
+  }, [location, loadCatalog]);
 
   function useCurrentLocation() {
     setLocationError('');
@@ -62,8 +66,9 @@ export default function MarketplacePage({ onSignIn }) {
     setLocationBusy(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoordinates({ lat: position.coords.latitude.toFixed(6), lng: position.coords.longitude.toFixed(6) });
-        setLocationReady(true);
+        const next = { lat: position.coords.latitude.toFixed(6), lng: position.coords.longitude.toFixed(6) };
+        setCoordinates(next);
+        setLocation(next);
         setLocationBusy(false);
       },
       () => {
@@ -83,10 +88,20 @@ export default function MarketplacePage({ onSignIn }) {
       return;
     }
     setLocationError('');
-    setLocationReady(true);
+    setLocation({ lat, lng });
   }
 
   const availableShops = useMemo(() => shops.filter((shop) => shop.isAcceptingOrders), [shops]);
+  const visibleShops = useMemo(() => shops.filter((shop) => `${shop.name} ${shop.address}`.toLowerCase().includes(shopSearch.toLowerCase())), [shops, shopSearch]);
+
+  async function viewShop(shop) {
+    try {
+      const result = await apiRequest(`/shops/${shop.id}`);
+      setSelectedShop(result.data);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
 
   return (
     <main className="market-shell">
@@ -112,17 +127,17 @@ export default function MarketplacePage({ onSignIn }) {
         </div>
       </section>
 
-      {locationReady && <>
+      {location && <>
         <section className="market-section">
-          <div className="market-section-heading"><div><span className="eyebrow">LOCAL STORES</span><h2>Shops near you</h2><p>{shops.length} approved shop(s) found in the configured search radius</p></div><span className="market-radius">5 km search radius</span></div>
+          <div className="market-section-heading"><div><span className="eyebrow">LOCAL STORES</span><h2>Shops near you</h2><p>{shops.length} approved shop(s) found in the configured search radius</p></div><span className="market-radius">{radiusKm} km search radius</span></div>
           {shops.length === 0 && !loading ? <div className="market-empty"><strong>Sorry! No registered grocery shops available in your area.</strong><p>Try another location to discover more local stores.</p></div> : <div className="market-shop-grid">
-            {shops.map((shop) => <article className="market-shop-card" key={shop.id}><div className="market-shop-icon">⌂</div><div className="market-shop-card-main"><h3>{shop.name}</h3><p>{shop.address}</p><small>{shop.distanceKm} km away</small></div><span className={shop.isAcceptingOrders ? 'market-shop-status open' : 'market-shop-status closed'}>{shop.isAcceptingOrders ? 'Accepting orders' : 'Not accepting orders'}</span></article>)}
+            {shops.map((shop) => <article className="market-shop-card" key={shop.id}><div className="market-shop-icon">⌂</div><div className="market-shop-card-main"><h3>{shop.name}</h3><p>{shop.address}</p><small>{shop.distanceKm} km away</small></div><span className={shop.isAcceptingOrders ? 'market-shop-status open' : 'market-shop-status closed'}>{shop.isAcceptingOrders ? 'Accepting orders' : 'Not accepting orders'}</span><button type="button" className="market-detail-button" onClick={() => viewShop(shop)}>View shop</button></article>)}
           </div>}
         </section>
 
         <section className="market-section market-products-section">
           <div className="market-section-heading"><div><span className="eyebrow">SHOP LOCAL</span><h2>Products around you</h2><p>Available products from nearby shops accepting orders</p></div></div>
-          <form className="market-filters" onSubmit={(event) => { event.preventDefault(); loadCatalog(coordinates); }}>
+          <form className="market-filters" onSubmit={(event) => { event.preventDefault(); loadCatalog(location); }}>
             <input aria-label="Search products" placeholder="Search groceries…" value={search} onChange={(event) => setSearch(event.target.value)} />
             <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}</select>
             <select aria-label="Filter by shop" value={shopFilter} onChange={(event) => setShopFilter(event.target.value)}><option value="">All nearby shops</option>{availableShops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}</select>
@@ -136,6 +151,7 @@ export default function MarketplacePage({ onSignIn }) {
         </section>
       </>}
 
+      {selectedShop && <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedShop(null); }}><section className="market-modal" role="dialog" aria-modal="true" aria-labelledby="market-shop-title"><button type="button" className="market-modal-close" onClick={() => setSelectedShop(null)} aria-label="Close shop details">×</button><span className="eyebrow">LOCAL SHOP PROFILE</span><h2 id="market-shop-title">{selectedShop.name}</h2><p>{selectedShop.address}</p>{selectedShop.phone && <p>Contact: <a href={`tel:${selectedShop.phone}`}>{selectedShop.phone}</a></p>}<strong>{selectedShop.isAcceptingOrders ? 'Currently accepting orders' : 'Not accepting new orders right now'}</strong><button type="button" onClick={() => setSelectedShop(null)}>Close</button></section></div>}
       {selectedProduct && <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="market-modal" role="dialog" aria-modal="true" aria-labelledby="market-product-title"><button type="button" className="market-modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close product details">×</button><img src={selectedProduct.image?.url} alt={selectedProduct.name} /><span className="market-product-shop">{selectedProduct.shopName || 'Local shop'}</span><h2 id="market-product-title">{selectedProduct.name}</h2><p>{selectedProduct.description || 'No additional description provided.'}</p><strong>{money(selectedProduct.price)} / {selectedProduct.unit === 'other' ? selectedProduct.customUnit : selectedProduct.unit}</strong><button type="button" onClick={() => setSelectedProduct(null)}>Close</button></section></div>}
       <footer className="market-footer"><span>freshlocal</span><span>Supporting independent neighbourhood shops</span></footer>
     </main>
