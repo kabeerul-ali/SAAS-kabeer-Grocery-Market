@@ -21,6 +21,7 @@ export default function OwnerOrdersPanel() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirmation, setConfirmation] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -52,8 +53,7 @@ export default function OwnerOrdersPanel() {
     return () => { current = false; };
   }, [status, token]);
 
-  async function updateStatus(order, nextStatus) {
-    if (nextStatus === 'cancelled' && !window.confirm('Cancel this shop order? Stock will be returned to inventory.')) return;
+  async function performStatusUpdate(order, nextStatus) {
     setBusy(order.id); setError(''); setNotice('');
     try {
       const result = await apiRequest(`/owner/orders/${order.id}/status`, {
@@ -65,15 +65,41 @@ export default function OwnerOrdersPanel() {
     finally { setBusy(''); }
   }
 
-  async function collectCod(order) {
-    if (!window.confirm('Confirm that you physically received the full COD amount from the customer?')) return;
-    setBusy(order.id); setError(''); setNotice('');
-    try {
-      const result = await apiRequest(`/owner/orders/${order.id}/cod-collection`, { method: 'PATCH', token, body: {} });
-      setNotice(result.message || 'Cash collection recorded.');
-      await load();
-    } catch (requestError) { setError(requestError.message); }
-    finally { setBusy(''); }
+  function updateStatus(order, nextStatus) {
+    if (nextStatus === 'cancelled') {
+      setConfirmation({
+        title: 'Cancel this shop order?',
+        message: 'The order will be cancelled and its reserved stock will be returned to your inventory.',
+        confirmLabel: 'Cancel shop order',
+        action: () => performStatusUpdate(order, nextStatus),
+      });
+      return;
+    }
+    performStatusUpdate(order, nextStatus);
+  }
+
+  function collectCod(order) {
+    setConfirmation({
+      title: 'Record COD collection?',
+      message: 'Only continue if you physically received the full cash amount from the customer.',
+      confirmLabel: 'Confirm cash received',
+      action: async () => {
+        setBusy(order.id); setError(''); setNotice('');
+        try {
+          const result = await apiRequest(`/owner/orders/${order.id}/cod-collection`, { method: 'PATCH', token, body: {} });
+          setNotice(result.message || 'Cash collection recorded.');
+          await load();
+        } catch (requestError) { setError(requestError.message); }
+        finally { setBusy(''); }
+      },
+    });
+  }
+
+  async function confirmAction() {
+    if (!confirmation) return;
+    const action = confirmation.action;
+    setConfirmation(null);
+    await action();
   }
 
   return (
@@ -90,6 +116,12 @@ export default function OwnerOrdersPanel() {
       </div>
       {error && <div className="orders-alert error" role="alert">{error}</div>}
       {notice && <div className="orders-alert success" role="status">{notice}</div>}
+      {confirmation && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setConfirmation(null); }}>
+        <section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="owner-order-confirm-title">
+          <span className="eyebrow">ORDER CONFIRMATION</span><h2 id="owner-order-confirm-title">{confirmation.title}</h2><p>{confirmation.message}</p>
+          <div className="admin-modal-actions"><button type="button" disabled={Boolean(busy)} onClick={() => setConfirmation(null)}>Go back</button><button type="button" className={confirmation.confirmLabel === 'Cancel shop order' ? 'danger' : 'primary'} disabled={Boolean(busy)} onClick={confirmAction}>{confirmation.confirmLabel}</button></div>
+        </section>
+      </div>}
       {loading ? <div className="admin-empty">Loading shop orders…</div> : orders.length === 0 ? <div className="admin-empty">No orders match this filter yet.</div> :
         <div className="shop-order-list">{orders.map((order) => (
           <article className="shop-order-card" key={order.id}>
