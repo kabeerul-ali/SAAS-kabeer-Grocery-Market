@@ -8,6 +8,12 @@ const AuditLog = require('../models/audit-log.model');
 const AppError = require('../utils/app-error');
 const { getRazorpay } = require('./razorpay.service');
 
+const RESET_THRESHOLD_PERCENT = 40;
+function isResetEligible(shop) {
+  return shop.quotaLimitPaise > 0
+    && shop.quotaConsumedPaise * 100 >= shop.quotaLimitPaise * RESET_THRESHOLD_PERCENT;
+}
+
 function resetPercent() {
   const value = Number(process.env.SHOP_QUOTA_RESET_PERCENT || 2);
   if (!Number.isFinite(value) || value <= 0 || value > 100) throw new AppError('Invalid SHOP_QUOTA_RESET_PERCENT configuration.', 500);
@@ -26,7 +32,10 @@ function quotaView(shop, eligibleSalesPaise = 0) {
     quotaLimit: limit / 100, quotaConsumed: consumed / 100,
     remainingQuota: Math.max(0, limit - consumed) / 100,
     usagePercent: limit ? Math.min(100, Math.round((consumed / limit) * 10000) / 100) : 0,
-    isExhausted: consumed >= limit, isAcceptingOrders: shop.isAcceptingOrders,
+    isExhausted: consumed >= limit,
+    isResetEligible: isResetEligible(shop),
+    resetThresholdPercent: RESET_THRESHOLD_PERCENT,
+    isAcceptingOrders: shop.isAcceptingOrders,
     eligibleSales: eligibleSalesPaise / 100,
     resetPercent: resetPercent(),
     resetFee: calculateResetFeePaise(eligibleSalesPaise) / 100,
@@ -89,8 +98,8 @@ async function getOwnerQuota(ownerId) {
 }
 async function createResetPaymentOrder(ownerId) {
   const shop = await getOwnerShop(ownerId);
-  if (shop.quotaConsumedPaise < shop.quotaLimitPaise) {
-    throw new AppError('Quota reset is available only after the shop quota is exhausted.', 409);
+  if (!isResetEligible(shop)) {
+    throw new AppError(`Quota reset is available after ${RESET_THRESHOLD_PERCENT}% of the shop quota is consumed.`, 409);
   }
   const periodStart = shop.quotaPeriodStartedAt || shop.createdAt;
   const sales = await eligibleSales(shop._id, periodStart);
@@ -114,6 +123,7 @@ async function createResetPaymentOrder(ownerId) {
       metadata: {
         quotaConsumedPaise: shop.quotaConsumedPaise,
         quotaLimitPaise: shop.quotaLimitPaise,
+        resetThresholdPercent: RESET_THRESHOLD_PERCENT,
         eligibleSalesPaise: sales.totalPaise,
         eligibleOrderCount: sales.count,
         resetPercent: resetPercent(),
@@ -160,9 +170,8 @@ async function finalizeReset({ orderId, paymentId }) {
       const shop = await Shop.findOne({ _id: payment.shop }).session(session);
       if (!shop) throw new AppError('Shop not found for quota reset.', 404);
       if (shop.registrationStatus !== 'active' || !shop.isActive) throw new AppError('Disabled shops cannot reset quota.', 403);
-      if (shop.quotaConsumedPaise < shop.quotaLimitPaise
-        || shop.quotaConsumedPaise !== payment.metadata?.quotaConsumedPaise) {
-        throw new AppError('Shop quota changed after this payment order was created. Contact support before retrying.', 409);
+      if (!isResetEligible(shop)) {
+        throw new AppError(`Shop quota is below the ${RESET_THRESHOLD_PERCENT}% reset threshold. The payment cannot reset this quota.`, 409);
       }
       const before = shop.quotaConsumedPaise;
       const periodStart = shop.quotaPeriodStartedAt || shop.createdAt;
