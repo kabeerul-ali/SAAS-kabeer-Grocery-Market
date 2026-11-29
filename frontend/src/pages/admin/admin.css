@@ -62,3 +62,23 @@
 .category-inactive { color:#8a5b12; background:#fff4d9; }
 .category-admin-list button { padding:7px 10px; border:1px solid var(--admin-line); border-radius:7px; background:#fff; font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
 @media(max-width:760px) { .category-create-form { grid-template-columns:1fr; padding:18px; } .category-admin-list article { padding:13px 17px; } }
+
+
+.review-admin-panel { margin-top:22px; }
+.review-admin-filters { display:flex; gap:8px; }
+.review-admin-filters select { min-height:38px; padding:0 10px; border:1px solid var(--admin-line); border-radius:8px; background:#fff; font:inherit; font-size:11px; }
+.review-admin-list article { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:17px 22px; border-bottom:1px solid var(--admin-line); }
+.review-admin-list article:last-child { border-bottom:0; }
+.review-admin-main { min-width:0; flex:1; }
+.review-admin-title { display:flex; align-items:center; flex-wrap:wrap; gap:9px; color:var(--admin-ink); font-size:11px; }
+.review-admin-title>span { color:var(--admin-muted); font-size:10px; }
+.review-admin-status { padding:4px 7px; border-radius:20px; background:#eaf4ee; color:#236b49!important; font-weight:750; text-transform:capitalize; }
+.review-admin-status.hidden { background:#fff4d9; color:#8a5b12!important; }
+.review-admin-status.removed { background:#fff0ee; color:#a32c22!important; }
+.review-admin-main p { margin:8px 0; color:var(--admin-ink); font-size:12px; line-height:1.6; }
+.review-admin-main small { display:block; margin-top:4px; color:var(--admin-muted); font-size:9px; }
+.review-admin-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.review-admin-actions button { padding:7px 9px; border:1px solid var(--admin-line); border-radius:7px; background:#fff; color:var(--admin-ink); font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
+.review-admin-actions .review-admin-remove { color:#a32c22; background:#fff0ee; }
+.review-admin-actions button:disabled { opacity:.5; cursor:not-allowed; }
+@media(max-width:760px) { .review-admin-filters { width:100%; } .review-admin-filters select { flex:1; min-width:0; } .review-admin-list article { flex-direction:column; } }
