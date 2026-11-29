@@ -19,8 +19,9 @@ function deriveParentStatus(children) {
   if (children.every((child) => child.status === 'cancelled')) return 'cancelled';
   const active = children.filter((child) => child.status !== 'cancelled');
   if (active.length && active.every((child) => child.status === 'delivered')) return 'delivered';
-  if (active.some((child) => child.status === 'shipped')) return 'shipped';
+  if (active.some((child) => child.status === 'pending')) return 'pending';
   if (active.some((child) => child.status === 'confirmed')) return 'confirmed';
+  if (active.some((child) => child.status === 'shipped')) return 'shipped';
   return 'pending';
 }
 
