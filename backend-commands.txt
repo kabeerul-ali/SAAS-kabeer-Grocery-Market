@@ -60,3 +60,13 @@ npm run admin:create
 # GET /api/shops/<shopId>
 # GET /api/products?lat=28.6139&lng=77.2090&search=apple&category=<categoryId>&sort=price_asc
 # Search radius is configured by SHOP_SEARCH_RADIUS_KM (default 5 km).
+
+# Faridabad Sector 89 demo seed (development only; never run in production)
+# Creates/updates 5 approved demo shops and 30 sample grocery products.
+# All demo shop owners use the same password from SEED_OWNER_PASSWORD.
+# Set SEED_OWNER_PASSWORD in backend/.env (default: Demo@12345-ChangeMe).
+# Run from backend/:
+npm run seed:faridabad
+# Demo owner emails: shop1@freshlocal.test ... shop5@freshlocal.test
+# Demo product images are public Unsplash URLs; no Cloudinary upload is required.
+# Prices are indicative test data, not live market quotes.
