@@ -64,3 +64,5 @@
 .review-error { color:#b42318!important; font-size:10px!important; }
 .review-notice { color:var(--green-dark)!important; font-size:10px!important; }
 @media(prefers-color-scheme:dark) { .review-item { background:#18231c; } }
+
+.market-rating-line { display:block; margin:0 0 7px; color:#9a6a16; font-size:9px; font-weight:700; }
