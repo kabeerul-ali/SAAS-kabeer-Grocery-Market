@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiRequest } from '../../services/api';
+import './marketplace.css';
+
+const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
+
+export default function MarketplacePage({ onSignIn }) {
+  const [coordinates, setCoordinates] = useState({ lat: '', lng: '' });
+  const [locationReady, setLocationReady] = useState(false);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [shops, setShops] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [shopFilter, setShopFilter] = useState('');
+  const [sort, setSort] = useState('newest');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  const loadCatalog = useCallback(async (coords) => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ lat: String(coords.lat), lng: String(coords.lng), sort, limit: '40' });
+      if (search.trim()) params.set('search', search.trim());
+      if (category) params.set('category', category);
+      if (shopFilter) params.set('shop', shopFilter);
+      const [nearbyResult, productResult] = await Promise.all([
+        apiRequest(`/shops/nearby?lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}`),
+        apiRequest(`/products?${params.toString()}`),
+      ]);
+      setShops(nearbyResult.data.shops);
+      setProducts(productResult.data.products);
+    } catch (requestError) {
+      setError(requestError.message);
+      setShops([]);
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [category, search, shopFilter, sort]);
+
+  useEffect(() => {
+    apiRequest('/products/categories')
+      .then((result) => setCategories(result.data))
+      .catch((requestError) => setError(requestError.message));
+  }, []);
+
+  useEffect(() => {
+    if (locationReady) loadCatalog(coordinates);
+  }, [coordinates, locationReady, loadCatalog]);
+
+  function useCurrentLocation() {
+    setLocationError('');
+    if (!navigator.geolocation) {
+      setLocationError('Your browser does not support location. Enter coordinates manually instead.');
+      return;
+    }
+    setLocationBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoordinates({ lat: position.coords.latitude.toFixed(6), lng: position.coords.longitude.toFixed(6) });
+        setLocationReady(true);
+        setLocationBusy(false);
+      },
+      () => {
+        setLocationError('We could not access your location. Allow location permission or enter coordinates manually.');
+        setLocationBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  }
+
+  function applyManualLocation(event) {
+    event.preventDefault();
+    const lat = Number(coordinates.lat);
+    const lng = Number(coordinates.lng);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      setLocationError('Enter a valid latitude (−90 to 90) and longitude (−180 to 180).');
+      return;
+    }
+    setLocationError('');
+    setLocationReady(true);
+  }
+
+  const availableShops = useMemo(() => shops.filter((shop) => shop.isAcceptingOrders), [shops]);
+
+  return (
+    <main className="market-shell">
+      <header className="market-header">
+        <a className="market-brand" href="/"><span className="brand-mark">f</span><span>freshlocal</span></a>
+        <div className="market-header-actions"><span>Local shops. Fresh essentials.</span><button type="button" onClick={onSignIn}>Sign in</button></div>
+      </header>
+
+      <section className="market-hero">
+        <div className="market-hero-copy"><span className="eyebrow">YOUR NEIGHBOURHOOD MARKETPLACE</span><h1>Good food, just<br />around the corner.</h1><p>Discover independent grocery shops and everyday essentials close to home.</p></div>
+        <div className="market-location-card">
+          <span className="market-card-label">START WITH YOUR LOCATION</span>
+          <h2>Find shops near you</h2>
+          <p>We show approved shops within the marketplace search radius.</p>
+          <button className="market-location-button" type="button" onClick={useCurrentLocation} disabled={locationBusy}>{locationBusy ? 'Finding your location…' : '◎ Use my current location'}</button>
+          <div className="market-coordinate-divider"><span>or enter coordinates</span></div>
+          <form className="market-coordinate-form" onSubmit={applyManualLocation}>
+            <label>Latitude<input inputMode="decimal" value={coordinates.lat} onChange={(event) => setCoordinates((current) => ({ ...current, lat: event.target.value }))} placeholder="28.6139" required /></label>
+            <label>Longitude<input inputMode="decimal" value={coordinates.lng} onChange={(event) => setCoordinates((current) => ({ ...current, lng: event.target.value }))} placeholder="77.2090" required /></label>
+            <button type="submit">Find nearby shops</button>
+          </form>
+          {locationError && <p className="market-error" role="alert">{locationError}</p>}
+        </div>
+      </section>
+
+      {locationReady && <>
+        <section className="market-section">
+          <div className="market-section-heading"><div><span className="eyebrow">LOCAL STORES</span><h2>Shops near you</h2><p>{shops.length} approved shop(s) found in the configured search radius</p></div><span className="market-radius">5 km search radius</span></div>
+          {shops.length === 0 && !loading ? <div className="market-empty"><strong>Sorry! No registered grocery shops available in your area.</strong><p>Try another location to discover more local stores.</p></div> : <div className="market-shop-grid">
+            {shops.map((shop) => <article className="market-shop-card" key={shop.id}><div className="market-shop-icon">⌂</div><div className="market-shop-card-main"><h3>{shop.name}</h3><p>{shop.address}</p><small>{shop.distanceKm} km away</small></div><span className={shop.isAcceptingOrders ? 'market-shop-status open' : 'market-shop-status closed'}>{shop.isAcceptingOrders ? 'Accepting orders' : 'Not accepting orders'}</span></article>)}
+          </div>}
+        </section>
+
+        <section className="market-section market-products-section">
+          <div className="market-section-heading"><div><span className="eyebrow">SHOP LOCAL</span><h2>Products around you</h2><p>Available products from nearby shops accepting orders</p></div></div>
+          <form className="market-filters" onSubmit={(event) => { event.preventDefault(); loadCatalog(coordinates); }}>
+            <input aria-label="Search products" placeholder="Search groceries…" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}</select>
+            <select aria-label="Filter by shop" value={shopFilter} onChange={(event) => setShopFilter(event.target.value)}><option value="">All nearby shops</option>{availableShops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}</select>
+            <select aria-label="Sort products" value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="name">Name</option></select>
+            <button type="submit">Search</button>
+          </form>
+          {error && <div className="market-error" role="alert">{error}</div>}
+          {loading ? <div className="market-empty">Finding fresh products near you…</div> : products.length === 0 ? <div className="market-empty">No available products match this location and filter. Try another category or shop.</div> : <div className="market-product-grid">
+            {products.map((product) => <article className="market-product-card" key={product.id}><button className="market-product-image" type="button" onClick={() => setSelectedProduct(product)} aria-label={`View ${product.name} details`}><img src={product.image?.url} alt={product.name} loading="lazy" /></button><div className="market-product-info"><span className="market-product-shop">{product.shopName || 'Local shop'}</span><h3>{product.name}</h3><p>{money(product.price)} <small>/ {product.unit === 'other' ? product.customUnit : product.unit}</small></p><button type="button" className="market-detail-button" onClick={() => setSelectedProduct(product)}>View details</button></div></article>)}
+          </div>}
+        </section>
+      </>}
+
+      {selectedProduct && <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="market-modal" role="dialog" aria-modal="true" aria-labelledby="market-product-title"><button type="button" className="market-modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close product details">×</button><img src={selectedProduct.image?.url} alt={selectedProduct.name} /><span className="market-product-shop">{selectedProduct.shopName || 'Local shop'}</span><h2 id="market-product-title">{selectedProduct.name}</h2><p>{selectedProduct.description || 'No additional description provided.'}</p><strong>{money(selectedProduct.price)} / {selectedProduct.unit === 'other' ? selectedProduct.customUnit : selectedProduct.unit}</strong><button type="button" onClick={() => setSelectedProduct(null)}>Close</button></section></div>}
+      <footer className="market-footer"><span>freshlocal</span><span>Supporting independent neighbourhood shops</span></footer>
+    </main>
+  );
+}
