@@ -34,3 +34,8 @@
 .admin-order-shops b { text-align:right; }
 @media(max-width:760px) { .shop-order-head,.shop-order-footer { align-items:flex-start; flex-direction:column; } .shop-order-badges { justify-content:flex-start; } .shop-order-actions { justify-content:flex-start; } .admin-order-shops>div { grid-template-columns:1fr 1fr; } .admin-order-shops b { text-align:left; } }
 @media(prefers-color-scheme:dark) { .orders-toolbar select,.orders-toolbar button,.shop-order-actions button { color:var(--ink); border-color:var(--line); background:#1b2920; } .shop-order-items { background:#1b2920; } .shop-order-items strong { color:var(--ink); } .order-status,.order-payment { background:#26362c; color:var(--ink); } .admin-order-shops>div { border-color:var(--line); } .orders-alert.success { color:#b7e2c5; background:#203d2c; } }
+
+.admin-order-actions { grid-column:1 / -1; display:flex; gap:6px; flex-wrap:wrap; }
+.admin-order-actions button { padding:6px 9px; border:1px solid var(--admin-line); border-radius:6px; background:#fff; color:var(--admin-ink); font:inherit; font-size:9px; font-weight:750; cursor:pointer; }
+.admin-order-actions button:disabled { opacity:.5; cursor:wait; }
+@media(prefers-color-scheme:dark) { .admin-order-actions button { color:var(--ink); border-color:var(--line); background:#1b2920; } }
