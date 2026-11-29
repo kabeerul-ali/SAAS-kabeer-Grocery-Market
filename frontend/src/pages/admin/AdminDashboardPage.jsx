@@ -4,6 +4,7 @@ import { useAuth } from '../../context/useAuth';
 import './admin.css';
 import AdminOrdersPanel from './AdminOrdersPanel';
 import AdminQuotaPanel from './AdminQuotaPanel';
+import AdminReviewsPanel from './AdminReviewsPanel';
 import './quota-admin.css';
 
 const number = (value) => new Intl.NumberFormat('en-IN').format(value || 0);
@@ -193,6 +194,7 @@ export default function AdminDashboardPage() {
         </section>
         <AdminQuotaPanel />
         <AdminOrdersPanel />
+        <AdminReviewsPanel />
         {rejecting && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRejecting(null); }}>
           <form className="admin-modal" onSubmit={reject}>
             <span className="eyebrow">REGISTRATION DECISION</span><h2>Reject {rejecting.name}?</h2>
