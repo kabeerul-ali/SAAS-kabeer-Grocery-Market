@@ -119,7 +119,7 @@ export default function ReviewSection({ type, targetId }) {
             {selectedExisting && !editingId && <p className="review-muted">You have already reviewed this purchase. <button type="button" className="review-text-button" onClick={() => edit(selectedExisting)}>Edit existing review</button></p>}
             <label>Rating<select value={form.rating} onChange={(event) => setForm((current) => ({ ...current, rating: event.target.value }))}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label>
             <label>Review (optional)<textarea value={form.text} onChange={(event) => setForm((current) => ({ ...current, text: event.target.value }))} maxLength={1200} rows={3} placeholder="Share useful details about your experience" /></label>
-            <div className="review-form-actions"><button type="submit" disabled={busy || !form.shopOrderId}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Publish review'}</button>{editingId && <button type="button" onClick={() => { setEditingId(''); setForm(emptyForm); }}>Cancel</button>}</div>
+            <div className="review-form-actions"><button type="submit" disabled={busy || !form.shopOrderId || Boolean(selectedExisting && !editingId)}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Publish review'}</button>{editingId && <button type="button" onClick={() => { setEditingId(''); setForm(emptyForm); }}>Cancel</button>}</div>
           </>}
         </form>
       )}
