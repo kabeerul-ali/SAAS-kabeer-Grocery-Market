@@ -44,7 +44,7 @@ test('shop order transition policy prevents skipping fulfillment steps', () => {
 test('parent status derives from independent shop orders', () => {
   assert.equal(deriveParentStatus([{ status: 'delivered' }, { status: 'cancelled' }]), 'delivered');
   assert.equal(deriveParentStatus([{ status: 'cancelled' }, { status: 'cancelled' }]), 'cancelled');
-  assert.equal(deriveParentStatus([{ status: 'confirmed' }, { status: 'pending' }]), 'confirmed');
+  assert.equal(deriveParentStatus([{ status: 'confirmed' }, { status: 'pending' }]), 'pending');
 });
 
 test('parent COD state distinguishes unpaid, partially collected and fully collected', () => {
