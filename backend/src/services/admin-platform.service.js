@@ -40,7 +40,7 @@ async function getOverview() {
     shops: shop,
     customers: userMap.customer || { total: 0, active: 0 },
     owners: userMap.shop_owner || { total: 0, active: 0 },
-    orders: { total: order.total, deliveredShopOrders: shopOrder.delivered, cancelled: order.cancelled + shopOrder.cancelled },
+    orders: { total: order.total, deliveredShopOrders: shopOrder.delivered, cancelled: order.cancelled },
     products,
     visibleReviews: reviews,
   };
@@ -81,8 +81,6 @@ async function setUserStatus({ userId, isActive, actorId, ipAddress }) {
         if (shop) {
           if (!isActive) {
             shop.registrationStatus = 'disabled'; shop.isActive = false; shop.isAcceptingOrders = false;
-          } else if (shop.registrationStatus === 'disabled') {
-            shop.registrationStatus = 'active'; shop.isActive = true; shop.isAcceptingOrders = !shop.quotaBlocked;
           }
           await shop.save({ session });
         }
