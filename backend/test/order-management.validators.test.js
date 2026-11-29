@@ -6,32 +6,33 @@ const {
 const { transitions, deriveParentStatus, derivePaymentStatus } = require('../src/services/order-management.service');
 
 const validId = '507f1f77bcf86cd799439011';
+const validRequest = (body = {}, params = {}, query = {}) => ({ body, params, query });
 
 test('owner order list accepts supported status and bounded pagination', () => {
-  const result = ownerOrderListSchema.safeParse({ query: { status: 'pending', page: '2', limit: '25' } });
+  const result = ownerOrderListSchema.safeParse(validRequest({}, {}, { status: 'pending', page: '2', limit: '25' }));
   assert.equal(result.success, true);
   assert.equal(result.data.query.page, 2);
 });
 
 test('owner order list rejects unknown status and excessive page size', () => {
-  assert.equal(ownerOrderListSchema.safeParse({ query: { status: 'processing' } }).success, false);
-  assert.equal(ownerOrderListSchema.safeParse({ query: { limit: '500' } }).success, false);
+  assert.equal(ownerOrderListSchema.safeParse(validRequest({}, {}, { status: 'processing' })).success, false);
+  assert.equal(ownerOrderListSchema.safeParse(validRequest({}, {}, { limit: '500' })).success, false);
 });
 
 test('owner status update accepts only permitted target statuses and valid identifiers', () => {
-  assert.equal(ownerOrderStatusSchema.safeParse({ params: { shopOrderId: validId }, body: { status: 'confirmed' } }).success, true);
-  assert.equal(ownerOrderStatusSchema.safeParse({ params: { shopOrderId: validId }, body: { status: 'collected' } }).success, false);
-  assert.equal(ownerOrderStatusSchema.safeParse({ params: { shopOrderId: 'bad' }, body: { status: 'delivered' } }).success, false);
+  assert.equal(ownerOrderStatusSchema.safeParse(validRequest({ status: 'confirmed' }, { shopOrderId: validId })).success, true);
+  assert.equal(ownerOrderStatusSchema.safeParse(validRequest({ status: 'collected' }, { shopOrderId: validId })).success, false);
+  assert.equal(ownerOrderStatusSchema.safeParse(validRequest({ status: 'delivered' }, { shopOrderId: 'bad' })).success, false);
 });
 
 test('COD collection endpoint validates shop order identifier', () => {
-  assert.equal(ownerOrderIdSchema.safeParse({ params: { shopOrderId: validId }, body: {} }).success, true);
-  assert.equal(ownerOrderIdSchema.safeParse({ params: { shopOrderId: 'bad' }, body: {} }).success, false);
+  assert.equal(ownerOrderIdSchema.safeParse(validRequest({}, { shopOrderId: validId })).success, true);
+  assert.equal(ownerOrderIdSchema.safeParse(validRequest({}, { shopOrderId: 'bad' })).success, false);
 });
 
 test('admin order filters accept supported status and payment state', () => {
-  assert.equal(adminOrderListSchema.safeParse({ query: { status: 'shipped', paymentStatus: 'partially_collected' } }).success, true);
-  assert.equal(adminOrderListSchema.safeParse({ query: { paymentStatus: 'failed' } }).success, false);
+  assert.equal(adminOrderListSchema.safeParse(validRequest({}, {}, { status: 'shipped', paymentStatus: 'partially_collected' })).success, true);
+  assert.equal(adminOrderListSchema.safeParse(validRequest({}, {}, { paymentStatus: 'failed' })).success, false);
 });
 
 test('shop order transition policy prevents skipping fulfillment steps', () => {
