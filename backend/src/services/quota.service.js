@@ -219,7 +219,7 @@ async function listAdminQuotas({ page, limit, status }) {
   if (status === 'exhausted') filter.$expr = { $gte: ['$quotaConsumedPaise', '$quotaLimitPaise'] };
   if (status === 'available') filter.$expr = { $lt: ['$quotaConsumedPaise', '$quotaLimitPaise'] };
   const [shops, total] = await Promise.all([
-    Shop.find(filter).populate('owner', 'name email').sort({ updatedAt: -1 })
+    Shop.find(filter).populate('owner', 'name email').populate('registrationPayment', 'status amount capturedAt').sort({ updatedAt: -1 })
       .skip((page - 1) * limit).limit(limit).lean(),
     Shop.countDocuments(filter),
   ]);
@@ -231,6 +231,11 @@ async function listAdminQuotas({ page, limit, status }) {
     { $match: { $expr: { $gte: [{ $ifNull: ['$deliveredAt', '$updatedAt'] }, { $ifNull: ['$shopRecord.quotaPeriodStartedAt', '$shopRecord.createdAt'] }] } } },
     { $group: { _id: '$shop', eligibleSalesPaise: { $sum: '$subtotalPaise' }, deliveredOrders: { $sum: 1 } } },
   ]);
+  const resetPaymentRows = await Payment.aggregate([
+    { $match: { shop: { $in: shopIds }, type: 'quota_reset', status: 'captured' } },
+    { $group: { _id: '$shop', totalPaise: { $sum: '$amount' }, paymentCount: { $sum: 1 } } },
+  ]);
+  const resetPaymentMap = new Map(resetPaymentRows.map((row) => [String(row._id), row]));
   const salesMap = new Map(salesRows.map((row) => [String(row._id), row]));
   return {
     shops: shops.map((shop) => ({
@@ -238,6 +243,12 @@ async function listAdminQuotas({ page, limit, status }) {
       owner: shop.owner ? { name: shop.owner.name, email: shop.owner.email } : null,
       deliveredOrderCount: salesMap.get(String(shop._id))?.deliveredOrders || 0,
       registrationStatus: shop.registrationStatus,
+      registrationPayment: shop.registrationPayment ? {
+        status: shop.registrationPayment.status,
+        amount: shop.registrationPayment.amount / 100,
+      } : null,
+      quotaResetPaymentsTotal: (resetPaymentMap.get(String(shop._id))?.totalPaise || 0) / 100,
+      quotaResetPaymentCount: resetPaymentMap.get(String(shop._id))?.paymentCount || 0,
     })),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
   };
