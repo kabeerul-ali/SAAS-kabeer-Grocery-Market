@@ -18,6 +18,7 @@ const reviewRoutes = require('./routes/review.routes');
 const adminReviewRoutes = require('./routes/admin-review.routes');
 const customerRoutes = require('./routes/customer.routes');
 const customerOrderRoutes = require('./routes/customer-order.routes');
+const ownerShopRoutes = require('./routes/owner-shop.routes');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -48,6 +49,7 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/addresses', addressRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/owner/shop', ownerShopRoutes);
 app.use('/api/owner/orders', ownerOrderRoutes);
 app.use('/api/owner/quota', quotaRoutes.ownerRouter);
 app.use('/api/admin/quotas', quotaRoutes.adminRouter);
