@@ -155,3 +155,15 @@ npm run seed:faridabad
 ```
 
 Configure `SEED_OWNER_PASSWORD` in `backend/.env` to set the shared demo-owner password (minimum 12 characters). The default is intended only for local development. Demo owner emails are `shop1@freshlocal.test` through `shop5@freshlocal.test`. This seed refuses to run in production, is idempotent for its named demo records, and does not delete unrelated database data. Seed shops are fictional test fixtures; coordinates are approximate offsets around the Sector 89 locality centroid, and product prices are indicative test prices rather than verified live quotations. The seed creates clearly marked fixture registration-payment records only to satisfy the existing shop model relationship; no payment is made.
+
+## Customer cart (Phase 7)
+
+Customer cart API (all endpoints require a customer Bearer access token):
+- `GET /api/cart` — retrieve the customer's persistent cart with current product prices, stock and availability.
+- `POST /api/cart/items` — add a product using `productId`, `shopId`, and `quantity`.
+- `PATCH /api/cart/items/:productId` — update quantity.
+- `DELETE /api/cart/items/:productId` — remove one item.
+- `DELETE /api/cart` — clear the cart.
+- `POST /api/cart/merge` — merge guest items after authentication.
+
+Guest carts are stored in browser LocalStorage with identifiers and quantities only (never prices). After successful customer login or signup, the frontend merges guest items into the customer's MongoDB cart. The backend checks product/shop ownership, shop approval/active/order-acceptance state, product availability and current stock. Duplicate products merge, quantities are capped to stock, and skipped/adjusted items are reported. Cart reads re-fetch current product prices and flag unavailable products. Checkout, order creation and stock reservation are later phases.
