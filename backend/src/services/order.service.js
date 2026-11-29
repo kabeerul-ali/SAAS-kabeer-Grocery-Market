@@ -48,10 +48,11 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }
 
   const session = await mongoose.startSession();
   let createdOrderId;
+  let alreadyProcessed = false;
   try {
     await session.withTransaction(async () => {
       const prior = await Order.findOne({ customer: customerId, idempotencyKey }).session(session);
-      if (prior) { createdOrderId = prior._id; return; }
+      if (prior) { createdOrderId = prior._id; alreadyProcessed = true; return; }
 
       const address = await Address.findOne({ _id: addressId, customer: customerId }).session(session).lean();
       if (!address) throw new AppError('Select a valid delivery address from your account.', 400);
@@ -134,7 +135,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }
   } catch (error) {
     if (error?.code === 11000) {
       const duplicate = await Order.findOne({ customer: customerId, idempotencyKey }).lean();
-      if (duplicate) createdOrderId = duplicate._id;
+      if (duplicate) { createdOrderId = duplicate._id; alreadyProcessed = true; }
       else throw error;
     } else throw error;
   } finally {
@@ -143,7 +144,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }
   const order = await Order.findOne({ _id: createdOrderId, customer: customerId }).lean();
   if (!order) throw new AppError('Order could not be confirmed. Please check your order history before retrying.', 500);
   const children = await ShopOrder.find({ order: order._id }).populate('shop', 'name').lean();
-  return { order: presentOrder(order, children), alreadyProcessed: false };
+  return { order: presentOrder(order, children), alreadyProcessed };
 }
 
 async function listCustomerOrders(customerId) {
