@@ -11,7 +11,7 @@ const tabs = [
 ];
 
 export default function CustomerDashboardPanel({ onClose, onSignOut }) {
-  const { user, token } = useAuth();
+  const { user, token, updateUser } = useAuth();
   const [tab, setTab] = useState('overview');
   const [orders, setOrders] = useState([]);
   const [addresses, setAddresses] = useState([]);
@@ -62,6 +62,7 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
     try {
       const result = await apiRequest('/customer/profile', { method: 'PATCH', token, body: profile });
       setProfile({ name: result.data.user.name, phone: result.data.user.phone || '' });
+      updateUser(result.data.user);
       setNotice('Your profile has been updated.');
     } catch (requestError) { setError(requestError.message); }
     finally { setBusy(false); }
