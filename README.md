@@ -194,7 +194,7 @@ A unified cart is split into one parent Order and one ShopOrder per vendor. Each
 
 Shop owners can view quota limit, consumption, remaining quota, eligible delivered sales for the current quota period, reset fee, quota ledger and reset payment history. Quota reset is available only after quota exhaustion and requires eligible delivered sales.
 
-The reset fee is calculated server-side in integer paise using SHOP_QUOTA_RESET_PERCENT (default 2%) against successfully delivered shop orders since the previous successful quota reset. A reset payment order is created through Razorpay; quota is reset only after server-side signature verification and Razorpay captured-payment verification. The existing signed payment.captured webhook also handles quota reset payments idempotently. Failed, pending, duplicate or mismatched payments do not reset quota. Admins can inspect quota state and financial summaries for all shops.
+The reset fee is calculated server-side in integer paise using SHOP_QUOTA_RESET_PERCENT (default 2%) against successfully delivered shop orders placed since the previous successful quota reset. A reset payment order is created through Razorpay; quota is reset only after server-side signature verification and Razorpay captured-payment verification. The existing signed payment.captured webhook also handles quota reset payments idempotently. Failed, pending, duplicate or mismatched payments do not reset quota. Admins can inspect quota state and financial summaries for all shops.
 
 API:
 - GET /api/owner/quota
