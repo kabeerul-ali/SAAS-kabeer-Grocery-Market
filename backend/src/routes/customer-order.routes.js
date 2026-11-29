@@ -1,0 +1,10 @@
+const { Router } = require('express');
+const { authenticate, authorize } = require('../middleware/auth.middleware');
+const validate = require('../middleware/validate.middleware');
+const asyncHandler = require('../utils/async-handler');
+const controller = require('../controllers/customer-order.controller');
+const { customerOrderCancelSchema } = require('../validators/customer.validators');
+const router = Router();
+router.use(authenticate, authorize('customer'));
+router.patch('/:orderId/shops/:shopOrderId/cancel', validate(customerOrderCancelSchema), asyncHandler(controller.cancel));
+module.exports = router;
