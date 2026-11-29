@@ -102,7 +102,7 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
       await apiRequest(editingAddressId ? `/addresses/${editingAddressId}` : '/addresses', {
-        method: editingAddressId ? 'PATCH' : 'POST', token, body: addressForm,
+        method: editingAddressId ? 'PATCH' : 'POST', token, body: { ...addressForm, isDefault: addresses.length === 0 || addressForm.isDefault },
       });
       await refreshData();
       setShowAddressForm(false); setEditingAddressId(''); setAddressForm(initialAddress);
