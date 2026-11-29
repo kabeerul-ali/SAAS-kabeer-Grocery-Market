@@ -46,10 +46,12 @@ test('parent status derives from independent shop orders', () => {
   assert.equal(deriveParentStatus([{ status: 'delivered' }, { status: 'cancelled' }]), 'delivered');
   assert.equal(deriveParentStatus([{ status: 'cancelled' }, { status: 'cancelled' }]), 'cancelled');
   assert.equal(deriveParentStatus([{ status: 'confirmed' }, { status: 'pending' }]), 'pending');
+  assert.equal(deriveParentStatus([]), 'pending');
 });
 
 test('parent COD state distinguishes unpaid, partially collected and fully collected', () => {
   assert.equal(derivePaymentStatus([{ paymentStatus: 'pending' }, { paymentStatus: 'pending' }]), 'pending');
   assert.equal(derivePaymentStatus([{ paymentStatus: 'collected' }, { paymentStatus: 'pending' }]), 'partially_collected');
   assert.equal(derivePaymentStatus([{ paymentStatus: 'collected' }, { paymentStatus: 'collected' }]), 'collected');
+  assert.equal(derivePaymentStatus([{ status: 'delivered', paymentStatus: 'collected' }, { status: 'cancelled', paymentStatus: 'pending' }]), 'collected');
 });
