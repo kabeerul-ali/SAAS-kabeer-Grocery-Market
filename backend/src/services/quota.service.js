@@ -47,7 +47,7 @@ async function eligibleSales(shopId, periodStart) {
     pipeline.push({
       $match: {
         $expr: {
-          $gte: [{ $ifNull: ['$deliveredAt', '$updatedAt'] }, periodStart],
+          $gte: [{ $ifNull: ['$quotaPeriodStartedAt', '$createdAt'] }, periodStart],
         },
       },
     });
@@ -228,7 +228,7 @@ async function listAdminQuotas({ page, limit, status }) {
     { $match: { shop: { $in: shopIds }, status: 'delivered' } },
     { $lookup: { from: 'shops', localField: 'shop', foreignField: '_id', as: 'shopRecord' } },
     { $unwind: '$shopRecord' },
-    { $match: { $expr: { $gte: [{ $ifNull: ['$deliveredAt', '$updatedAt'] }, { $ifNull: ['$shopRecord.quotaPeriodStartedAt', '$shopRecord.createdAt'] }] } } },
+    { $match: { $expr: { $gte: [{ $ifNull: ['$quotaPeriodStartedAt', '$createdAt'] }, { $ifNull: ['$shopRecord.quotaPeriodStartedAt', '$shopRecord.createdAt'] }] } } },
     { $group: { _id: '$shop', eligibleSalesPaise: { $sum: '$subtotalPaise' }, deliveredOrders: { $sum: 1 } } },
   ]);
   const resetPaymentRows = await Payment.aggregate([
