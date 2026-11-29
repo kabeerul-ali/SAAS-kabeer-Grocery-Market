@@ -20,3 +20,8 @@ npm run preview
 # Start backend and frontend, then open http://localhost:5173/.
 # Use browser location permission or enter latitude/longitude manually.
 # Public shop discovery and product catalog use SHOP_SEARCH_RADIUS_KM (default 5 km).
+
+# Phase 7: guest and signed-in customer cart
+# Guest cart stores productId, shopId and quantity only in browser LocalStorage.
+# On customer login/signup the guest cart is merged into the authenticated MongoDB cart.
+# Start both apps and test add/remove/quantity controls and refresh persistence.
