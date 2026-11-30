@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { updateOwnerShopSchema, acceptanceSchema } = require('../src/validators/owner-shop.validators');
+const { updateOwnerShopSchema, acceptanceSchema, analyticsSchema } = require('../src/validators/owner-shop.validators');
 
 test('owner shop profile accepts valid partial profile updates', () => {
   const result = updateOwnerShopSchema.safeParse({
@@ -20,4 +20,11 @@ test('owner shop profile rejects invalid coordinates, phone and empty updates', 
 test('owner order acceptance requires an explicit boolean', () => {
   assert.equal(acceptanceSchema.safeParse({ body: { isAcceptingOrders: false } }).success, true);
   assert.equal(acceptanceSchema.safeParse({ body: { isAcceptingOrders: 'false' } }).success, false);
+});
+
+test('owner analytics period is restricted to supported windows', () => {
+  const result = analyticsSchema.safeParse({ body: {}, params: {}, query: { days: '90' } });
+  assert.equal(result.success, true);
+  assert.equal(result.data.query.days, 90);
+  assert.equal(analyticsSchema.safeParse({ body: {}, params: {}, query: { days: '365' } }).success, false);
 });
