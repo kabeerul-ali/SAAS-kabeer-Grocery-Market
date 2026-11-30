@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../../services/api";
 import "./marketplace.css";
 import { useCart } from "../../context/useCart";
@@ -64,6 +64,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const geocodeQueue = useRef(Promise.resolve());
+  const lastGeocodeRequestAt = useRef(0);
 
   useEffect(() => {
     if (!checkoutOpen || !token) return undefined;
@@ -123,6 +125,17 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       .catch((requestError) => setError(requestError.message));
   }, []);
 
+  function requestGeocoding(url) {
+    const request = geocodeQueue.current.then(async () => {
+      const delay = Math.max(0, 1100 - (Date.now() - lastGeocodeRequestAt.current));
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      lastGeocodeRequestAt.current = Date.now();
+      return fetch(url, { headers: { Accept: "application/json", "Accept-Language": "en" } });
+    });
+    geocodeQueue.current = request.catch(() => undefined);
+    return request;
+  }
+
   function formatLocationName(result) {
     const a = result.address || {};
     const primary = a.suburb || a.neighbourhood || a.village || a.town || a.city || a.county || a.state;
@@ -136,7 +149,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     setLocationError(""); setLocationSearchBusy(true); setLocationResults([]);
     try {
       const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q=" + encodeURIComponent(locationQuery.trim());
-      const response = await fetch(url, { headers: { Accept: "application/json", "Accept-Language": "en" } });
+      const response = await requestGeocoding(url);
       if (!response.ok) throw new Error("Location search is temporarily unavailable.");
       const results = await response.json(); setLocationResults(results);
       if (!results.length) setLocationError("No matching places found. Try another area or landmark.");
@@ -154,13 +167,13 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     setLocationError("");
     if (!navigator.geolocation) {
       setLocationError(
-        "Your browser does not support location. Enter coordinates manually instead.",
+        "Your browser does not support location. Search for your area instead.",
       );
       return;
     }
     setLocationBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const next = {
           lat: position.coords.latitude.toFixed(6),
           lng: position.coords.longitude.toFixed(6),
@@ -170,14 +183,14 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         setLocationPickerOpen(false);
         try {
           const reverseUrl = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=" + encodeURIComponent(next.lat) + "&lon=" + encodeURIComponent(next.lng);
-          const response = await fetch(reverseUrl, { headers: { Accept: "application/json", "Accept-Language": "en" } });
+          const response = await requestGeocoding(reverseUrl);
           setLocationName(response.ok ? formatLocationName(await response.json()) : "Current location");
         } catch { setLocationName("Current location"); }
         loadCatalog(next);
       },
       () => {
         setLocationError(
-          "We could not access your location. Allow location permission or enter coordinates manually.",
+          "We could not access your location. Allow location permission or search for your area.",
         );
         setLocationBusy(false);
       },
