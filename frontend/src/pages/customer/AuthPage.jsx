@@ -92,7 +92,7 @@ export default function AuthPage({ onShopRegister, onBrowse }) {
               <label htmlFor="otp">Email verification code</label>
               <input id="otp" name="otp" inputMode="numeric" autoComplete="one-time-code" placeholder="Enter 6-digit code" value={form.otp} onChange={update} pattern="[0-9]{6}" maxLength={6} required />
             </>}
-            {!isForgot && mode !== 'register' && <>
+            {!isForgot && (mode !== 'register' || !registrationOtpSent) && <>
               <div className="password-label">
                 <label htmlFor="password">Password</label>
                 {mode === 'login' && <button type="button" className="text-button" onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}>Forgot password?</button>}
