@@ -6,6 +6,6 @@ const listNotificationsSchema = request(z.object({}).optional(), z.object({}), z
   unreadOnly: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
 }));
 const notificationIdSchema = request(z.object({}).optional(), z.object({
-  notificationId: z.string().regex(/^[a-f\\d]{24}$/i, 'Invalid notification id'),
+  notificationId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid notification id'),
 }));
 module.exports = { listNotificationsSchema, notificationIdSchema };
