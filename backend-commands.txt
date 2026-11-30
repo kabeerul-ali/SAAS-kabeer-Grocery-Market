@@ -14,7 +14,7 @@ npm start
 npm run admin:create
 
 # Health check: GET http://localhost:5000/api/health
-# Customer auth: POST /api/auth/register, POST /api/auth/login, GET /api/auth/me,
+# Customer signup OTP: POST /api/auth/register/request-otp, then POST /api/auth/register/verify-otp.\n# The customer account is created only after a valid email OTP. Code expires in 10 minutes.\n# Customer auth: POST /api/auth/login, GET /api/auth/me,
 # POST /api/auth/logout, POST /api/auth/forgot-password, POST /api/auth/reset-password
 
 # Shop owner registration
@@ -202,3 +202,10 @@ npm start
 # npm test
 # Public product listing accepts limit=1..100 for the marketplace's single catalog request.
 # Shop visibility still requires admin approval, active status, order acceptance and location within radius.
+
+# Customer email signup verification
+# SMTP credentials already configured in backend/.env (EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS).
+# POST /api/auth/register/request-otp JSON: { name, email, phone?, password }
+# POST /api/auth/register/verify-otp JSON: { email, otp }
+# OTP is hashed, expires after 10 minutes, and is limited to 5 verification attempts.
+# Run npm test after pulling; signup verification requires a reachable SMTP inbox.
