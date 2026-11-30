@@ -201,10 +201,22 @@ async function getOwnerAndExistingRecords(data) {
     return { owner, shop, payment };
   }
   const payment = await Payment.findOne({ providerOrderId: 'demo_seed_' + data.key });
-  if (!payment || payment.metadata?.seedKey !== data.key) {
-    throw new Error(data.email + ' already exists without this seed marker. Refusing to reset or repurpose the account.');
+  if (payment && payment.metadata?.seedKey === data.key) {
+    return { owner, shop: null, payment };
   }
-  return { owner, shop: null, payment };
+
+  // Recover safely if a previous run created the test owner but failed before
+  // inserting its payment/shop. Match all seed identity fields and password.
+  const matchesInterruptedSeed =
+    owner.name === data.ownerName &&
+    owner.phone === data.phone &&
+    await bcrypt.compare(PASSWORD, owner.password);
+  if (matchesInterruptedSeed && !payment) {
+    console.log('  Recovering incomplete owner account from earlier seed attempt.');
+    return { owner, shop: null, payment: null };
+  }
+
+  throw new Error(data.email + ' already exists without this seed marker. Refusing to reset or repurpose the account.');
 }
 async function getOrCreatePayment(data, existingPayment) {
   if (existingPayment) return existingPayment;
@@ -219,7 +231,8 @@ async function getOrCreatePayment(data, existingPayment) {
     currency: 'INR',
     provider: 'razorpay',
     providerOrderId,
-    providerPaymentId: null,
+    // Omit providerPaymentId until Razorpay returns a real ID. The database
+    // has a unique sparse index; explicitly storing null collides on reruns.
     shop: null,
     metadata: {
       seed: true,
