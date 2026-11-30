@@ -106,4 +106,5 @@ npm run dev
 # Test product action popup centred on screen with quantity minus/plus, Add to cart and Proceed to order.
 # Verify cart page controls, quantity changes, remove and COD checkout; footer Home / Cart / Profile navigation.
 # Profile opens the customer account when signed in; guests see a profile screen with Sign in / Create account.
-# No new credentials, dependencies, backend changes or environment variables.
+# Catalog API accepts the bounded limit=100 request; backend validation/test updated on ui-polish.
+# No new credentials, dependencies or environment variables.
