@@ -773,3 +773,17 @@
   .customer-address-dialog .customer-address-fields input { background:#111b14; border-color:#405846; color:#e8f0ea; }
   .customer-order-dialog .customer-order-address { background:#23372a; }
 }
+
+
+.market-address-modal .market-address-form label,
+.market-address-modal .market-address-form label:first-child,
+.market-address-modal .market-address-form label:nth-child(2),
+.market-address-modal .market-address-form label:nth-child(3),
+.market-address-modal .market-address-form label:nth-child(4),
+.market-address-modal .market-address-form label:nth-child(5),
+.market-address-modal .market-address-form label:nth-child(6) { grid-column:auto; }
+.market-address-modal .market-address-form label:nth-child(4) { grid-column:1/-1; }
+.market-address-modal .market-address-form .market-address-grid { grid-column:1/-1; }
+@media(max-width:560px) {
+  .market-address-modal .market-address-form label:nth-child(4) { grid-column:auto; }
+}
