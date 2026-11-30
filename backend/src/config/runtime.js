@@ -59,6 +59,8 @@ function validateRuntimeConfig(env = process.env) {
   const errors = [];
   if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
     errors.push('JWT_SECRET must contain at least 32 characters.');
+  } else if (env.NODE_ENV === 'production' && /(^your_|^replace_with_|example\\.com)/i.test(env.JWT_SECRET)) {
+    errors.push('JWT_SECRET still contains an example placeholder and must be replaced.');
   }
   if (!env.MONGODB_URI) errors.push('MONGODB_URI is required.');
 
