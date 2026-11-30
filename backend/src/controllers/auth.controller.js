@@ -30,4 +30,4 @@ async function resetPassword(req, res) {
   res.status(200).json({ success: true, message: 'Password updated. Please sign in again.' });
 }
 
-module.exports = { register, login, me, logout, forgotPassword, resetPassword };
+module.exports = { requestRegistrationOtp, verifyRegistrationOtp, login, me, logout, forgotPassword, resetPassword };
