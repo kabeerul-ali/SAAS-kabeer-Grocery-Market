@@ -11,7 +11,8 @@ test('admin shop list defaults to pending approvals and bounded pagination', () 
 });
 
 test('admin shop list rejects unsupported status and excessive page size', () => {
-  assert.equal(listShopsSchema.safeParse({ body: {}, params: {}, query: { status: 'all' } }).success, false);
+  assert.equal(listShopsSchema.safeParse({ body: {}, params: {}, query: { status: 'all' } }).success, true);
+  assert.equal(listShopsSchema.safeParse({ body: {}, params: {}, query: { status: 'unknown' } }).success, false);
   assert.equal(listShopsSchema.safeParse({ body: {}, params: {}, query: { limit: '1000' } }).success, false);
 });
 

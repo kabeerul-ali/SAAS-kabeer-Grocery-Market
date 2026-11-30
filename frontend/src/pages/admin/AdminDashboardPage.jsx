@@ -5,6 +5,7 @@ import './admin.css';
 import AdminOrdersPanel from './AdminOrdersPanel';
 import AdminQuotaPanel from './AdminQuotaPanel';
 import AdminReviewsPanel from './AdminReviewsPanel';
+import AdminPlatformPanel from './AdminPlatformPanel';
 import './quota-admin.css';
 
 const number = (value) => new Intl.NumberFormat('en-IN').format(value || 0);
@@ -25,6 +26,7 @@ export default function AdminDashboardPage() {
   const [categoryName, setCategoryName] = useState('');
   const [categoryDescription, setCategoryDescription] = useState('');
   const [busyCategory, setBusyCategory] = useState(false);
+  const [activeSection, setActiveSection] = useState('overview');
 
   const load = useCallback(async ({ showLoading = true } = {}) => {
     if (showLoading) setLoading(true);
@@ -145,11 +147,20 @@ export default function AdminDashboardPage() {
       </header>
       <section className="admin-content">
         <div className="admin-heading">
-          <div><span className="eyebrow">PLATFORM CONTROL CENTRE</span><h1>Shop approvals</h1><p>Review paid shop registrations before they become visible to customers.</p></div>
-          <button className="admin-refresh" type="button" onClick={() => load()} disabled={loading}>↻ Refresh</button>
+          <div><span className="eyebrow">PLATFORM CONTROL CENTRE</span><h1>Administration</h1><p>Manage marketplace operations, accounts, products and platform finances.</p></div>
+          {activeSection === 'approvals' && <button className="admin-refresh" type="button" onClick={() => load()} disabled={loading}>↻ Refresh</button>}
         </div>
 
-        {summary && <div className="admin-stats">
+        <nav className="admin-section-nav" aria-label="Admin dashboard sections">
+          {[
+            ['overview','Overview'],['approvals','Shop approvals'],['shops','Shops'],['customers','Customers'],['owners','Owners'],
+            ['products','Products'],['orders','Orders'],['payments','Payments'],['quotas','Quotas'],['reviews','Reviews'],
+            ['reports','Reports'],['settings','Settings'],['audit','Audit logs'],
+          ].map(([key,label]) => <button key={key} type="button" className={activeSection === key ? 'active' : ''} aria-current={activeSection === key ? 'page' : undefined} onClick={() => setActiveSection(key)}>{label}</button>)}
+        </nav>
+        {activeSection === 'overview' && <AdminPlatformPanel section="overview" />}
+        {['shops','customers','owners','products','payments','reports','settings','audit'].includes(activeSection) && <AdminPlatformPanel section={activeSection} />}
+        {activeSection === 'approvals' && summary && <div className="admin-stats">
           <article><span>Total shops</span><strong>{number(summary.total)}</strong></article>
           <article className="pending"><span>Awaiting review</span><strong>{number(summary.pending)}</strong></article>
           <article><span>Active shops</span><strong>{number(summary.active)}</strong></article>
@@ -159,7 +170,7 @@ export default function AdminDashboardPage() {
         {error && <div className="admin-alert error" role="alert">{error}</div>}
         {notice && <div className="admin-alert success" role="status">{notice}</div>}
 
-        <section className="admin-panel">
+        {activeSection === 'approvals' &&         <section className="admin-panel">
           <div className="admin-panel-head"><div><h2>Pending registrations</h2><p>{shops.length} shop(s) awaiting administrator decision</p></div>
             <input aria-label="Search pending shops" placeholder="Search shop, owner or email" value={search} onChange={(event) => setSearch(event.target.value)} />
           </div>
@@ -180,8 +191,8 @@ export default function AdminDashboardPage() {
                   </div>
                 </article>
               ))}</div>}
-        </section>
-        <section className="admin-panel category-admin-panel">
+        </section>}
+        {activeSection === 'approvals' &&         <section className="admin-panel category-admin-panel">
           <div className="admin-panel-head"><div><h2>Product categories</h2><p>Manage the categories shop owners can assign to products.</p></div></div>
           <form className="category-create-form" onSubmit={createCategory}>
             <div><label htmlFor="category-name">Category name</label><input id="category-name" value={categoryName} onChange={(event) => setCategoryName(event.target.value)} minLength={2} maxLength={60} placeholder="e.g. Fresh Vegetables" required /></div>
@@ -191,10 +202,10 @@ export default function AdminDashboardPage() {
           {categories.length === 0 ? <div className="admin-empty">No product categories created yet.</div> : <div className="category-admin-list">
             {categories.map((category) => <article key={category._id}><div><strong>{category.name}</strong><small>{category.description || 'No description'}</small></div><span className={category.isActive ? 'category-active' : 'category-inactive'}>{category.isActive ? 'Active' : 'Inactive'}</span><button type="button" onClick={() => toggleCategory(category)} disabled={busyCategory}>{category.isActive ? 'Deactivate' : 'Activate'}</button></article>)}
           </div>}
-        </section>
-        <AdminQuotaPanel />
-        <AdminOrdersPanel />
-        <AdminReviewsPanel />
+        </section>}
+        {activeSection === 'quotas' && <AdminQuotaPanel />}
+        {activeSection === 'orders' && <AdminOrdersPanel />}
+        {activeSection === 'reviews' && <AdminReviewsPanel />}
         {rejecting && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRejecting(null); }}>
           <form className="admin-modal" onSubmit={reject}>
             <span className="eyebrow">REGISTRATION DECISION</span><h2>Reject {rejecting.name}?</h2>

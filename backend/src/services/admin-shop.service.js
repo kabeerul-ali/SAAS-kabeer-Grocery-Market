@@ -19,7 +19,7 @@ async function getShopSummary() {
 }
 
 async function listShops({ status, page, limit, search }) {
-  const filter = { registrationStatus: status };
+  const filter = status === 'all' ? {} : { registrationStatus: status };
   if (search) {
     filter.$or = [
       { name: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },

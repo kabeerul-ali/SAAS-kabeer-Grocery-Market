@@ -1281,3 +1281,18 @@ The user's responsibility is to provide credentials and manually execute documen
 - APIs: GET/PATCH /api/owner/shop; PATCH /api/owner/shop/order-acceptance.
 - Shop images reuse existing Cloudinary configuration and 5 MB image validation. No new environment variables or dependencies.
 - Profile edits and order-acceptance operations are owner-scoped on the server.
+
+
+# PHASE 14 — ADMIN DASHBOARD
+
+- Expand the administrator workspace with platform overview, shop approvals/management, customer and owner directories, product moderation, order/COD monitoring, payments, quotas, review moderation, reports, platform settings and audit logs.
+- Reuse existing admin approval, category, order, quota and review APIs. Do not duplicate workflows.
+- Add paginated and filtered administrator APIs for accounts, products, payments and audit logs. Every endpoint must use authenticate + authorize('admin') and server-side validation.
+- Platform revenue is only captured Razorpay shop-registration and quota-reset payments. COD order totals are operational marketplace sales and must not be labelled platform revenue.
+- Admin account deactivation invalidates sessions. Disabling a shop-owner account disables its shop; account reactivation alone must not silently re-enable that shop.
+- Admin shop activation requires an active owner and must not reopen a quota-blocked shop to new orders.
+- Product moderation is soft deactivation; restore only when its shop and category are active. Preserve historical order snapshots.
+- Audit all administrative account, shop and product status changes. Provide filtered audit-log viewing.
+- Show current environment-backed commercial settings read-only. Do not add database overrides until all related services read one authoritative persisted setting source with audit history.
+- Use responsive admin navigation, accessible in-app confirmation dialogs, loading/error/empty states and pagination. No browser-native confirm/alert/prompt.
+- No new dependencies or environment variables. Verify all admin routes reject non-admin access and test filters, pagination, status transitions, session invalidation, audit records and revenue calculations.

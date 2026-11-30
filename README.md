@@ -216,3 +216,24 @@ Quota consumption and cancellation reversals are recorded in the QuotaTransactio
 - APIs: GET/PATCH /api/owner/shop; PATCH /api/owner/shop/order-acceptance.
 - Uses existing Cloudinary credentials and image-upload limits; no new dependencies or environment variables.
 - Phase 13 automated verification is pending user execution. Cloudinary image upload requires the existing configured Cloudinary account.
+
+
+## Phase 14 — Administrator dashboard
+
+The administrator workspace now has section navigation for platform overview, shop approvals, shop management, customers, owners, products, orders/COD, captured payments, quotas, review moderation, reports, platform settings and audit logs. Existing approval, category, order, quota and review workflows are reused rather than duplicated.
+
+New admin APIs (all require an administrator Bearer token):
+- GET /api/admin/overview — platform counts and captured registration/quota-reset revenue (COD order value is not platform revenue).
+- GET /api/admin/users?role=customer|shop_owner&status=all|active|inactive&page=1&limit=20&search=...
+- PATCH /api/admin/users/:userId/status — JSON {"isActive":true|false}; deactivation invalidates sessions. Disabling a shop-owner account also disables its shop; reactivation of the account does not silently re-enable that shop.
+- GET /api/admin/products?status=all|active|inactive&page=1&limit=20&search=...
+- PATCH /api/admin/products/:productId/status — JSON {"isActive":true|false}; restores only when the shop and category are active.
+- PATCH /api/admin/shops/:shopId/status — JSON {"status":"active|disabled|suspended"}; enabling requires an active owner and respects quota blocking.
+- GET /api/admin/payments?type=all|shop_registration|quota_reset&status=all|created|captured|failed&page=1&limit=20
+- GET /api/admin/reports?days=7..90 — daily captured Razorpay payment and order activity.
+- GET /api/admin/audit-logs?resourceType=all&action=...&page=1&limit=20
+- GET /api/admin/settings — read-only view of current server environment settings.
+
+Account, shop and product status changes are audited. Platform revenue is limited to successfully captured Razorpay registration and quota-reset payments; COD sales are not misreported as platform revenue. Platform settings remain read-only until database-backed, auditable overrides are implemented and integrated with the existing business calculation services. No new dependencies or environment variables.
+
+Development seed payment fixtures (`metadata.seed: true`) are excluded from captured platform revenue, reports and administrator payment history; they represent no real money movement.
