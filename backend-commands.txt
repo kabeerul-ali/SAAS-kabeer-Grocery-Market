@@ -186,3 +186,14 @@ npm start
 # Never run npm run seed:faridabad in production.
 # Generate a JWT secret locally (do not paste it into chat or commit it):
 # node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+
+
+# Three Faridabad test shops (additive only; run this one-off script from repository root)
+# The script loads backend/.env, creates three test owners and 58 sample products,
+# preserves all existing customers/orders/admins/shops/products, and is idempotent.
+# It requires the explicit --confirm-demo-seed safety flag and refuses production-looking DB names.
+# Important: test registration-payment records are marked FAILED; shops remain pending approval.
+# From repository root (not backend/):
+# node .\\seed-demo-shops.js --confirm-demo-seed
+# Owner emails: managerkabeerulali@gmail.com, alifruitshop4u@gmail.com, alibhaikabirulali@gmail.com
+# Test password for all three: mmmmmmmmmmmm
