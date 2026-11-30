@@ -7,6 +7,20 @@ import ReviewSection from "./ReviewSection";
 import CustomerDashboardPanel from "./CustomerDashboardPanel";
 import NotificationCenter from "../../components/NotificationCenter";
 
+function MarketplaceIcon({ name, size = 21 }) {
+  const paths = {
+    pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
+    cart: <><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="21" r="1" /><circle cx="18" cy="21" r="1" /></>,
+    search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
+    home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1Z" /></>,
+    user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+    close: <><path d="m18 6-12 12M6 6l12 12" /></>,
+    plus: <path d="M12 5v14M5 12h14" />,
+    minus: <path d="M5 12h14" />,
+  };
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+
 const money = (value) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
     value || 0,
@@ -51,6 +65,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [locationResults, setLocationResults] = useState([]);
   const [locationSearchBusy, setLocationSearchBusy] = useState(false);
   const [pendingProduct, setPendingProduct] = useState(null);
+  const [pendingQuantity, setPendingQuantity] = useState(1);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [radiusKm, setRadiusKm] = useState(5);
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState("");
@@ -95,24 +111,13 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       const params = new URLSearchParams({
         lat: String(coords.lat),
         lng: String(coords.lng),
-        sort: filters.sort || "newest",
-        limit: "40",
+        limit: "100",
       });
-      if (filters.search?.trim()) params.set("search", filters.search.trim());
-      if (filters.category) params.set("category", filters.category);
-      if (filters.shop) params.set("shop", filters.shop);
-      const [nearbyResult, productResult] = await Promise.all([
-        apiRequest(
-          `/shops/nearby?lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}`,
-        ),
-        apiRequest(`/products?${params.toString()}`),
-      ]);
-      setShops(nearbyResult.data.shops);
-      setRadiusKm(nearbyResult.data.radiusKm);
+      const productResult = await apiRequest(`/products?${params.toString()}`);
       setProducts(productResult.data.products);
+      setRadiusKm(productResult.data.radiusKm || 5);
     } catch (requestError) {
       setError(requestError.message);
-      setShops([]);
       setProducts([]);
     } finally {
       setLoading(false);
@@ -201,10 +206,34 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     );
   }
 
-  const availableShops = useMemo(
-    () => shops.filter((shop) => shop.isAcceptingOrders),
-    [shops],
-  );
+  const availableShops = useMemo(() => {
+    const unique = new Map();
+    products.forEach((product) => {
+      const id = product.shopId || product.shop?._id || product.shop?.id;
+      const name = product.shopName || product.shop?.name;
+      if (id && name) unique.set(String(id), { id: String(id), name });
+    });
+    return [...unique.values()];
+  }, [products]);
+
+  const visibleProducts = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    const filtered = products.filter((product) => {
+      const productCategory = product.category?._id || product.category?.id || product.category;
+      const productShop = product.shopId || product.shop?._id || product.shop?.id;
+      const matchesCategory = !category || String(productCategory) === String(category);
+      const matchesShop = !shopFilter || String(productShop) === String(shopFilter);
+      const matchesSearch = !query || [product.name, product.description, product.shopName]
+        .some((value) => String(value || '').toLocaleLowerCase().includes(query));
+      return matchesCategory && matchesShop && matchesSearch;
+    });
+    return filtered.sort((a, b) => {
+      if (sort === "price_asc") return Number(a.price) - Number(b.price);
+      if (sort === "price_desc") return Number(b.price) - Number(a.price);
+      if (sort === "name") return String(a.name).localeCompare(String(b.name));
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+  }, [products, search, category, shopFilter, sort]);
   async function saveAddress(event) {
     event.preventDefault();
     setCheckoutError("");
@@ -266,13 +295,13 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
 
   function searchProducts(event) {
     event?.preventDefault?.();
-    if (location) loadCatalog(location, { search, category, shop: shopFilter, sort });
+    setSearchOpen(true);
   }
 
   async function confirmQuickAdd(proceed) {
     if (!pendingProduct) return;
     try {
-      setCartActionError(""); await addItem(pendingProduct, 1); setPendingProduct(null);
+      setCartActionError(""); await addItem(pendingProduct, pendingQuantity); setPendingProduct(null); setPendingQuantity(1);
       if (proceed) { if (user) setCheckoutOpen(true); else setCartOpen(true); }
     } catch (e) { setCartActionError(e.message); }
   }
