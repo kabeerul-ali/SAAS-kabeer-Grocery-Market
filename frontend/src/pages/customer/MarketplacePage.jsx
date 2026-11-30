@@ -44,7 +44,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [orderConfirmation, setOrderConfirmation] = useState(null);
-  const [coordinates, setCoordinates] = useState({ lat: "", lng: "" });
   const [location, setLocation] = useState(null);
   const [locationName, setLocationName] = useState("");
   const [locationPickerOpen, setLocationPickerOpen] = useState(true);
@@ -147,7 +146,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
 
   function chooseLocation(result) {
     const next = { lat: Number(result.lat).toFixed(6), lng: Number(result.lon).toFixed(6) };
-    setCoordinates(next); setLocation(next); setLocationName(formatLocationName(result));
+    setLocation(next); setLocationName(formatLocationName(result));
     setLocationPickerOpen(false); setLocationResults([]); setLocationError(""); loadCatalog(next);
   }
 
@@ -166,7 +165,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           lat: position.coords.latitude.toFixed(6),
           lng: position.coords.longitude.toFixed(6),
         };
-        setCoordinates(next);
         setLocation(next);
         setLocationBusy(false);
         setLocationPickerOpen(false);
@@ -185,31 +183,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
-  }
-
-  function applyManualLocation(event) {
-    event.preventDefault();
-    const lat = Number(coordinates.lat);
-    const lng = Number(coordinates.lng);
-    if (
-      !Number.isFinite(lat) ||
-      lat < -90 ||
-      lat > 90 ||
-      !Number.isFinite(lng) ||
-      lng < -180 ||
-      lng > 180
-    ) {
-      setLocationError(
-        "Enter a valid latitude (−90 to 90) and longitude (−180 to 180).",
-      );
-      return;
-    }
-    setLocationError("");
-    const next = { lat, lng };
-    setLocation(next);
-    setLocationName("Selected coordinates");
-    setLocationPickerOpen(false);
-    loadCatalog(next);
   }
 
   const availableShops = useMemo(
@@ -346,7 +319,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             <h1>Where should we deliver?</h1>
             <p>Choose your area to discover grocery products available around you.</p>
           </div>
-          <LocationPickerContent />
+          {LocationPickerContent()}
         </section>
       )}
       {location && (
@@ -472,7 +445,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         <div className="market-modal-backdrop market-location-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLocationPickerOpen(false); }}>
           <section className="market-modal market-location-modal" role="dialog" aria-modal="true" aria-labelledby="market-location-title">
             <button type="button" className="market-modal-close" onClick={() => setLocationPickerOpen(false)} aria-label="Close location picker">×</button>
-            <span className="eyebrow">DELIVERY LOCATION</span><h2 id="market-location-title">Change your location</h2><LocationPickerContent />
+            <span className="eyebrow">DELIVERY LOCATION</span><h2 id="market-location-title">Change your location</h2>{LocationPickerContent()}
           </section>
         </div>
       )}
