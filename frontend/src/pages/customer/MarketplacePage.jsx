@@ -77,8 +77,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [pendingProduct, setPendingProduct] = useState(null);
   const [pendingQuantity, setPendingQuantity] = useState(1);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [headerVisible, setHeaderVisible] = useState(true);
-  const lastScrollY = useRef(0);
   const [radiusKm, setRadiusKm] = useState(5);
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState("");
@@ -94,18 +92,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const restoredLocationLoad = useRef(false);
   const geocodeQueue = useRef(Promise.resolve());
   const lastGeocodeRequestAt = useRef(0);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentY = window.scrollY;
-      const previousY = lastScrollY.current;
-      if (currentY < 24 || currentY < previousY - 3) setHeaderVisible(true);
-      else if (currentY > previousY + 3) setHeaderVisible(false);
-      lastScrollY.current = currentY;
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   useEffect(() => {
     if (!checkoutOpen || !token) return undefined;
@@ -368,8 +354,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
 
   return (
     <main className={`market-shell ${accountOpen || guestProfileOpen ? "account-view" : ""}`}>
-      {!accountOpen && !guestProfileOpen && <div className="market-header-spacer" aria-hidden="true" />}
-      <header className={`market-header ${headerVisible ? "is-visible" : ""}`}>
+      <header className="market-header">
         <a className="market-brand" href="/" aria-label="Kabeer Grocery Market home"><img src="/logo.png" alt="Kabeer Grocery Market" /></a>
         <button type="button" className="market-header-location" onClick={() => setLocationPickerOpen(true)} aria-label="Change delivery location">
           <MarketplaceIcon name="pin" size={18} /><span><small>DELIVER TO</small><strong>{locationName || "Choose location"}</strong></span>
@@ -460,19 +445,16 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                         {product.shopName || "Local shop"}
                       </span>
                       <h3>{product.name}</h3>
-                      <small className="market-rating-line">
-                        ★{" "}
-                        {product.ratingSummary?.reviewCount
-                          ? product.ratingSummary.averageRating.toFixed(1) +
-                            " (" +
-                            product.ratingSummary.reviewCount +
-                            ")"
-                          : "No product ratings"}{" "}
-                        · Shop ★{" "}
-                        {product.shopRatingSummary?.reviewCount
-                          ? product.shopRatingSummary.averageRating.toFixed(1)
-                          : "—"}
-                      </small>
+                      {product.ratingSummary?.reviewCount > 0 && (
+                        <span className="market-rating-line" aria-label={`Rated ${product.ratingSummary.averageRating.toFixed(1)} out of 5 from ${product.ratingSummary.reviewCount} reviews`}>
+                          <span className="market-rating-stars" aria-hidden="true">
+                            {Array.from({ length: 5 }, (_, index) => (
+                              <span className={index < Math.round(product.ratingSummary.averageRating) ? "filled" : ""} key={index}>★</span>
+                            ))}
+                          </span>
+                          <span className="market-rating-value">{product.ratingSummary.averageRating.toFixed(1)} ({product.ratingSummary.reviewCount})</span>
+                        </span>
+                      )}
                       <p>
                         {money(product.price)}{" "}
                         <small>
@@ -772,16 +754,13 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                 </span>
               </label>
             ))}
-            {!addressFormOpen ? (
-              <button
-                type="button"
-                className="market-detail-button"
-                onClick={() => setAddressFormOpen(true)}
-              >
-                + Add new address
-              </button>
-            ) : (
-              <form className="market-address-form" onSubmit={saveAddress}>
+            <button type="button" className="market-detail-button" onClick={() => setAddressFormOpen(true)}>+ Add new address</button>
+            {addressFormOpen && (
+              <div className="market-modal-backdrop market-address-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAddressFormOpen(false); }}>
+              <section className="market-modal market-address-modal" role="dialog" aria-modal="true" aria-labelledby="market-address-title">
+                <button type="button" className="market-modal-close" onClick={() => setAddressFormOpen(false)} aria-label="Close address form"><MarketplaceIcon name="close" size={19} /></button>
+                <span className="eyebrow">DELIVERY DETAILS</span><h2 id="market-address-title">Add a delivery address</h2>
+                <form className="market-address-form" onSubmit={saveAddress}>
                 <label>
                   Address label
                   <input
@@ -920,7 +899,9 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                     Cancel
                   </button>
                 </div>
-              </form>
+                </form>
+              </section>
+              </div>
             )}
             <div className="market-cart-total">
               <span>Order total · COD</span>
