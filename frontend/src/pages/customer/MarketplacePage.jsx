@@ -993,6 +993,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             <p>Sign in or create an account to manage your orders, saved addresses and personal details.</p>
             <button type="button" className="market-add-button" onClick={() => { setGuestProfileOpen(false); onSignIn?.(); }}>Sign in / Create account</button>
           </section>
+          <footer className="market-profile-footer">© {new Date().getFullYear()} Kabeer Grocery Market · Fresh • Fast • Affordable</footer>
         </div>
       )}
       {accountOpen && user && (
