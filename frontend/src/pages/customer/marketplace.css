@@ -366,3 +366,11 @@
 
 @media(min-width:621px) { .market-filters-sticky.search-open { top:132px; } }
 @media(max-width:620px) { .market-filters-sticky.search-open { top:120px; } }
+
+.market-guest-profile { width:min(100%,380px); padding:30px 24px 24px; text-align:center; }
+.market-guest-profile .market-modal-close { top:12px; right:12px; display:grid; place-items:center; width:34px; height:34px; padding:0; }
+.market-profile-logo { display:grid; place-items:center; margin:0 auto 12px; }
+.market-profile-logo .brand-mark { display:grid; place-items:center; width:44px; height:44px; border-radius:14px; background:var(--green-soft,#eaf4ee); color:var(--green,#237b52); font-size:26px; font-weight:900; }
+.market-guest-profile h2 { margin:8px 0; }
+.market-guest-profile p { margin:0 0 20px; }
+.market-guest-profile .market-add-button { width:100%; min-height:46px; }
