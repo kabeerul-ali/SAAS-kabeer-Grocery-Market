@@ -16,11 +16,21 @@ test('customer registration accepts valid data and normalizes email', () => {
   assert.equal(result.data.body.email, 'test@example.com');
 });
 
-test('customer registration rejects short passwords and invalid email', () => {
-  const result = registerSchema.safeParse({
-    body: { name: 'A', email: 'not-an-email', password: '123' },
+test('customer registration OTP request rejects short passwords and invalid email', () => {
+  const shortPassword = registrationOtpRequestSchema.safeParse({
+    body: { name: 'Test Customer', email: 'customer@example.com', password: '123' },
   });
-  assert.equal(result.success, false);
+  assert.equal(shortPassword.success, false);
+
+  const invalidEmail = registrationOtpRequestSchema.safeParse({
+    body: { name: 'Test Customer', email: 'not-an-email', password: 'StrongPass123' },
+  });
+  assert.equal(invalidEmail.success, false);
+
+  const invalidName = registrationOtpRequestSchema.safeParse({
+    body: { name: 'A', email: 'customer@example.com', password: 'StrongPass123' },
+  });
+  assert.equal(invalidName.success, false);
 });
 
 test('login requires an email and password', () => {
