@@ -10,7 +10,10 @@ const registrationOtpRequestSchema = request(z.object({
   phone: z.string().trim().min(7).max(20).optional(),
   password,
 }));
-const verifyRegistrationOtpSchema = request(z.object({ email, otp: z.string().regex(/^\\d{6}$/, 'OTP must contain 6 digits') }));
+const verifyRegistrationOtpSchema = request(z.object({
+  email,
+  otp: z.string().regex(/^\d{6}$/, 'OTP must contain 6 digits'),
+}));
 const loginSchema = request(z.object({ email, password: z.string().min(1).max(72) }));
 const forgotPasswordSchema = request(z.object({ email }));
 const resetPasswordSchema = request(z.object({
@@ -19,4 +22,10 @@ const resetPasswordSchema = request(z.object({
   newPassword: password,
 }));
 
-module.exports = { registrationOtpRequestSchema, verifyRegistrationOtpSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema };
+module.exports = {
+  registrationOtpRequestSchema,
+  verifyRegistrationOtpSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+};
