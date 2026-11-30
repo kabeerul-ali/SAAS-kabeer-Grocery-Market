@@ -88,3 +88,16 @@ npm run build
 # Deploy the generated dist/ directory to an HTTPS static hosting provider.
 # Configure VITE_API_BASE_URL at build time to the public HTTPS API base ending in /api.
 # Verify customer, owner and admin flows against the production API after deployment.
+
+
+# UI polish — public marketplace location-first flow (run from frontend/)
+npm run lint
+npm run build
+npm run dev
+# Open the public marketplace. Test current-location permission and search for a city/sector/landmark.
+# Select a result and verify its place name appears in the sticky header and the result coordinates
+# are sent to the existing nearby-shops/products APIs. Change the location from the header.
+# Verify sticky search/category/shop/sort filters, products-only listing (no shop cards),
+# product action dialog (Add to cart / Proceed to order / close), and existing cart quantity controls.
+# Geocoding uses OpenStreetMap Nominatim without an API key. Search is submit-driven (not autocomplete)
+# and requests are serialized at >=1.1s intervals to respect the public service usage limit.
