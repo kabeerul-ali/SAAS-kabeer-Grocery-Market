@@ -4,6 +4,7 @@ import { useAuth } from '../../context/useAuth';
 import './owner.css';
 import OwnerOrdersPanel from './OwnerOrdersPanel';
 import OwnerQuotaPanel from './OwnerQuotaPanel';
+import OwnerShopSettingsPanel from './OwnerShopSettingsPanel';
 
 const initialForm = { name: '', description: '', categoryId: '', price: '', stockQuantity: '', unit: 'piece', customUnit: '', isAvailable: true };
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
@@ -13,9 +14,11 @@ export default function OwnerDashboardPage() {
   const { user, token, logout } = useAuth();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [dashboard, setDashboard] = useState(null);
   const [form, setForm] = useState(initialForm);
   const [image, setImage] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [confirmProduct, setConfirmProduct] = useState(null);
   const [adjusting, setAdjusting] = useState(null);
   const [historyProduct, setHistoryProduct] = useState(null);
   const [movements, setMovements] = useState([]);
@@ -30,10 +33,12 @@ export default function OwnerDashboardPage() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [productResult, categoryResult] = await Promise.all([
+      const [productResult, categoryResult, dashboardResult] = await Promise.all([
         apiRequest('/owner/products?limit=40', { token }),
         apiRequest('/products/categories'),
+        apiRequest('/owner/shop', { token }),
       ]);
+      setDashboard(dashboardResult.data);
       setProducts(productResult.data.products);
       setCategories(categoryResult.data);
     } catch (requestError) {
@@ -47,13 +52,15 @@ export default function OwnerDashboardPage() {
     let current = true;
     async function fetchData() {
       try {
-        const [productResult, categoryResult] = await Promise.all([
+        const [productResult, categoryResult, dashboardResult] = await Promise.all([
           apiRequest('/owner/products?limit=40', { token }),
           apiRequest('/products/categories'),
+          apiRequest('/owner/shop', { token }),
         ]);
         if (!current) return;
         setProducts(productResult.data.products);
         setCategories(categoryResult.data);
+        setDashboard(dashboardResult.data);
       } catch (requestError) {
         if (current) setError(requestError.message);
       } finally {
@@ -141,12 +148,17 @@ export default function OwnerDashboardPage() {
     } finally { setHistoryLoading(false); }
   }
 
-  async function deactivate(product) {
-    if (!window.confirm(`Deactivate ${product.name}? Historical records will be preserved.`)) return;
+  function deactivate(product) {
+    setConfirmProduct(product);
+  }
+
+  async function confirmDeactivate() {
+    if (!confirmProduct) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await apiRequest(`/owner/products/${product.id}`, { method: 'DELETE', token });
+      const result = await apiRequest(`/owner/products/${confirmProduct.id}`, { method: 'DELETE', token });
       setNotice(result.message || 'Product deactivated.');
+      setConfirmProduct(null);
       await load();
     } catch (requestError) {
       setError(requestError.message);
@@ -164,12 +176,17 @@ export default function OwnerDashboardPage() {
         <div className="admin-account"><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
       </header>
       <section className="owner-content">
-        <div className="owner-heading"><div><span className="eyebrow">YOUR STORE WORKSPACE</span><h1>Products & inventory</h1><p>Add products, keep prices current and stay on top of stock.</p></div><button className="admin-refresh" type="button" onClick={load}>↻ Refresh</button></div>
-        <div className="owner-stats">
-          <article><span>Active products</span><strong>{products.length}</strong></article>
-          <article><span>Low stock · 5 or less</span><strong>{lowStock}</strong></article>
-          <article><span>Out of stock</span><strong>{outOfStock}</strong></article>
+        <div className="owner-heading"><div><span className="eyebrow">YOUR STORE WORKSPACE</span><h1>Shop owner dashboard</h1><p>Run your store, manage orders and keep your inventory and finances healthy.</p></div><button className="admin-refresh" type="button" onClick={load}>↻ Refresh</button></div>
+        <div className="owner-stats owner-overview-stats">
+          <article><span>Active products</span><strong>{dashboard?.products?.active ?? products.length}</strong></article>
+          <article><span>Low stock · 5 or less</span><strong>{dashboard?.products?.lowStock ?? lowStock}</strong></article>
+          <article><span>Out of stock</span><strong>{dashboard?.products?.outOfStock ?? outOfStock}</strong></article>
+          <article><span>Total shop orders</span><strong>{dashboard?.orders?.total ?? "—"}</strong></article>
+          <article><span>New orders</span><strong>{dashboard?.orders?.pending ?? "—"}</strong></article>
+          <article><span>Delivered sales</span><strong>{money((dashboard?.orders?.deliveredSalesPaise || 0) / 100)}</strong></article>
+          <article><span>COD to collect</span><strong>{money((dashboard?.orders?.pendingCodPaise || 0) / 100)}</strong></article>
         </div>
+        <OwnerShopSettingsPanel />
         <OwnerQuotaPanel />
         <OwnerOrdersPanel />
         {error && <div className="admin-alert error" role="alert">{error}</div>}
@@ -207,6 +224,13 @@ export default function OwnerDashboardPage() {
             {historyLoading ? <div className="admin-empty">Loading stock movements…</div> : movements.length === 0 ? <div className="admin-empty">No inventory movements recorded yet.</div> :
               <div className="inventory-history-list">{movements.map((movement) => <article key={movement._id}><div><strong>{movement.type.replace('_', ' ')}</strong><small>{movement.reason || 'No reason provided'}</small><small>{new Date(movement.createdAt).toLocaleString('en-IN')}</small></div><span className={movement.quantityChange > 0 ? 'history-increase' : 'history-decrease'}>{movement.quantityChange > 0 ? '+' : ''}{movement.quantityChange}</span><small>{movement.quantityBefore} → {movement.quantityAfter}</small></article>)}</div>}
             <div className="admin-modal-actions"><button type="button" onClick={() => setHistoryProduct(null)}>Close</button></div>
+          </section>
+        </div>}
+        {confirmProduct && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setConfirmProduct(null); }}>
+          <section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="deactivate-product-title">
+            <span className="eyebrow">CONFIRM PRODUCT ACTION</span><h2 id="deactivate-product-title">Deactivate {confirmProduct.name}?</h2>
+            <p>This product will no longer be available for purchase. Historical order records and inventory references will be preserved.</p>
+            <div className="admin-modal-actions"><button type="button" disabled={busy} onClick={() => setConfirmProduct(null)}>Keep product</button><button className="approve-button" type="button" disabled={busy} onClick={confirmDeactivate}>{busy ? 'Please wait…' : 'Deactivate product'}</button></div>
           </section>
         </div>}
         {adjusting && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAdjusting(null); }}>

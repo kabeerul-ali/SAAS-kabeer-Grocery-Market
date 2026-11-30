@@ -16,16 +16,18 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 
 ## Current delivery status
 
-- Phase 1 — foundation and architecture: implemented and locally verified by the user (backend startup, frontend production build and lint).
-- Phase 2 — authentication and authorization: implemented and locally verified by the user (8 backend tests, MongoDB/API startup, frontend build and lint). Browser end-to-end authentication and live SMTP delivery remain manual checks.
-- Phase 3 — shop registration and registration payment: implemented; user-confirmed local checks pass (13 backend tests, frontend build/lint and backend startup). End-to-end SMTP OTP and Razorpay test checkout/webhook still require credential-backed manual verification.
-- Phase 4 — admin shop approval: implemented and locally verified (17 backend tests passed; frontend build and lint passed; npm audit reports 0 vulnerabilities).
-- Phase 5 — product and inventory: implemented; user-confirmed local verification passed (25 backend tests, frontend lint/build, and npm audit with 0 vulnerabilities). Manual product and inventory workflow testing was also confirmed by the user.
-- Phase 6 — public geolocation marketplace: implemented; user's first local run reported one validator test failure and one frontend lint failure. Fixes are committed in the Phase 7 branch; Phase 6 rerun verification is still required.
-- Phase 7 — customer authentication and guest/server cart: implementation in progress on `phase-7-customer-cart`; local automated and browser verification pending.
-- Phase 9 — COD and independent shop order management: implemented on phase-9-order-management; user confirmed 48/48 backend tests, frontend lint/build, zero npm audit vulnerabilities and manual COD/delivery/product-edit workflows. Phase 9 PR remains open/draft pending merge.
-- Phase 10 — quota and financial management: implementation in progress on phase-10-quota-financial-management; automated and browser/payment verification pending.
-- Later phases: pending implementation.
+- Phases 1–5 — implemented and locally verified by the user (backend startup/tests, frontend build/lint and product/inventory workflows).
+- Phase 6 — geolocation marketplace implemented; a dedicated standalone rerun after the early validator/lint fixes is not recorded.
+- Phase 7 — customer authentication and guest/server cart implemented and locally verified (35 backend tests, frontend lint/build).
+- Phase 8 — multi-shop COD checkout implemented and locally verified (40 backend tests, frontend lint/build and manual multi-shop order).
+- Phase 9 — COD and independent shop order management implemented and locally verified (48 backend tests, frontend lint/build, audit and manual order/product workflows).
+- Phase 10 — quota and financial management implemented; user confirmed successful Razorpay test-mode quota reset. Reset eligibility is 40% quota usage, subject to eligible delivered sales and verified payment.
+- Phase 11 — ratings and reviews implemented and user-confirmed backend/frontend tests and review workflows; review modal scrolling improvements included in Phase 12 branch.
+- Phase 12 — customer dashboard implemented and user-confirmed as done. Includes customer profile/security, addresses, order history/cancellation and review history.
+- Phase 13 — shop owner dashboard implemented on `phase-13-shop-owner-dashboard`; backend/frontend automated and browser verification pending. Draft PR #10 is stacked on PR #9.
+- Phase 14 — administrator dashboard; pending.
+- Phase 15 — notifications and analytics; pending.
+- Phase 16 — final testing, security and deployment; pending.
 
 ## Local setup
 
@@ -204,3 +206,13 @@ API:
 
 Quota consumption and cancellation reversals are recorded in the QuotaTransaction ledger inside the same MongoDB transaction as order/inventory changes. ShopOrder deliveredAt is recorded on delivery and used for eligible sales calculations. Existing commercial and Razorpay environment variables are reused; no new environment variables or npm dependencies are required.
 \n## Phase 11 — Ratings and reviews\n\n- Customers can publish product and shop ratings (1–5 stars) only against their own delivered ShopOrders. Product reviews additionally require that the product is present in the delivered shop order.\n- One review per customer, delivered shop order and target is enforced by MongoDB unique indexes. Customers can edit or remove their reviews.\n- Public product/shop review lists expose visible reviews and server-calculated average/count summaries. Marketplace product cards show both product and shop ratings.\n- Administrators can list, hide, restore or remove reviews; moderation actions are written to AuditLog.\n- API: GET /api/reviews/products/:productId, GET /api/reviews/shops/:shopId, GET /api/reviews/mine, POST /api/reviews, PATCH /api/reviews/:reviewId, DELETE /api/reviews/:reviewId, GET /api/admin/reviews, PATCH /api/admin/reviews/:reviewId/moderation.\n- No new npm dependencies or environment variables. Admin moderation uses MongoDB transactions (replica set or sharded cluster required).\n\n## Phase 12 — Customer dashboard\n\n- Customer-only account panel from the marketplace header: overview metrics, active/recent orders, order details and status tracking, COD collection state, saved address management, personal review history, profile and password security.\n- Customer profile updates are restricted to name/phone; email is read-only. Password changes verify the current password and increment tokenVersion to invalidate active sessions.\n- Customer cancellation is limited to a pending individual ShopOrder before shop confirmation. The existing transactional cancellation path restores inventory, reverses quota consumption and recalculates the parent order.\n- APIs added: PATCH /api/customer/profile, PATCH /api/customer/password, PATCH /api/orders/:orderId/shops/:shopOrderId/cancel. Existing address/order/review APIs are reused.\n- No new dependencies or environment variables.\n
+
+## Phase 13 — Shop owner dashboard
+
+- Owner workspace overview reports active/low/out-of-stock products, total and pending shop orders, delivered sales and delivered COD still awaiting collection.
+- Shop owners can view and update their own shop name, address, owner contact, optional GST number and map coordinates, and upload a shop image to Cloudinary.
+- Owners can temporarily stop or resume order acceptance. Reopening is blocked when the shop is not admin-approved/active or quota-blocked; an admin-disabled shop cannot be reactivated by its owner.
+- Public nearby-shop and shop-detail responses include the optional shop image.
+- APIs: GET/PATCH /api/owner/shop; PATCH /api/owner/shop/order-acceptance.
+- Uses existing Cloudinary credentials and image-upload limits; no new dependencies or environment variables.
+- Phase 13 automated verification is pending user execution. Cloudinary image upload requires the existing configured Cloudinary account.

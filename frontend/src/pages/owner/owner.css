@@ -71,3 +71,19 @@
 .inventory-history-list .history-increase,.inventory-history-list .history-decrease { font-size:12px; font-weight:800; }
 .history-increase { color:#237b52; }
 .history-decrease { color:#b42318; }
+
+
+.owner-overview-stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.owner-shop-settings .owner-shop-summary { display:flex; align-items:center; gap:16px; padding:20px 23px; border-bottom:1px solid var(--admin-line); }
+.owner-shop-summary>img,.owner-shop-placeholder { width:76px; height:76px; flex:0 0 76px; border-radius:12px; object-fit:cover; background:#eaf4ee; }
+.owner-shop-placeholder { display:grid; place-items:center; color:#237b52; font-size:34px; font-weight:800; }
+.owner-shop-summary>div:nth-child(2) { display:flex; min-width:0; flex:1; flex-direction:column; gap:5px; }
+.owner-shop-summary strong { font-size:15px; }
+.owner-shop-summary span,.owner-shop-summary small { color:var(--admin-muted); font-size:11px; overflow-wrap:anywhere; }
+.owner-shop-state { padding:7px 10px; border-radius:20px; font-size:10px; font-weight:800; white-space:nowrap; }
+.owner-shop-state.open { color:#236b49; background:#eaf4ee; }
+.owner-shop-state.closed { color:#a32c22; background:#fff0ee; }
+.owner-settings-note { margin:14px 23px 0; padding:10px 12px; border-radius:8px; color:#8b5414; background:#fff6e8; font-size:11px; line-height:1.5; }
+@media(max-width:900px) { .owner-overview-stats { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:560px) { .owner-overview-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .owner-shop-settings .owner-shop-summary { align-items:flex-start; flex-wrap:wrap; padding:16px; } .owner-shop-summary>div:nth-child(2) { flex-basis:calc(100% - 92px); } .owner-shop-summary>.owner-cancel { width:100%; } }
+@media(prefers-color-scheme:dark) { .owner-shop-placeholder { color:#b7e2c5; background:#203d2c; } .owner-shop-state.open { color:#b7e2c5; background:#203d2c; } .owner-settings-note { color:#f2d29b; background:#3b3020; } }

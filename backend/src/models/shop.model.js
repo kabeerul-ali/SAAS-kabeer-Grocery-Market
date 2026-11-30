@@ -15,6 +15,7 @@ const shopSchema = new mongoose.Schema({
   ownerName: { type: String, required: true, trim: true, maxlength: 100 },
   ownerEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
   ownerPhone: { type: String, required: true, trim: true, maxlength: 20 },
+  image: { url: { type: String, default: null }, publicId: { type: String, default: null } },
   gstNumber: { type: String, trim: true, uppercase: true, default: null },
   registrationStatus: {
     type: String,
