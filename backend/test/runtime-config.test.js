@@ -45,7 +45,9 @@ test('production runtime config requires HTTPS origin and external integrations'
   };
   assert.equal(validateRuntimeConfig(complete), true);
   assert.throws(() => validateRuntimeConfig({ ...complete, FRONTEND_URL: 'http://app.freshlocal.test' }), /HTTPS/);
-  assert.throws(() => validateRuntimeConfig({ ...complete, RAZORPAY_WEBHOOK_SECRET: '' }), /RAZORPAY_WEBHOOK_SECRET/);\n  assert.throws(() => validateRuntimeConfig({ ...complete, JWT_SECRET: 'replace_with_a_long_random_secret_at_least_32_characters' }), /placeholder/);\n  assert.throws(() => validateRuntimeConfig({ ...complete, MONGODB_URI: 'mongodb://127.0.0.1:27017/local' }), /localhost/);
+  assert.throws(() => validateRuntimeConfig({ ...complete, RAZORPAY_WEBHOOK_SECRET: '' }), /RAZORPAY_WEBHOOK_SECRET/);
+  assert.throws(() => validateRuntimeConfig({ ...complete, JWT_SECRET: 'replace_with_a_long_random_secret_at_least_32_characters' }), /placeholder/);
+  assert.throws(() => validateRuntimeConfig({ ...complete, MONGODB_URI: 'mongodb://127.0.0.1:27017/local' }), /localhost/);
 });
 
 test('runtime config always requires a strong JWT secret and MongoDB URI', () => {
