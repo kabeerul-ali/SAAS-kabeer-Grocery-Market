@@ -171,3 +171,18 @@ npm run seed:faridabad
 # Transactional event notifications are stored in Notifications and emailed through
 # the existing EMAIL_HOST/EMAIL_PORT/EMAIL_USER/EMAIL_PASS configuration.
 # Email delivery failures do not roll back orders, quota resets or registration payments.
+
+
+# Phase 16 — production backend verification (run from backend/)
+npm test
+npm audit
+# Start in production only after all required values in backend/.env are configured:
+npm start
+# Health endpoint: GET https://<your-api-host>/api/health
+# Set NODE_ENV=production, FRONTEND_URL=https://<your-frontend-host>,
+# TRUST_PROXY=1 only behind exactly one trusted reverse proxy, and a strong unique JWT_SECRET.
+# Production also requires MongoDB, Razorpay keys/webhook secret, Cloudinary and SMTP settings.
+# MongoDB must be a replica set or sharded cluster for checkout/review/order transactions.
+# Never run npm run seed:faridabad in production.
+# Generate a JWT secret locally (do not paste it into chat or commit it):
+# node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
