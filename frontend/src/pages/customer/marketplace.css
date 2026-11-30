@@ -275,3 +275,91 @@
 /* Keep dialogs above the sticky site header and filter bar. */
 .market-modal-backdrop { z-index:45; }
 .market-location-backdrop { z-index:50; }
+
+
+/* Mobile-first marketplace navigation and instant client-side controls */
+.market-shell { padding-bottom:76px; }
+.market-header { position:sticky; top:0; z-index:60; display:flex; justify-content:space-between; gap:12px; height:68px; padding:0 clamp(12px,3vw,32px); }
+.market-brand { flex:0 0 auto; justify-content:center; width:42px; height:42px; }
+.market-brand .brand-mark { display:grid; place-items:center; width:38px; height:38px; margin:0; }
+.market-header-location { flex:1 1 auto; min-width:0; max-width:min(58vw,420px); min-height:42px; border:0; background:transparent; }
+.market-header-location span { min-width:0; }
+.market-header-location strong { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+.market-header-actions { flex:0 0 auto; gap:8px; }
+.market-header-actions .market-icon-button { position:relative; display:grid; place-items:center; width:42px; height:42px; padding:0; border:1px solid var(--line,#e5ebe6); border-radius:12px; background:var(--surface,#fff); color:var(--ink,#17251d); cursor:pointer; }
+.market-header-actions .market-icon-button.active { color:var(--green,#237b52); border-color:var(--green,#237b52); }
+.market-cart-count { position:absolute; top:-5px; right:-5px; display:grid; place-items:center; min-width:17px; height:17px; padding:0 3px; border-radius:20px; background:var(--green,#237b52); color:#fff; font-size:9px; font-weight:800; }
+.market-search-drawer { position:sticky; top:68px; z-index:55; display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line,#e5ebe6); background:var(--surface,#fff); box-shadow:0 5px 15px rgba(18,42,28,.06); color:var(--muted,#718078); }
+.market-search-drawer input { flex:1; min-width:0; height:40px; border:0; outline:0; background:transparent; color:var(--ink,#17251d); font:inherit; font-size:14px; }
+.market-search-drawer button { display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:8px; background:var(--surface-soft,#f2f6f2); color:var(--ink,#17251d); }
+.market-filters-sticky { top:68px; padding:10px 12px; }
+.market-filters { display:flex; flex-wrap:nowrap; gap:8px; width:100%; max-width:100%; margin:0 auto; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.market-filters::-webkit-scrollbar { display:none; }
+.market-filters select { flex:0 0 auto; width:auto; min-width:116px; max-width:46vw; height:39px; min-height:39px; padding:0 28px 0 10px; border:1px solid var(--line,#dce5dd); border-radius:9px; background:var(--surface,#fff); color:var(--ink,#17251d); font:inherit; font-size:11px; white-space:nowrap; }
+.market-filter-meta { margin-top:8px; }
+.market-products-section { padding:18px 12px 25px; }
+.market-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.market-product-card { min-width:0; border-radius:11px; }
+.market-product-image { height:clamp(112px,34vw,170px); }
+.market-product-info { padding:10px; }
+.market-product-info h3 { min-height:34px; font-size:12px; line-height:1.35; }
+.market-product-shop { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:8px; }
+.market-rating-line { font-size:8px; }
+.market-product-info p { font-size:13px; }
+.market-product-actions { gap:6px; }
+.market-product-actions .market-detail-button,.market-product-actions .market-add-button { min-width:0; padding:8px 6px; font-size:9px; }
+.market-bottom-nav { position:fixed; inset:auto 0 0; z-index:70; display:grid; grid-template-columns:repeat(3,1fr); min-height:66px; padding:6px 10px max(6px,env(safe-area-inset-bottom)); border-top:1px solid var(--line,#e5ebe6); background:rgba(255,255,255,.97); backdrop-filter:blur(16px); box-shadow:0 -5px 22px rgba(18,42,28,.07); }
+.market-bottom-nav button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:0; background:transparent; color:var(--muted,#718078); font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
+.market-bottom-nav button.active { color:var(--green,#237b52); }
+.market-bottom-cart-icon { position:relative; display:block; }
+.market-bottom-cart-icon i { position:absolute; top:-7px; right:-10px; display:grid; place-items:center; min-width:15px; height:15px; border-radius:12px; background:var(--green,#237b52); color:#fff; font-size:8px; font-style:normal; }
+.market-modal-backdrop { z-index:80; align-items:center!important; justify-items:center; padding:14px; overflow-y:auto; }
+.market-modal { max-height:calc(100dvh - 28px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+.market-quick-add-modal { width:min(100%,390px); padding:24px; border-radius:18px; box-shadow:0 24px 70px rgba(0,0,0,.25); }
+.market-quick-add-modal .market-modal-close { top:12px; right:12px; display:grid; place-items:center; width:34px; height:34px; padding:0; border:1px solid var(--line,#e5ebe6); background:var(--surface-soft,#f3f6f3); color:var(--ink,#17251d); }
+.market-quick-quantity { display:flex; align-items:center; justify-content:center; gap:22px; margin:20px auto 10px; }
+.market-quick-quantity button { display:grid; place-items:center; width:42px; height:42px; border:1px solid var(--line,#dce5dd); border-radius:12px; background:var(--surface-soft,#f4f7f4); color:var(--green,#237b52); cursor:pointer; }
+.market-quick-quantity strong { min-width:24px; color:var(--ink,#17251d); font-size:19px; text-align:center; }
+.market-quick-total { text-align:center; }
+.market-quick-total strong { color:var(--ink,#17251d); font-size:18px; }
+.market-quick-add-actions { grid-template-columns:1fr 1fr; }
+.market-quick-add-actions button { min-height:46px; font-size:11px; }
+.market-cart-modal { width:min(100%,620px); }
+.market-cart-controls button { display:grid; place-items:center; min-width:34px; min-height:34px; }
+.market-location-modal { width:min(100%,540px); }
+@media(min-width:621px) {
+  .market-header { height:72px; }
+  .market-search-drawer { top:72px; }
+  .market-filters-sticky { top:72px; }
+  .market-bottom-nav { min-height:68px; }
+  .market-products-section { padding-left:clamp(20px,5vw,76px); padding-right:clamp(20px,5vw,76px); }
+}
+@media(max-width:620px) {
+  .market-header { height:62px; padding:0 10px; gap:8px; }
+  .market-brand { width:34px; height:38px; }
+  .market-brand .brand-mark { width:32px; height:32px; }
+  .market-header-location { max-width:none; gap:6px; padding:5px 4px; }
+  .market-header-location small { font-size:7px; }
+  .market-header-location strong { font-size:9px; }
+  .market-header-actions { gap:6px; }
+  .market-header-actions .market-icon-button { width:37px; height:37px; border-radius:10px; }
+  .market-search-drawer { top:62px; padding:8px 12px; }
+  .market-filters-sticky { top:62px; padding:8px 10px 7px; }
+  .market-filters select { min-width:108px; max-width:44vw; height:36px; min-height:36px; font-size:10px; }
+  .market-filter-meta { font-size:8px; }
+  .market-products-section { padding:13px 9px 20px; }
+  .market-product-grid { gap:8px; }
+  .market-product-info { padding:8px; }
+  .market-product-info h3 { font-size:11px; }
+  .market-product-actions .market-detail-button { display:none; }
+  .market-product-actions .market-add-button { flex:1; min-height:34px; }
+  .market-quick-add-modal { width:min(100%,360px); padding:22px 18px; }
+  .market-quick-add-actions { grid-template-columns:1fr; }
+  .market-modal-backdrop { padding:12px; }
+}
+@media(prefers-color-scheme:dark) {
+  .market-search-drawer,.market-bottom-nav { border-color:#34443a; background:rgba(27,41,32,.97); }
+  .market-header-actions .market-icon-button,.market-quick-quantity button,.market-quick-add-modal .market-modal-close { border-color:#3b4b40; background:#18231c; color:#e8f0ea; }
+  .market-filters select { border-color:#3b4b40; background:#18231c; color:#e8f0ea; }
+  .market-quick-quantity strong,.market-quick-total strong { color:#e8f0ea; }
+}
