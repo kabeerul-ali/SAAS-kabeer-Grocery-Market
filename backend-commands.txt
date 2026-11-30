@@ -197,3 +197,8 @@ npm start
 # node .\\seed-demo-shops.js --confirm-demo-seed
 # Owner emails: managerkabeerulali@gmail.com, alifruitshop4u@gmail.com, alibhaikabirulali@gmail.com
 # Test password for all three: mmmmmmmmmmmm
+
+# UI polish catalog validation fix (run from backend/)
+# npm test
+# Public product listing accepts limit=1..100 for the marketplace's single catalog request.
+# Shop visibility still requires admin approval, active status, order acceptance and location within radius.
