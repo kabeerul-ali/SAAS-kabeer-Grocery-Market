@@ -40,7 +40,7 @@ function isOriginAllowed(origin, env = process.env) {
   return false;
 }
 
-function parseTrustProxy(value = process.env.TRUST_PROXY) {
+function parseTrustProxy(value) {
   if (value === undefined || value === null || value.trim() === '' || value.toLowerCase() === 'false') {
     return false;
   }
@@ -85,7 +85,14 @@ function validateRuntimeConfig(env = process.env) {
       'EMAIL_HOST', 'EMAIL_PORT', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM',
     ];
     for (const key of required) {
-      if (!env[key]) errors.push(`${key} is required in production.`);
+      if (!env[key]) {
+        errors.push(`${key} is required in production.`);
+      } else if (/(^your_|^replace_with_|example\\.com|smtp\\.example\\.com)/i.test(env[key])) {
+        errors.push(`${key} still contains an example placeholder and must be replaced.`);
+      }
+    }
+    if (/localhost|127\\.0\\.0\\.1/i.test(env.MONGODB_URI || '')) {
+      errors.push('Production MONGODB_URI must not point to localhost.');
     }
     if (env.EMAIL_PORT && (!Number.isInteger(Number(env.EMAIL_PORT)) || Number(env.EMAIL_PORT) < 1 || Number(env.EMAIL_PORT) > 65535)) {
       errors.push('EMAIL_PORT must be a valid TCP port.');
