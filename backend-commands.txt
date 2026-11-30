@@ -70,3 +70,12 @@ npm run seed:faridabad
 # Demo owner emails: shop1@freshlocal.test ... shop5@freshlocal.test
 # Demo product images are public Unsplash URLs; no Cloudinary upload is required.
 # Prices are indicative test data, not live market quotes.
+
+# Phase 7: customer cart (run backend commands from backend/)
+# GET    /api/cart (customer Bearer token)
+# POST   /api/cart/items  JSON: { "productId":"<id>", "shopId":"<id>", "quantity":1 }
+# PATCH  /api/cart/items/<productId> JSON: { "quantity":2 }
+# DELETE /api/cart/items/<productId>
+# DELETE /api/cart
+# POST   /api/cart/merge JSON: { "items":[{"productId":"<id>","shopId":"<id>","quantity":1}] }
+# Cart endpoints require the customer role. Prices are always read from current product records.

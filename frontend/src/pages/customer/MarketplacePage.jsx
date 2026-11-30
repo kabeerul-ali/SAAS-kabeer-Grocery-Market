@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../services/api';
 import './marketplace.css';
+import { useCart } from '../../context/useCart';
+import { useAuth } from '../../context/useAuth';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
 
-export default function MarketplacePage({ onSignIn }) {
+export default function MarketplacePage({ onSignIn, onSignOut }) {
+  const { cart, loading: cartLoading, message: cartMessage, addItem, updateItem, removeItem } = useCart();
+  const { user } = useAuth();
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartActionError, setCartActionError] = useState('');
   const [coordinates, setCoordinates] = useState({ lat: '', lng: '' });
   const [location, setLocation] = useState(null);
   const [radiusKm, setRadiusKm] = useState(5);
@@ -114,7 +120,7 @@ export default function MarketplacePage({ onSignIn }) {
     <main className="market-shell">
       <header className="market-header">
         <a className="market-brand" href="/"><span className="brand-mark">f</span><span>freshlocal</span></a>
-        <div className="market-header-actions"><span>Local shops. Fresh essentials.</span><button type="button" onClick={onSignIn}>Sign in</button></div>
+        <div className="market-header-actions"><span>Local shops. Fresh essentials.</span><button type="button" className="market-cart-trigger" onClick={() => setCartOpen(true)}>Cart ({cart.itemCount || 0})</button>{user ? <button type="button" onClick={onSignOut}>Sign out</button> : <button type="button" onClick={onSignIn}>Sign in</button>}</div>
       </header>
 
       <section className="market-hero">
@@ -154,16 +160,16 @@ export default function MarketplacePage({ onSignIn }) {
             <select aria-label="Sort products" value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="name">Name</option></select>
             <button type="submit">Search</button>
           </form>
-          {error && <div className="market-error" role="alert">{error}</div>}
+          {error && <div className="market-error" role="alert">{error}</div>}{cartActionError && <div className="market-error" role="alert">{cartActionError}</div>}
           {loading ? <div className="market-empty">Finding fresh products near you…</div> : products.length === 0 ? <div className="market-empty">No available products match this location and filter. Try another category or shop.</div> : <div className="market-product-grid">
-            {products.map((product) => <article className="market-product-card" key={product.id}><button className="market-product-image" type="button" onClick={() => setSelectedProduct(product)} aria-label={`View ${product.name} details`}><img src={product.image?.url} alt={product.name} loading="lazy" /></button><div className="market-product-info"><span className="market-product-shop">{product.shopName || 'Local shop'}</span><h3>{product.name}</h3><p>{money(product.price)} <small>/ {product.unit === 'other' ? product.customUnit : product.unit}</small></p><button type="button" className="market-detail-button" onClick={() => setSelectedProduct(product)}>View details</button></div></article>)}
+            {products.map((product) => <article className="market-product-card" key={product.id}><button className="market-product-image" type="button" onClick={() => setSelectedProduct(product)} aria-label={`View ${product.name} details`}><img src={product.image?.url} alt={product.name} loading="lazy" /></button><div className="market-product-info"><span className="market-product-shop">{product.shopName || 'Local shop'}</span><h3>{product.name}</h3><p>{money(product.price)} <small>/ {product.unit === 'other' ? product.customUnit : product.unit}</small></p><div className="market-product-actions"><button type="button" className="market-detail-button" onClick={() => setSelectedProduct(product)}>View details</button><button type="button" className="market-add-button" onClick={async () => { try { setCartActionError(''); await addItem(product, 1); setCartOpen(true); } catch (e) { setCartActionError(e.message); } }}>Add to cart</button></div></div></article>)}
           </div>}
         </section>
       </>}
 
       {selectedShop && <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedShop(null); }}><section className="market-modal" role="dialog" aria-modal="true" aria-labelledby="market-shop-title"><button type="button" className="market-modal-close" onClick={() => setSelectedShop(null)} aria-label="Close shop details">×</button><span className="eyebrow">LOCAL SHOP PROFILE</span><h2 id="market-shop-title">{selectedShop.name}</h2><p>{selectedShop.address}</p>{selectedShop.phone && <p>Contact: <a href={`tel:${selectedShop.phone}`}>{selectedShop.phone}</a></p>}<strong>{selectedShop.isAcceptingOrders ? 'Currently accepting orders' : 'Not accepting new orders right now'}</strong><button type="button" onClick={() => setSelectedShop(null)}>Close</button></section></div>}
       {selectedProduct && <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="market-modal" role="dialog" aria-modal="true" aria-labelledby="market-product-title"><button type="button" className="market-modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close product details">×</button><img src={selectedProduct.image?.url} alt={selectedProduct.name} /><span className="market-product-shop">{selectedProduct.shopName || 'Local shop'}</span><h2 id="market-product-title">{selectedProduct.name}</h2><p>{selectedProduct.description || 'No additional description provided.'}</p><strong>{money(selectedProduct.price)} / {selectedProduct.unit === 'other' ? selectedProduct.customUnit : selectedProduct.unit}</strong><button type="button" onClick={() => setSelectedProduct(null)}>Close</button></section></div>}
-      <footer className="market-footer"><span>freshlocal</span><span>Supporting independent neighbourhood shops</span></footer>
+      {cartOpen && <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}><section className="market-modal market-cart-modal" role="dialog" aria-modal="true" aria-labelledby="market-cart-title"><button type="button" className="market-modal-close" onClick={() => setCartOpen(false)} aria-label="Close cart">×</button><span className="eyebrow">YOUR BASKET</span><h2 id="market-cart-title">Shopping cart</h2>{cartMessage && <p className="market-error" role="status">{cartMessage}</p>}{cartLoading ? <p>Updating cart…</p> : cart.items.length === 0 ? <div className="market-empty">Your cart is empty. Add something fresh from a nearby shop.</div> : <><div className="market-cart-items">{cart.items.map((item) => <article className="market-cart-item" key={item.productId}><div><strong>{item.name}</strong><small>{item.shopName || 'Local shop'}</small>{item.available === false && <small className="market-error">Unavailable — remove this item</small>}{item.available !== false && <small>{money(item.price)} / {item.unit}</small>}</div><div className="market-cart-controls">{item.available !== false && <><button type="button" onClick={() => updateItem(item.productId, Math.max(0.001, Number((item.quantity - 1).toFixed(3))))}>−</button><span>{item.quantity}</span><button type="button" onClick={() => updateItem(item.productId, item.quantity + 1)}>+</button></>}<button type="button" onClick={() => removeItem(item.productId)}>Remove</button></div></article>)}</div><div className="market-cart-total"><span>Current subtotal</span><strong>{money(cart.subtotal)}</strong></div><p className="market-cart-note">Prices and stock are refreshed from the server. Final checkout validation happens in the next phase.</p><button type="button" className="market-add-button" onClick={() => { setCartOpen(false); if (!user) onSignIn?.(); }}> {user ? 'Continue shopping' : 'Sign in to continue'} </button></>}</section></div>}<footer className="market-footer"><span>freshlocal</span><span>Supporting independent neighbourhood shops</span></footer>
     </main>
   );
 }

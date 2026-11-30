@@ -21,7 +21,8 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 3 — shop registration and registration payment: implemented; user-confirmed local checks pass (13 backend tests, frontend build/lint and backend startup). End-to-end SMTP OTP and Razorpay test checkout/webhook still require credential-backed manual verification.
 - Phase 4 — admin shop approval: implemented and locally verified (17 backend tests passed; frontend build and lint passed; npm audit reports 0 vulnerabilities).
 - Phase 5 — product and inventory: implemented; user-confirmed local verification passed (25 backend tests, frontend lint/build, and npm audit with 0 vulnerabilities). Manual product and inventory workflow testing was also confirmed by the user.
-- Phase 6 — public geolocation marketplace: implementation in progress on `phase-6-geolocation-marketplace`; automated and local browser verification pending.
+- Phase 6 — public geolocation marketplace: implemented; user's first local run reported one validator test failure and one frontend lint failure. Fixes are committed in the Phase 7 branch; Phase 6 rerun verification is still required.
+- Phase 7 — customer authentication and guest/server cart: implementation in progress on `phase-7-customer-cart`; local automated and browser verification pending.
 - Later phases: pending implementation.
 
 ## Local setup
@@ -155,3 +156,15 @@ npm run seed:faridabad
 ```
 
 Configure `SEED_OWNER_PASSWORD` in `backend/.env` to set the shared demo-owner password (minimum 12 characters). The default is intended only for local development. Demo owner emails are `shop1@freshlocal.test` through `shop5@freshlocal.test`. This seed refuses to run in production, is idempotent for its named demo records, and does not delete unrelated database data. Seed shops are fictional test fixtures; coordinates are approximate offsets around the Sector 89 locality centroid, and product prices are indicative test prices rather than verified live quotations. The seed creates clearly marked fixture registration-payment records only to satisfy the existing shop model relationship; no payment is made.
+
+## Customer cart (Phase 7)
+
+Customer cart API (all endpoints require a customer Bearer access token):
+- `GET /api/cart` — retrieve the customer's persistent cart with current product prices, stock and availability.
+- `POST /api/cart/items` — add a product using `productId`, `shopId`, and `quantity`.
+- `PATCH /api/cart/items/:productId` — update quantity.
+- `DELETE /api/cart/items/:productId` — remove one item.
+- `DELETE /api/cart` — clear the cart.
+- `POST /api/cart/merge` — merge guest items after authentication.
+
+Guest carts are stored in browser LocalStorage with identifiers and quantities only (never prices). After successful customer login or signup, the frontend merges guest items into the customer's MongoDB cart. The backend checks product/shop ownership, shop approval/active/order-acceptance state, product availability and current stock. Duplicate products merge, quantities are capped to stock, and skipped/adjusted items are reported. Cart reads re-fetch current product prices and flag unavailable products. Checkout, order creation and stock reservation are later phases.

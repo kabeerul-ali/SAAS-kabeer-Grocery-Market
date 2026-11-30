@@ -1,0 +1,15 @@
+const {Router}=require('express');
+const {authenticate,authorize}=require('../middleware/auth.middleware');
+const validate=require('../middleware/validate.middleware');
+const asyncHandler=require('../utils/async-handler');
+const controller=require('../controllers/cart.controller');
+const {addCartItemSchema,updateCartItemSchema,removeCartItemSchema,mergeCartSchema}=require('../validators/cart.validators');
+const router=Router();
+router.use(authenticate,authorize('customer'));
+router.get('/',asyncHandler(controller.get));
+router.post('/items',validate(addCartItemSchema),asyncHandler(controller.add));
+router.patch('/items/:productId',validate(updateCartItemSchema),asyncHandler(controller.update));
+router.delete('/items/:productId',validate(removeCartItemSchema),asyncHandler(controller.remove));
+router.delete('/',asyncHandler(controller.clear));
+router.post('/merge',validate(mergeCartSchema),asyncHandler(controller.merge));
+module.exports=router;

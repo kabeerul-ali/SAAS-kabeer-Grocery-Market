@@ -1,0 +1,7 @@
+const test=require('node:test');const assert=require('node:assert/strict');
+const {addCartItemSchema,updateCartItemSchema,mergeCartSchema}=require('../src/validators/cart.validators');
+const productId='507f1f77bcf86cd799439011',shopId='507f1f77bcf86cd799439012';
+test('cart accepts valid product, shop and fractional quantity',()=>{const r=addCartItemSchema.safeParse({body:{productId,shopId,quantity:.5},params:{},query:{}});assert.equal(r.success,true);assert.equal(r.data.body.quantity,.5);});
+test('cart rejects malformed identifiers and nonpositive quantities',()=>{for(const quantity of [0,-1,'NaN'])assert.equal(addCartItemSchema.safeParse({body:{productId,shopId,quantity},params:{},query:{}}).success,false);assert.equal(addCartItemSchema.safeParse({body:{productId:'bad',shopId,quantity:1},params:{},query:{}}).success,false);});
+test('cart quantity update validates product identifier',()=>{assert.equal(updateCartItemSchema.safeParse({body:{quantity:2},params:{productId},query:{}}).success,true);assert.equal(updateCartItemSchema.safeParse({body:{quantity:2},params:{productId:'bad'},query:{}}).success,false);});
+test('guest cart merge bounds item count and validates every item',()=>{assert.equal(mergeCartSchema.safeParse({body:{items:[{productId,shopId,quantity:1}]},params:{},query:{}}).success,true);assert.equal(mergeCartSchema.safeParse({body:{items:[{productId,shopId,quantity:1},{productId,shopId,quantity:-1}]},params:{},query:{}}).success,false);});
