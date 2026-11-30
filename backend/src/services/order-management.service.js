@@ -55,8 +55,7 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
   ]);
   return {
     orders: orders.map((order) => ({
-      id: String(order._id), orderId: String(order.order?._id || order.order),
-      orderNumber: order.order?.orderNumber || '',
+      id: String(order._id), orderId: String(order.order?._id || order.order), orderNumber: order.order?.orderNumber || '',
       shopName: order.shop?.name || 'Your shop', status: order.status,
       paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus,
       subtotal: order.subtotalPaise / 100, items: order.items,
@@ -193,6 +192,5 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
 
 module.exports = {
   transitions, deriveParentStatus, derivePaymentStatus,
-  listOwnerOrders, updateOwnerOrderStatus, updateAdminOrderStatus,
-  markCodCollected, listAdminOrders,
+  listOwnerOrders, updateOwnerOrderStatus, updateAdminOrderStatus, markCodCollected, listAdminOrders,
 };
