@@ -113,5 +113,11 @@ npm run dev
 # Kabeer Grocery Market UI refinement (ui-polish)
 # Marketplace header uses frontend/public/logo.png; keep it in the public folder.
 # Delivery location coordinates and display name persist in LocalStorage and are reused after login/refresh.
-# Header scrolls with the page; only product filters remain sticky at the top.
+# Marketplace header remains visible at the top; only the product filter rail is sticky.
 # Customer/guest Profile opens as a full-page workspace with high-contrast green navigation and no marketplace bottom bar.
+
+# Latest marketplace refinement: keep header visible; sticky filter rail has translucent surface and shadow.
+# Header logo is circular; product cards show five stars with only the rounded earned rating filled.
+# Product View details remains a centered modal; customer order details/tracking opens a centered scrollable dialog.
+# Checkout Add new address and account Add/Edit address open centered dialogs with 5vh outer spacing and 90dvh scrollable content.
+# Verify address dialogs on narrow mobile screens, including keyboard scrolling and save/cancel.
