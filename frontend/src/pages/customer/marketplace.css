@@ -541,10 +541,7 @@
   text-align:center; font-size:11px; font-weight:650;
 }
 .market-shell.account-view .customer-dashboard-footer::first-letter { color:#176b3a; }
-.market-shell.account-view .market-guest-profile-backdrop::after {
-  content:"© " attr(data-year) " Kabeer Grocery Market · Fresh • Fast • Affordable";
-  display:block; padding:18px 12px; background:#fff; color:#607568; text-align:center; font-size:11px;
-}
+.market-shell.account-view .market-profile-footer { padding:18px 12px; background:#fff; color:#607568; text-align:center; font-size:11px; font-weight:650; }
 @media(prefers-color-scheme:dark) {
   .market-shell.account-view .customer-dashboard-footer,
   .market-shell.account-view .market-guest-profile-backdrop::after {
