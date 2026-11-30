@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/user.model');
 const AppError = require('../utils/app-error');
 const { sendPasswordResetOtp } = require('./email.service');
+const notificationService = require('./notification.service');
 
 function createAccessToken(user) {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -26,6 +27,11 @@ async function registerCustomer(input) {
     password: input.password,
     role: 'customer',
   });
+  notificationService.notifyUser({
+    userId: user._id, type: 'welcome', title: 'Welcome to FreshLocal',
+    message: 'Your customer account is ready. Discover nearby shops and place your first COD order.',
+    dedupeKey: `welcome:${String(user._id)}`,
+  }).catch((error) => console.error('Welcome notification failed:', error.message));
   return { user: user.toSafeObject(), token: createAccessToken(user) };
 }
 
