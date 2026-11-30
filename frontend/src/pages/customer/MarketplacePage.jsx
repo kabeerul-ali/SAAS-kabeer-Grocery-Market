@@ -77,6 +77,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [pendingProduct, setPendingProduct] = useState(null);
   const [pendingQuantity, setPendingQuantity] = useState(1);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [headerVisible, setHeaderVisible] = useState(true);
+  const lastScrollY = useRef(0);
   const [radiusKm, setRadiusKm] = useState(5);
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState("");
@@ -91,6 +93,18 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const geocodeQueue = useRef(Promise.resolve());
   const lastGeocodeRequestAt = useRef(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      const previousY = lastScrollY.current;
+      if (currentY < 24 || currentY < previousY - 3) setHeaderVisible(true);
+      else if (currentY > previousY + 3) setHeaderVisible(false);
+      lastScrollY.current = currentY;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     const saved = readSavedLocation();
@@ -350,7 +364,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
 
   return (
     <main className={`market-shell ${accountOpen || guestProfileOpen ? "account-view" : ""}`}>
-      <header className="market-header">
+      {!accountOpen && !guestProfileOpen && <div className="market-header-spacer" aria-hidden="true" />}
+      <header className={`market-header ${headerVisible ? "is-visible" : ""}`}>
         <a className="market-brand" href="/" aria-label="Kabeer Grocery Market home"><img src="/logo.png" alt="Kabeer Grocery Market" /></a>
         <button type="button" className="market-header-location" onClick={() => setLocationPickerOpen(true)} aria-label="Change delivery location">
           <MarketplaceIcon name="pin" size={18} /><span><small>DELIVER TO</small><strong>{locationName || "Choose location"}</strong></span>
