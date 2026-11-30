@@ -24,9 +24,9 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 10 — quota and financial management implemented; user confirmed successful Razorpay test-mode quota reset. Reset eligibility is 40% quota usage, subject to eligible delivered sales and verified payment.
 - Phase 11 — ratings and reviews implemented and user-confirmed backend/frontend tests and review workflows; review modal scrolling improvements included in Phase 12 branch.
 - Phase 12 — customer dashboard implemented and user-confirmed as done. Includes customer profile/security, addresses, order history/cancellation and review history.
-- Phase 13 — shop owner dashboard implemented on `phase-13-shop-owner-dashboard`; backend/frontend automated and browser verification pending. Draft PR #10 is stacked on PR #9.
-- Phase 14 — administrator dashboard; pending.
-- Phase 15 — notifications and analytics; pending.
+- Phase 13 — shop owner dashboard implemented; user confirmed frontend/backend checks and owner workflows. Draft PR #10 remains stacked on PR #9.
+- Phase 14 — administrator dashboard implemented; user confirmed frontend lint/build, backend tests 69/69 and npm audit 0. Draft PR #11 remains stacked on prior phases.
+- Phase 15 — notifications and owner analytics implemented; user confirmed frontend lint/build, backend tests 73/73, npm audit 0 and browser workflows. Draft PR #12 remains stacked on Phase 14.
 - Phase 16 — final testing, security and deployment; in progress on `phase-16-final-hardening-deployment`.
 
 ## Local setup
