@@ -11,4 +11,5 @@ const updateOwnerShopSchema = request(z.object({
   longitude: z.coerce.number().min(-180).max(180).optional(),
 }).refine((value) => Object.keys(value).length > 0, 'Provide at least one shop field to update'));
 const acceptanceSchema = request(z.object({ isAcceptingOrders: z.boolean() }));
-module.exports = { updateOwnerShopSchema, acceptanceSchema };
+const analyticsSchema = z.object({ body: z.object({}).default({}), params: z.object({}).default({}), query: z.object({ days: z.coerce.number().int().min(7).max(90).default(30) }) });
+module.exports = { updateOwnerShopSchema, acceptanceSchema, analyticsSchema };
