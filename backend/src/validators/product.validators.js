@@ -38,7 +38,9 @@ const listProductsSchema = request(z.object({}).optional(), z.object({}), z.obje
   sort: z.enum(['newest', 'price_asc', 'price_desc', 'name']).default('newest'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(40).default(20),
-}));
+  lat: z.coerce.number().finite().min(-90).max(90).optional(),
+  lng: z.coerce.number().finite().min(-180).max(180).optional(),
+}).refine((value) => (value.lat === undefined) === (value.lng === undefined), 'Latitude and longitude must be provided together'));
 const categoryCreateSchema = request(z.object({
   name: z.string().trim().min(2).max(60),
   description: z.string().trim().max(240).optional().default(''),

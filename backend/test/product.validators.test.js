@@ -57,6 +57,17 @@ test('public product filters bound pagination and sorting', () => {
   assert.equal(bad.success, false);
 });
 
+test('public product search accepts coordinate pairs and rejects incomplete pairs', () => {
+  const withLocation = listProductsSchema.safeParse({
+    body: {}, params: {}, query: { lat: '28.6139', lng: '77.2090' },
+  });
+  const incomplete = listProductsSchema.safeParse({
+    body: {}, params: {}, query: { lat: '28.6139' },
+  });
+  assert.equal(withLocation.success, true);
+  assert.equal(incomplete.success, false);
+});
+
 test('category creation validates category names', () => {
   assert.equal(categoryCreateSchema.safeParse({
     body: { name: 'Fresh Vegetables' }, params: {}, query: {},

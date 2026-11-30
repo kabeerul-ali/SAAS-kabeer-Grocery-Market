@@ -15,3 +15,8 @@ npm run preview
 # Phase 5: shop-owner product and inventory dashboard is shown after shop-owner login.
 # Product image uploads require Cloudinary credentials configured in backend/.env.
 # Admin dashboard includes product category management.
+
+# Phase 6: public geolocation marketplace
+# Start backend and frontend, then open http://localhost:5173/.
+# Use browser location permission or enter latitude/longitude manually.
+# Public shop discovery and product catalog use SHOP_SEARCH_RADIUS_KM (default 5 km).

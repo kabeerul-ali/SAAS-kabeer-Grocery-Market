@@ -40,8 +40,8 @@ test('runtime config requires integrations and HTTPS origins in production', () 
     FRONTEND_URL: 'https://app.example.com',
     RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'webhook',
     CLOUDINARY_CLOUD_NAME: 'cloud', CLOUDINARY_API_KEY: 'key', CLOUDINARY_API_SECRET: 'secret',
-    EMAIL_HOST: 'smtp.example.com', EMAIL_PORT: '587', EMAIL_USER: 'mailer', EMAIL_PASS: 'secret',
-    EMAIL_FROM: 'FreshLocal <no-reply@example.com>',
+    EMAIL_HOST: 'smtp.mail.test', EMAIL_PORT: '587', EMAIL_USER: 'mailer', EMAIL_PASS: 'secret',
+    EMAIL_FROM: 'FreshLocal <no-reply@freshlocal.test>',
   };
   assert.equal(validateRuntimeConfig(complete), true);
   assert.throws(() => validateRuntimeConfig({ ...complete, FRONTEND_URL: 'http://app.example.com' }), /HTTPS/);

@@ -20,7 +20,8 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 2 — authentication and authorization: implemented and locally verified by the user (8 backend tests, MongoDB/API startup, frontend build and lint). Browser end-to-end authentication and live SMTP delivery remain manual checks.
 - Phase 3 — shop registration and registration payment: implemented; user-confirmed local checks pass (13 backend tests, frontend build/lint and backend startup). End-to-end SMTP OTP and Razorpay test checkout/webhook still require credential-backed manual verification.
 - Phase 4 — admin shop approval: implemented and locally verified (17 backend tests passed; frontend build and lint passed; npm audit reports 0 vulnerabilities).
-- Phase 5 — product and inventory: implementation in progress on `phase-5-product-inventory`; local integration verification pending.
+- Phase 5 — product and inventory: implemented; user-confirmed local verification passed (25 backend tests, frontend lint/build, and npm audit with 0 vulnerabilities). Manual product and inventory workflow testing was also confirmed by the user.
+- Phase 6 — public geolocation marketplace: implementation in progress on `phase-6-geolocation-marketplace`; automated and local browser verification pending.
 - Later phases: pending implementation.
 
 ## Local setup
@@ -120,3 +121,37 @@ Administrator category endpoints use `/api/admin/product-categories`:
 - `PATCH /:categoryId` — rename, edit or deactivate/reactivate a category.
 
 Product prices are stored as integer paise. Inventory quantities support decimals. Image uploads use Cloudinary and require the server-side Cloudinary credentials in `backend/.env`. Stock adjustments are atomic conditional updates and create inventory movement records. This phase does not yet decrement stock during order checkout; checkout integration is in the later order phase.
+
+## Public geolocation marketplace (Phase 6)
+
+Public marketplace discovery endpoints are available without authentication:
+- `GET /api/shops/nearby?lat=28.6139&lng=77.2090` — returns approved, active shops within the configured radius, nearest first, with distance in kilometres and current order-acceptance status.
+- `GET /api/shops/:shopId` — returns a public profile for an approved, active shop.
+- `GET /api/products?lat=28.6139&lng=77.2090` — returns only available products from approved, active shops accepting orders within the configured radius. Search, category, shop and sorting filters remain supported.
+
+The server uses the existing MongoDB 2dsphere index and `SHOP_SEARCH_RADIUS_KM` (default 5 km). The radius is controlled by server configuration and cannot be overridden by a client query. The public frontend requests browser geolocation or accepts manually entered latitude/longitude. Location permission denial is handled with a manual-coordinate fallback. This phase provides discovery and product detail views; guest cart and checkout are later phases.
+
+### Phase 6 local branch setup
+
+Run these commands from the project root. First inspect and preserve any local changes (especially backend/package-lock.json); do not discard them.
+
+```bash
+git status --short
+git fetch origin
+git switch -c phase-6-geolocation-marketplace --track origin/phase-6-geolocation-marketplace
+git merge origin/main
+```
+
+If the local Phase 6 branch already exists, use `git switch phase-6-geolocation-marketplace` instead of creating it. The merge brings the latest Phase 5 merge commit on main into the feature branch before local verification.
+
+## Faridabad Sector 89 development seed
+
+A development-only seed script creates five fictional, approved demo shops around the Sector 89, Faridabad 121002 locality reference and 30 grocery products with public Unsplash image URLs, INR sample prices, stock quantities and opening inventory movement records.
+
+Run from `backend/`:
+
+```bash
+npm run seed:faridabad
+```
+
+Configure `SEED_OWNER_PASSWORD` in `backend/.env` to set the shared demo-owner password (minimum 12 characters). The default is intended only for local development. Demo owner emails are `shop1@freshlocal.test` through `shop5@freshlocal.test`. This seed refuses to run in production, is idempotent for its named demo records, and does not delete unrelated database data. Seed shops are fictional test fixtures; coordinates are approximate offsets around the Sector 89 locality centroid, and product prices are indicative test prices rather than verified live quotations. The seed creates clearly marked fixture registration-payment records only to satisfy the existing shop model relationship; no payment is made.
