@@ -16,6 +16,7 @@ const transitions = {
 };
 
 function deriveParentStatus(children) {
+  if (!children.length) return 'pending';
   if (children.every((child) => child.status === 'cancelled')) return 'cancelled';
   const active = children.filter((child) => child.status !== 'cancelled');
   if (active.length && active.every((child) => child.status === 'delivered')) return 'delivered';
@@ -54,7 +55,7 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
   ]);
   return {
     orders: orders.map((order) => ({
-      id: String(order._id), orderId: String(order.order), orderNumber: order.order?.orderNumber || '',
+      id: String(order._id), orderId: String(order.order?._id || order.order), orderNumber: order.order?.orderNumber || '',
       shopName: order.shop?.name || 'Your shop', status: order.status,
       paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus,
       subtotal: order.subtotalPaise / 100, items: order.items,
@@ -84,7 +85,7 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
         const shop = await Shop.findById(shopOrder.shop).session(session);
         if (!shop) throw new AppError('Shop not found.', 404);
         for (const item of shopOrder.items) {
-          const product = await Product.findById(item.product).session(session);
+          const product = await Product.findOne({ _id: item.product, shop: shopOrder.shop, owner: shopOrder.owner }).session(session);
           if (!product) continue;
           const before = product.stockQuantity;
           const after = before + item.quantity;

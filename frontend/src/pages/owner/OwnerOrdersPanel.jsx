@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../../services/api';
+import { useAuth } from '../../context/useAuth';
+import './orders.css';
+
+const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
+const labels = { pending: 'New', confirmed: 'Confirmed', shipped: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
+const actions = {
+  pending: [['confirmed', 'Accept order'], ['cancelled', 'Cancel']],
+  confirmed: [['shipped', 'Mark shipped'], ['cancelled', 'Cancel']],
+  shipped: [['delivered', 'Mark delivered']],
+  delivered: [],
+  cancelled: [],
+};
+
+export default function OwnerOrdersPanel() {
+  const { token } = useAuth();
+  const [orders, setOrders] = useState([]);
+  const [status, setStatus] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const query = status === 'all' ? '' : `?status=${status}`;
+      const result = await apiRequest(`/owner/orders${query}`, { token });
+      setOrders(result.data.orders);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally { setLoading(false); }
+  }, [status, token]);
+
+  useEffect(() => {
+    let current = true;
+    async function fetchOrders() {
+      setLoading(true);
+      setError('');
+      try {
+        const query = status === 'all' ? '' : `?status=${status}`;
+        const result = await apiRequest(`/owner/orders${query}`, { token });
+        if (current) setOrders(result.data.orders);
+      } catch (requestError) {
+        if (current) setError(requestError.message);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    fetchOrders();
+    return () => { current = false; };
+  }, [status, token]);
+
+  async function updateStatus(order, nextStatus) {
+    if (nextStatus === 'cancelled' && !window.confirm('Cancel this shop order? Stock will be returned to inventory.')) return;
+    setBusy(order.id); setError(''); setNotice('');
+    try {
+      const result = await apiRequest(`/owner/orders/${order.id}/status`, {
+        method: 'PATCH', token, body: { status: nextStatus },
+      });
+      setNotice(result.message || 'Order updated.');
+      await load();
+    } catch (requestError) { setError(requestError.message); }
+    finally { setBusy(''); }
+  }
+
+  async function collectCod(order) {
+    if (!window.confirm('Confirm that you physically received the full COD amount from the customer?')) return;
+    setBusy(order.id); setError(''); setNotice('');
+    try {
+      const result = await apiRequest(`/owner/orders/${order.id}/cod-collection`, { method: 'PATCH', token, body: {} });
+      setNotice(result.message || 'Cash collection recorded.');
+      await load();
+    } catch (requestError) { setError(requestError.message); }
+    finally { setBusy(''); }
+  }
+
+  return (
+    <section className="owner-panel owner-orders-panel">
+      <div className="owner-panel-heading owner-list-heading">
+        <div><h2>Shop orders</h2><p>Manage only orders assigned to your shop and record COD after receiving cash.</p></div>
+        <div className="orders-toolbar">
+          <select aria-label="Filter orders by status" value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="all">All statuses</option>
+            {Object.entries(labels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          </select>
+          <button type="button" onClick={load} disabled={loading}>Refresh</button>
+        </div>
+      </div>
+      {error && <div className="orders-alert error" role="alert">{error}</div>}
+      {notice && <div className="orders-alert success" role="status">{notice}</div>}
+      {loading ? <div className="admin-empty">Loading shop orders…</div> : orders.length === 0 ? <div className="admin-empty">No orders match this filter yet.</div> :
+        <div className="shop-order-list">{orders.map((order) => (
+          <article className="shop-order-card" key={order.id}>
+            <div className="shop-order-head">
+              <div><span className="eyebrow">{order.orderNumber || 'CUSTOMER ORDER'}</span><h3>{order.customer?.name || 'Customer'}</h3><small>{new Date(order.createdAt).toLocaleString('en-IN')}</small></div>
+              <div className="shop-order-badges"><span className={`order-status ${order.status}`}>{labels[order.status] || order.status}</span><span className={`order-payment ${order.paymentStatus}`}>{order.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span></div>
+            </div>
+            <div className="shop-order-items">{order.items.map((item, index) => <div key={`${item.product}-${index}`}><span>{item.productName} × {item.quantity} {item.unit === 'other' ? item.customUnit : item.unit}</span><strong>{money(item.lineTotalPaise / 100)}</strong></div>)}</div>
+            <div className="shop-order-footer">
+              <div><strong>{money(order.subtotal)}</strong><small>Customer: {order.customer?.phone || order.customer?.email || 'Contact not available'}</small><small>Deliver to: {[order.deliveryAddress?.line1, order.deliveryAddress?.city, order.deliveryAddress?.postalCode].filter(Boolean).join(', ')}</small></div>
+              <div className="shop-order-actions">
+                {(actions[order.status] || []).map(([next, label]) => <button key={next} type="button" className={next === 'cancelled' ? 'danger' : 'primary'} disabled={busy === order.id} onClick={() => updateStatus(order, next)}>{busy === order.id ? 'Please wait…' : label}</button>)}
+                {order.status === 'delivered' && order.paymentStatus !== 'collected' && <button type="button" className="primary" disabled={busy === order.id} onClick={() => collectCod(order)}>{busy === order.id ? 'Please wait…' : 'Mark COD collected'}</button>}
+              </div>
+            </div>
+          </article>
+        ))}</div>}
+    </section>
+  );
+}

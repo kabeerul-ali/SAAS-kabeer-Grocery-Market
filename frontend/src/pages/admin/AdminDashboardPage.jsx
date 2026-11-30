@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import './admin.css';
+import AdminOrdersPanel from './AdminOrdersPanel';
 
 const number = (value) => new Intl.NumberFormat('en-IN').format(value || 0);
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((value || 0) / 100);
@@ -188,6 +189,7 @@ export default function AdminDashboardPage() {
             {categories.map((category) => <article key={category._id}><div><strong>{category.name}</strong><small>{category.description || 'No description'}</small></div><span className={category.isActive ? 'category-active' : 'category-inactive'}>{category.isActive ? 'Active' : 'Inactive'}</span><button type="button" onClick={() => toggleCategory(category)} disabled={busyCategory}>{category.isActive ? 'Deactivate' : 'Activate'}</button></article>)}
           </div>}
         </section>
+        <AdminOrdersPanel />
         {rejecting && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRejecting(null); }}>
           <form className="admin-modal" onSubmit={reject}>
             <span className="eyebrow">REGISTRATION DECISION</span><h2>Reject {rejecting.name}?</h2>

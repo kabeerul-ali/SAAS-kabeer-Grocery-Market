@@ -92,3 +92,15 @@ npm run seed:faridabad
 # writes InventoryMovement records, updates each shop's quota and clears the cart atomically.
 # MongoDB transactions require a replica set (MongoDB Atlas already provides this).
 # For local MongoDB standalone deployments, configure a single-node replica set before checkout testing.
+
+# Phase 9: COD and independent shop order management (run from backend/)
+# Shop owner (Bearer shop-owner token):
+# GET   /api/owner/orders?status=pending&page=1&limit=20
+# PATCH /api/owner/orders/<shopOrderId>/status JSON: { "status":"confirmed|shipped|delivered|cancelled" }
+# PATCH /api/owner/orders/<shopOrderId>/cod-collection JSON: {}
+# Allowed progression: pending -> confirmed -> shipped -> delivered; pending/confirmed may be cancelled.
+# COD collection is separate from delivery status and can only be recorded after delivery.
+# Cancelling a shop order restores its stock, reverses that shop's quota consumption and writes inventory/audit records.
+# Admin monitoring (Bearer admin token): GET /api/admin/orders?status=delivered&paymentStatus=partially_collected&page=1&limit=25
+# Admin fulfillment override (same transition rules): PATCH /api/admin/orders/<shopOrderId>/status JSON: { "status":"confirmed|shipped|delivered|cancelled" }
+# Parent order status/payment state is derived from its independent shop orders.

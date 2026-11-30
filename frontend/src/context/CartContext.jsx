@@ -20,13 +20,13 @@ const persistGuest = (items) => localStorage.setItem(
 );
 
 export function CartProvider({ children }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [cart, setCart] = useState({ items: [], subtotal: 0, itemCount: 0, issues: [] });
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
   const refresh = useCallback(async () => {
-    if (!token) return;
+    if (!token || user?.role !== 'customer') return;
     setLoading(true);
     try {
       const result = await apiRequest('/cart', { token });
@@ -35,12 +35,12 @@ export function CartProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, user?.role]);
 
   useEffect(() => {
     let cancelled = false;
     async function synchronize() {
-      if (token) {
+      if (token && user?.role === 'customer') {
         setLoading(true);
         try {
           const guestItems = readGuest();
@@ -93,11 +93,11 @@ export function CartProvider({ children }) {
     }
     synchronize();
     return () => { cancelled = true; };
-  }, [token]);
+  }, [token, user?.role]);
 
   const addItem = useCallback(async (product, quantity = 1) => {
     setMessage('');
-    if (token) {
+    if (token && user?.role === 'customer') {
       const result = await apiRequest('/cart/items', {
         method: 'POST',
         body: { productId: product.id, shopId: product.shopId, quantity },
@@ -129,10 +129,10 @@ export function CartProvider({ children }) {
       itemCount: availableItems.reduce((sum, item) => sum + item.quantity, 0),
       issues: [],
     });
-  }, [token, cart.items]);
+  }, [token, user?.role, cart.items]);
 
   const updateItem = useCallback(async (productId, quantity) => {
-    if (token) {
+    if (token && user?.role === 'customer') {
       const result = await apiRequest('/cart/items/' + productId, {
         method: 'PATCH', body: { quantity }, token,
       });
@@ -155,10 +155,10 @@ export function CartProvider({ children }) {
       subtotal: availableItems.reduce((sum, item) => sum + item.lineTotal, 0),
       itemCount: availableItems.reduce((sum, item) => sum + item.quantity, 0),
     });
-  }, [token, cart]);
+  }, [token, user?.role, cart]);
 
   const removeItem = useCallback(async (productId) => {
-    if (token) {
+    if (token && user?.role === 'customer') {
       const result = await apiRequest('/cart/items/' + productId, { method: 'DELETE', token });
       setCart(result.data);
       return;
@@ -172,7 +172,7 @@ export function CartProvider({ children }) {
       subtotal: availableItems.reduce((sum, item) => sum + item.lineTotal, 0),
       itemCount: availableItems.reduce((sum, item) => sum + item.quantity, 0),
     });
-  }, [token, cart]);
+  }, [token, user?.role, cart]);
 
   const value = useMemo(() => ({
     cart, loading, message, addItem, updateItem, removeItem, refresh,

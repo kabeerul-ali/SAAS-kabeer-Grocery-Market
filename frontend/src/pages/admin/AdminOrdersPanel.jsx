@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../../services/api';
+import { useAuth } from '../../context/useAuth';
+import '../owner/orders.css';
+
+const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
+const labels = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
+
+export default function AdminOrdersPanel() {
+  const { token } = useAuth();
+  const [orders, setOrders] = useState([]);
+  const [status, setStatus] = useState('all');
+  const [paymentStatus, setPaymentStatus] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const params = new URLSearchParams();
+      if (status !== 'all') params.set('status', status);
+      if (paymentStatus !== 'all') params.set('paymentStatus', paymentStatus);
+      const result = await apiRequest(`/admin/orders?${params.toString()}`, { token });
+      setOrders(result.data.orders);
+    } catch (requestError) { setError(requestError.message); }
+    finally { setLoading(false); }
+  }, [paymentStatus, status, token]);
+
+  useEffect(() => {
+    let current = true;
+    async function fetchOrders() {
+      setLoading(true);
+      setError('');
+      try {
+        const params = new URLSearchParams();
+        if (status !== 'all') params.set('status', status);
+        if (paymentStatus !== 'all') params.set('paymentStatus', paymentStatus);
+        const result = await apiRequest(`/admin/orders?${params.toString()}`, { token });
+        if (current) setOrders(result.data.orders);
+      } catch (requestError) {
+        if (current) setError(requestError.message);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    fetchOrders();
+    return () => { current = false; };
+  }, [paymentStatus, status, token]);
+
+  async function updateStatus(shopOrderId, nextStatus) {
+    if (nextStatus === 'cancelled' && !window.confirm('Cancel this shop order and return its items to stock?')) return;
+    setBusyId(shopOrderId); setError(''); setNotice('');
+    try {
+      const result = await apiRequest(`/admin/orders/${shopOrderId}/status`, {
+        method: 'PATCH', token, body: { status: nextStatus },
+      });
+      setNotice(result.message || 'Shop order updated.');
+      await load();
+    } catch (requestError) { setError(requestError.message); }
+    finally { setBusyId(''); }
+  }
+
+  return (
+    <section className="admin-panel owner-orders-panel">
+      <div className="admin-panel-head"><div><h2>Order & COD monitor</h2><p>Platform-wide parent orders and each independent shop's fulfillment and cash collection.</p></div>
+        <div className="orders-toolbar">
+          <select aria-label="Filter parent order status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All order statuses</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <select aria-label="Filter COD collection" value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)}><option value="all">All COD states</option><option value="pending">Pending collection</option><option value="partially_collected">Partially collected</option><option value="collected">Collected</option></select>
+          <button type="button" onClick={load} disabled={loading}>Refresh</button>
+        </div>
+      </div>
+      {error && <div className="orders-alert error" role="alert">{error}</div>}
+      {notice && <div className="orders-alert success" role="status">{notice}</div>}
+      {loading ? <div className="admin-empty">Loading platform orders…</div> : orders.length === 0 ? <div className="admin-empty">No orders match the selected filters.</div> :
+        <div className="shop-order-list">{orders.map((order) => (
+          <article className="shop-order-card" key={order.id}>
+            <div className="shop-order-head"><div><span className="eyebrow">{order.orderNumber}</span><h3>{order.customer?.name || 'Customer'}</h3><small>{order.customer?.email || ''} · {new Date(order.createdAt).toLocaleString('en-IN')}</small></div>
+              <div className="shop-order-badges"><span className={`order-status ${order.status}`}>{labels[order.status]}</span><span className={`order-payment ${order.paymentStatus}`}>{order.paymentStatus.replace('_', ' ')}</span></div>
+            </div>
+            <div className="shop-order-footer"><strong>{money(order.total)}</strong><span>{order.shopOrders.length} shop order(s)</span></div>
+            <div className="admin-order-shops">{order.shopOrders.map((child) => <div key={child.id}><strong>{child.shopName}</strong><span>{child.ownerName} · {child.ownerEmail}</span><span>{labels[child.status]}</span><span>{child.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span><b>{money(child.subtotal)}</b><div className="admin-order-actions">{(child.status === 'pending' ? [['confirmed','Accept'],['cancelled','Cancel']] : child.status === 'confirmed' ? [['shipped','Ship'],['cancelled','Cancel']] : child.status === 'shipped' ? [['delivered','Deliver']] : []).map(([next,label]) => <button type="button" key={next} disabled={busyId === child.id} onClick={() => updateStatus(child.id,next)}>{busyId === child.id ? 'Wait…' : label}</button>)}</div></div>)}</div>
+          </article>
+        ))}</div>}
+    </section>
+  );
+}
