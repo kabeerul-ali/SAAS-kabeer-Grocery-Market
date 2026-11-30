@@ -363,3 +363,6 @@
   .market-filters select { border-color:#3b4b40; background:#18231c; color:#e8f0ea; }
   .market-quick-quantity strong,.market-quick-total strong { color:#e8f0ea; }
 }
+
+@media(min-width:621px) { .market-filters-sticky.search-open { top:132px; } }
+@media(max-width:620px) { .market-filters-sticky.search-open { top:120px; } }
