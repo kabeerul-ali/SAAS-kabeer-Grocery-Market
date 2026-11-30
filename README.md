@@ -237,3 +237,14 @@ New admin APIs (all require an administrator Bearer token):
 Account, shop and product status changes are audited. Platform revenue is limited to successfully captured Razorpay registration and quota-reset payments; COD sales are not misreported as platform revenue. Platform settings remain read-only until database-backed, auditable overrides are implemented and integrated with the existing business calculation services. No new dependencies or environment variables.
 
 Development seed payment fixtures (`metadata.seed: true`) are excluded from captured platform revenue, reports and administrator payment history; they represent no real money movement.
+
+
+## Phase 15 — Notifications and analytics
+
+- Added a user-scoped Notifications collection with indexed recipient/read state and unique event deduplication keys.
+- Added authenticated notification APIs for customer, shop owner and admin: list/paginate, unread count, mark one read and mark all read.
+- Added a shared notification centre to customer, owner and admin dashboards.
+- Added best-effort transactional email delivery through the existing Nodemailer configuration. Email failures never roll back a successful order, quota reset or registration payment.
+- Added trusted backend notifications for customer welcome, shop registration payment, admin shop approval/rejection, multi-shop order placement, order status/cancellation, COD collection, quota exhaustion and successful quota reset.
+- Added owner-scoped daily order, delivered-sales and COD analytics for 7, 30 or 90 days. Existing Phase 14 admin reports remain the platform-wide analytics view.
+- No new dependencies or environment variables. SMTP delivery remains dependent on valid production email credentials.
