@@ -15,16 +15,6 @@ export default function NotificationCenter({ token }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const refreshCount = useCallback(async () => {
-    if (!token) return;
-    try {
-      const result = await apiRequest('/notifications/unread-count', { token });
-      setUnread(result.data.unreadCount || 0);
-    } catch {
-      // Notification UI must not interrupt the dashboard when this endpoint is unavailable.
-    }
-  }, [token]);
-
   const load = useCallback(async () => {
     if (!token) return;
     setBusy(true);
