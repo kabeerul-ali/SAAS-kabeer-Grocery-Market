@@ -3,6 +3,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { rateLimit } = require('express-rate-limit');
+const { isOriginAllowed, parseTrustProxy } = require('./config/runtime');
+const AppError = require('./utils/app-error');
 const healthRoutes = require('./routes/health.routes');
 const authRoutes = require('./routes/auth.routes');
 const shopRegistrationRoutes = require('./routes/shop-registration.routes');
@@ -25,8 +27,15 @@ const { notFound, errorHandler } = require('./middleware/error.middleware');
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
 app.use(helmet());
-app.use(cors({ origin: process.env.FRONTEND_URL?.split(',').map((origin) => origin.trim()) || false, credentials: true }));
+app.use(cors({
+  origin: (origin, callback) => {
+    if (isOriginAllowed(origin)) return callback(null, true);
+    return callback(new AppError('Origin is not allowed by this API.', 403));
+  },
+  credentials: true,
+}));
 app.use(express.json({
   limit: '1mb',
   verify: (req, _res, buffer) => {

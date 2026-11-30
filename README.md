@@ -24,10 +24,10 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 10 — quota and financial management implemented; user confirmed successful Razorpay test-mode quota reset. Reset eligibility is 40% quota usage, subject to eligible delivered sales and verified payment.
 - Phase 11 — ratings and reviews implemented and user-confirmed backend/frontend tests and review workflows; review modal scrolling improvements included in Phase 12 branch.
 - Phase 12 — customer dashboard implemented and user-confirmed as done. Includes customer profile/security, addresses, order history/cancellation and review history.
-- Phase 13 — shop owner dashboard implemented on `phase-13-shop-owner-dashboard`; backend/frontend automated and browser verification pending. Draft PR #10 is stacked on PR #9.
-- Phase 14 — administrator dashboard; pending.
-- Phase 15 — notifications and analytics; pending.
-- Phase 16 — final testing, security and deployment; pending.
+- Phase 13 — shop owner dashboard implemented; user confirmed frontend/backend checks and owner workflows. Draft PR #10 remains stacked on PR #9.
+- Phase 14 — administrator dashboard implemented; user confirmed frontend lint/build, backend tests 69/69 and npm audit 0. Draft PR #11 remains stacked on prior phases.
+- Phase 15 — notifications and owner analytics implemented; user confirmed frontend lint/build, backend tests 73/73, npm audit 0 and browser workflows. Draft PR #12 remains stacked on Phase 14.
+- Phase 16 — final testing, security and deployment; in progress on `phase-16-final-hardening-deployment`.
 
 ## Local setup
 
@@ -248,3 +248,10 @@ Development seed payment fixtures (`metadata.seed: true`) are excluded from capt
 - Added trusted backend notifications for customer welcome, shop registration payment, admin shop approval/rejection, multi-shop order placement, order status/cancellation, COD collection, quota exhaustion and successful quota reset.
 - Added owner-scoped daily order, delivered-sales and COD analytics for 7, 30 or 90 days. Existing Phase 14 admin reports remain the platform-wide analytics view.
 - No new dependencies or environment variables. SMTP delivery remains dependent on valid production email credentials.
+
+
+## Production deployment (Phase 16)
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the production release checklist, environment configuration, MongoDB transaction requirements, HTTPS/CORS setup, payment webhooks, backups and post-deploy smoke tests.
+
+Production API startup validates the required database, JWT, HTTPS frontend origin, Razorpay, Cloudinary and SMTP configuration before opening the listener. Set `TRUST_PROXY=1` only when exactly one trusted reverse proxy sits in front of the API. Never deploy development seed data or commit real environment files.

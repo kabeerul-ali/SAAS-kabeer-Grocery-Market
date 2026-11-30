@@ -1309,3 +1309,16 @@ The user's responsibility is to provide credentials and manually execute documen
 - Add a shared responsive notification centre to customer, owner and admin dashboards with unread count, refresh, mark-read and mark-all-read.
 - Reuse existing SMTP environment variables; no new dependency or secret is required.
 - Verify role/ownership isolation, deduplication, email failure behavior, order lifecycle events, quota events, notification read state and owner analytics date filters.
+
+
+# PHASE 16 — FINAL TESTING, SECURITY AND DEPLOYMENT
+
+- Perform a final end-to-end regression across customer, shop-owner and administrator roles. Verify ownership isolation and role protection for all private APIs.
+- Verify order checkout, stock reservation/restoration, quota consumption/reversal/reset, COD collection, Razorpay signature/webhook idempotency and notification deduplication using a MongoDB replica-set test database.
+- Harden production runtime configuration: require MongoDB, a 32+ character JWT secret, explicit HTTPS frontend origin(s), Razorpay keys/webhook secret, Cloudinary and SMTP settings before startup.
+- Restrict CORS to exact configured frontend origins. Permit arbitrary localhost ports only in non-production development.
+- Configure trusted reverse-proxy hops explicitly so rate-limit IP handling cannot be spoofed by untrusted forwarded headers.
+- Verify dependency audit, frontend lint/build, backend tests, error handling, security headers, upload limits, input validation, rate limits and secret exclusion from Git.
+- Document production deployment, HTTPS, MongoDB replica-set, payment webhook, backups/restore, monitoring, admin provisioning and rollback procedures.
+- Never use demo seed scripts or development credentials in production. Rotate any credentials used during development before production release.
+- No new npm dependencies. Keep frontend-commands.txt, backend-commands.txt, .env.example, README.md and ARCHITECTURE.md synchronized.

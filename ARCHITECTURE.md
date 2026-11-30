@@ -108,3 +108,12 @@ Each phase must be verified before advancing. External integrations remain crede
 - Transactional email uses the existing Nodemailer transporter and EMAIL_* configuration. Notification persistence and email delivery happen after successful business operations; email failure is recorded as failed and never reverses an order, COD collection, quota reset or shop payment.
 - Event hooks are emitted after checkout/order/quota/payment/admin decision writes have completed, not from inside MongoDB transactions. Unique dedupe keys protect retries from duplicate inbox entries and emails.
 - Owner analytics aggregates only the authenticated owner's own shop orders and reports delivered sales and COD collection separately. Admin platform reports remain based on the Phase 14 reporting service and do not mislabel COD as platform revenue.
+
+
+### Production hardening and deployment (Phase 16)
+
+- API startup validates required runtime configuration; production requires MongoDB, a strong JWT secret, exact HTTPS frontend origins, Razorpay, Cloudinary and SMTP configuration.
+- CORS uses an explicit origin allowlist. Localhost origins on arbitrary ports are allowed only outside production to support Vite's automatic port fallback.
+- Express trusts forwarded client IP headers only when the operator explicitly configures a bounded `TRUST_PROXY` hop count. This keeps IP-based rate limits from trusting arbitrary client-supplied forwarding headers.
+- Production deployment uses HTTPS, a MongoDB replica set or sharded cluster, managed secrets, restricted database/network access, backups with restore tests and the health endpoint for monitoring.
+- Frontend build artifacts are deployed as static files; the Express API is deployed separately. No platform-specific hosting dependency or new npm package is required.
