@@ -5,7 +5,7 @@ const { authenticate } = require('../middleware/auth.middleware');
 const validate = require('../middleware/validate.middleware');
 const asyncHandler = require('../utils/async-handler');
 const {
-  registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema,
+  registrationOtpRequestSchema, verifyRegistrationOtpSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema,
 } = require('../validators/auth.validators');
 
 const router = Router();
@@ -17,7 +17,8 @@ const sensitiveAuthLimit = rateLimit({
   message: { success: false, error: { message: 'Too many attempts. Please try again later.' } },
 });
 
-router.post('/register', sensitiveAuthLimit, validate(registerSchema), asyncHandler(controller.register));
+router.post('/register/request-otp', sensitiveAuthLimit, validate(registrationOtpRequestSchema), asyncHandler(controller.requestRegistrationOtp));
+router.post('/register/verify-otp', sensitiveAuthLimit, validate(verifyRegistrationOtpSchema), asyncHandler(controller.verifyRegistrationOtp));
 router.post('/login', sensitiveAuthLimit, validate(loginSchema), asyncHandler(controller.login));
 router.post('/forgot-password', sensitiveAuthLimit, validate(forgotPasswordSchema), asyncHandler(controller.forgotPassword));
 router.post('/reset-password', sensitiveAuthLimit, validate(resetPasswordSchema), asyncHandler(controller.resetPassword));
