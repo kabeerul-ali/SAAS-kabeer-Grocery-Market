@@ -1,14 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  registerSchema,
+  registrationOtpRequestSchema,
+  verifyRegistrationOtpSchema,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
 } = require('../src/validators/auth.validators');
 
 test('customer registration accepts valid data and normalizes email', () => {
-  const result = registerSchema.safeParse({
+  const result = registrationOtpRequestSchema.safeParse({
     body: { name: 'Test Customer', email: 'TEST@example.com ', phone: '9876543210', password: 'StrongPass123' },
   });
   assert.equal(result.success, true);
@@ -39,4 +40,9 @@ test('password reset requires a six digit OTP and a valid new password', () => {
   assert.equal(resetPasswordSchema.safeParse({
     body: { email: 'customer@example.com', otp: '123', newPassword: 'NewStrongPass123' },
   }).success, false);
+});
+
+test('customer signup OTP verification requires a normalized email and six digits', () => {
+  assert.equal(verifyRegistrationOtpSchema.safeParse({ body: { email: 'TEST@example.com', otp: '123456' } }).success, true);
+  assert.equal(verifyRegistrationOtpSchema.safeParse({ body: { email: 'customer@example.com', otp: '123' } }).success, false);
 });
