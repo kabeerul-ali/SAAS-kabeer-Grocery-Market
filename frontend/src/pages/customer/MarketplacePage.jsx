@@ -182,12 +182,14 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         setLocationName("Current location");
         setLocationBusy(false);
         setLocationPickerOpen(false);
+        loadCatalog(next);
         try {
           const reverseUrl = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=" + encodeURIComponent(next.lat) + "&lon=" + encodeURIComponent(next.lng);
           const response = await requestGeocoding(reverseUrl);
-          setLocationName(response.ok ? formatLocationName(await response.json()) : "Current location");
-        } catch { setLocationName("Current location"); }
-        loadCatalog(next);
+          if (response.ok) setLocationName(formatLocationName(await response.json()));
+        } catch {
+          // Keep the usable "Current location" label if reverse geocoding is unavailable.
+        }
       },
       () => {
         setLocationError(
