@@ -55,6 +55,45 @@ async function getOwnerDashboard(ownerId) {
   };
 }
 
+async function getOwnerAnalytics(ownerId, days = 30) {
+  const shop = await findOwnerShop(ownerId);
+  const start = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const rows = await ShopOrder.aggregate([
+    { $match: { shop: shop._id, owner: shop.owner, createdAt: { $gte: start } } },
+    { $group: {
+      _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Kolkata' } },
+      orders: { $sum: 1 },
+      deliveredOrders: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, 1, 0] } },
+      cancelledOrders: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
+      deliveredSalesPaise: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, '$subtotalPaise', 0] } },
+      codCollectedPaise: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'delivered'] }, { $eq: ['$paymentStatus', 'collected'] }] }, '$subtotalPaise', 0] } },
+      codPendingPaise: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'delivered'] }, { $ne: ['$paymentStatus', 'collected'] }] }, '$subtotalPaise', 0] } },
+    } },
+    { $sort: { _id: 1 } },
+  ]);
+  const totals = rows.reduce((acc, row) => ({
+    orders: acc.orders + row.orders,
+    deliveredOrders: acc.deliveredOrders + row.deliveredOrders,
+    cancelledOrders: acc.cancelledOrders + row.cancelledOrders,
+    deliveredSalesPaise: acc.deliveredSalesPaise + row.deliveredSalesPaise,
+    codCollectedPaise: acc.codCollectedPaise + row.codCollectedPaise,
+    codPendingPaise: acc.codPendingPaise + row.codPendingPaise,
+  }), { orders: 0, deliveredOrders: 0, cancelledOrders: 0, deliveredSalesPaise: 0, codCollectedPaise: 0, codPendingPaise: 0 });
+  return {
+    days, totals: {
+      ...totals,
+      deliveredSales: totals.deliveredSalesPaise / 100,
+      codCollected: totals.codCollectedPaise / 100,
+      codPending: totals.codPendingPaise / 100,
+    },
+    daily: rows.map((row) => ({
+      date: row._id, orders: row.orders, deliveredOrders: row.deliveredOrders,
+      cancelledOrders: row.cancelledOrders, deliveredSales: row.deliveredSalesPaise / 100,
+      codCollected: row.codCollectedPaise / 100, codPending: row.codPendingPaise / 100,
+    })),
+  };
+}
+
 async function updateOwnerShop(ownerId, input, file) {
   const shop = await findOwnerShop(ownerId);
   if (shop.registrationStatus !== 'active' || !shop.isActive) {
@@ -97,4 +136,4 @@ async function updateOrderAcceptance(ownerId, isAcceptingOrders) {
   return presentShop(shop);
 }
 
-module.exports = { getOwnerDashboard, updateOwnerShop, updateOrderAcceptance };
+module.exports = { getOwnerDashboard, getOwnerAnalytics, updateOwnerShop, updateOrderAcceptance };
