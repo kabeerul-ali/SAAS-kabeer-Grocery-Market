@@ -680,7 +680,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               onClick={() => setCheckoutOpen(false)}
               aria-label="Close checkout"
             >
-              ×
+              <MarketplaceIcon name="close" size={19} />
             </button>
             <span className="eyebrow">SECURE ORDER REVIEW</span>
             <h2 id="market-checkout-title">Delivery & payment</h2>
