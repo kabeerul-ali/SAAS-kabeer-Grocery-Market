@@ -155,3 +155,19 @@ npm run seed:faridabad
 # git fetch origin
 # git switch --track -c phase-14-admin-dashboard origin/phase-14-admin-dashboard
 # If the local branch already exists: git switch phase-14-admin-dashboard && git pull origin phase-14-admin-dashboard
+
+
+# Phase 15 — notifications and analytics (run backend commands from backend/)
+# npm test
+# npm audit
+# npm run dev
+# Authenticated notification APIs (customer, shop owner and admin):
+# GET   /api/notifications?unreadOnly=false&page=1&limit=20
+# GET   /api/notifications/unread-count
+# PATCH /api/notifications/<notificationId>/read
+# PATCH /api/notifications/read-all
+# Owner analytics (shop-owner Bearer token):
+# GET /api/owner/shop/analytics?days=7|30|90
+# Transactional event notifications are stored in Notifications and emailed through
+# the existing EMAIL_HOST/EMAIL_PORT/EMAIL_USER/EMAIL_PASS configuration.
+# Email delivery failures do not roll back orders, quota resets or registration payments.
