@@ -1,8 +1,10 @@
 const crypto = require('node:crypto');
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/user.model');
+const CustomerRegistrationOtp = require('../models/customer-registration-otp.model');
 const AppError = require('../utils/app-error');
-const { sendPasswordResetOtp } = require('./email.service');
+const { sendCustomerRegistrationOtp, sendPasswordResetOtp } = require('./email.service');
 const notificationService = require('./notification.service');
 
 function createAccessToken(user) {
@@ -16,19 +18,65 @@ function createAccessToken(user) {
   );
 }
 
-async function registerCustomer(input) {
-  const existing = await User.findOne({ email: input.email }).lean();
+async function requestCustomerRegistrationOtp(input) {
+  const existing = await User.findOne({ email: input.email }).select('_id').lean();
   if (existing) throw new AppError('An account with this email already exists', 409);
 
+  const otp = crypto.randomInt(0, 1000000).toString().padStart(6, '0');
+  const passwordHash = await bcrypt.hash(input.password, 12);
+  const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+  await CustomerRegistrationOtp.findOneAndUpdate(
+    { email: input.email },
+    {
+      $set: {
+        name: input.name,
+        email: input.email,
+        phone: input.phone,
+        passwordHash,
+        otpHash,
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        attempts: 0,
+      },
+    },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+  );
+
+  try {
+    await sendCustomerRegistrationOtp(input, otp);
+  } catch (error) {
+    await CustomerRegistrationOtp.deleteOne({ email: input.email });
+    throw error;
+  }
+}
+
+async function verifyCustomerRegistrationOtp({ email, otp }) {
+  const pending = await CustomerRegistrationOtp.findOne({ email })
+    .select('+passwordHash +otpHash');
+  if (!pending || pending.expiresAt < new Date()) {
+    throw new AppError('Invalid or expired verification code. Request a new code.', 400);
+  }
+  if (pending.attempts >= 5) {
+    throw new AppError('Too many incorrect attempts. Request a new code.', 429);
+  }
+
+  const candidateHash = crypto.createHash('sha256').update(otp).digest('hex');
+  const valid = crypto.timingSafeEqual(Buffer.from(candidateHash, 'hex'), Buffer.from(pending.otpHash, 'hex'));
+  if (!valid) {
+    pending.attempts += 1;
+    await pending.save();
+    throw new AppError('Invalid or expired verification code.', 400);
+  }
+
   const user = await User.create({
-    name: input.name,
-    email: input.email,
-    phone: input.phone,
-    password: input.password,
+    name: pending.name,
+    email: pending.email,
+    phone: pending.phone,
+    password: pending.passwordHash,
     role: 'customer',
   });
+  await CustomerRegistrationOtp.deleteOne({ _id: pending._id });
   notificationService.notifyUser({
-    userId: user._id, type: 'welcome', title: 'Welcome to FreshLocal',
+    userId: user._id, type: 'welcome', title: 'Welcome to Kabeer Grocery Market',
     message: 'Your customer account is ready. Discover nearby shops and place your first COD order.',
     dedupeKey: `welcome:${String(user._id)}`,
   }).catch((error) => console.error('Welcome notification failed:', error.message));
@@ -90,4 +138,4 @@ async function resetPassword({ email, otp, newPassword }) {
   await user.save();
 }
 
-module.exports = { registerCustomer, login, getCurrentUser, logout, requestPasswordReset, resetPassword };
+module.exports = { requestCustomerRegistrationOtp, verifyCustomerRegistrationOtp, login, getCurrentUser, logout, requestPasswordReset, resetPassword };
