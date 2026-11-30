@@ -108,3 +108,10 @@ npm run dev
 # Profile opens the customer account when signed in; guests see a profile screen with Sign in / Create account.
 # Catalog API accepts the bounded limit=100 request; backend validation/test updated on ui-polish.
 # No new credentials, dependencies or environment variables.
+
+
+# Kabeer Grocery Market UI refinement (ui-polish)
+# Marketplace header uses frontend/public/logo.png; keep it in the public folder.
+# Delivery location coordinates and display name persist in LocalStorage and are reused after login/refresh.
+# Header scrolls with the page; only product filters remain sticky at the top.
+# Customer/guest Profile opens as a full-page workspace with high-contrast green navigation and no marketplace bottom bar.
