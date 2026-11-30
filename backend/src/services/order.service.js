@@ -9,6 +9,7 @@ const ShopOrder = require('../models/shop-order.model');
 const InventoryMovement = require('../models/inventory-movement.model');
 const QuotaTransaction = require('../models/quota-transaction.model');
 const AppError = require('../utils/app-error');
+const notificationService = require('./notification.service');
 
 const eligibleShop = { registrationStatus: 'active', isActive: true, isAcceptingOrders: true };
 const addressSnapshot = (address) => ({
@@ -162,6 +163,34 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod }
   const order = await Order.findOne({ _id: createdOrderId, customer: customerId }).lean();
   if (!order) throw new AppError('Order could not be confirmed. Please check your order history before retrying.', 500);
   const children = await ShopOrder.find({ order: order._id }).populate('shop', 'name').lean();
+  if (!alreadyProcessed) {
+    const notificationOrders = await ShopOrder.find({ order: order._id })
+      .populate('shop', 'name quotaBlocked quotaPeriodStartedAt').lean();
+    notificationService.notifyUser({
+      userId: customerId, type: 'order_placed', title: 'Order placed successfully',
+      message: `Your order ${order.orderNumber} has been placed. Each shop will process its items independently.`,
+      metadata: { orderId: String(order._id), orderNumber: order.orderNumber },
+      dedupeKey: `order:${String(order._id)}:placed:customer`,
+    }).catch((error) => console.error('Order confirmation notification failed:', error.message));
+    for (const child of notificationOrders) {
+      const shopName = child.shop?.name || 'A shop';
+      notificationService.notifyUser({
+        userId: child.owner, type: 'order_placed', title: 'New shop order',
+        message: `You received a new order ${order.orderNumber} for ${shopName}. Please review it in your owner dashboard.`,
+        metadata: { orderId: String(order._id), shopOrderId: String(child._id), shopId: String(child.shop?._id || child.shop) },
+        dedupeKey: `shop-order:${String(child._id)}:placed:owner`,
+      }).catch((error) => console.error('New shop order notification failed:', error.message));
+      if (child.shop?.quotaBlocked) {
+        const period = child.shop.quotaPeriodStartedAt || child.createdAt;
+        notificationService.notifyUser({
+          userId: child.owner, type: 'quota_exhausted', title: 'Shop order quota exhausted',
+          message: `Your shop ${shopName} has reached its order quota and is no longer accepting new orders. Existing orders can still be completed.`,
+          metadata: { shopId: String(child.shop._id), orderId: String(order._id) },
+          dedupeKey: `shop:${String(child.shop._id)}:quota-exhausted:${new Date(period).getTime()}`,
+        }).catch((error) => console.error('Quota exhaustion notification failed:', error.message));
+      }
+    }
+  }
   return { order: presentOrder(order, children), alreadyProcessed };
 }
 
