@@ -358,7 +358,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       )}
       {location && (
         <>
-          <section className="market-filters-sticky">
+          <section className={`market-filters-sticky ${searchOpen ? "search-open" : ""}`}>
             <div className="market-filters" aria-label="Product filters">
               <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}>
                 <option value="">All categories</option>
