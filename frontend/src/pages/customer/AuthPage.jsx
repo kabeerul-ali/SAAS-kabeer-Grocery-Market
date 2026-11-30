@@ -3,9 +3,10 @@ import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 
 export default function AuthPage({ onShopRegister, onBrowse }) {
-  const { login, register } = useAuth();
+  const { login, requestRegistrationOtp, verifyRegistrationOtp } = useAuth();
   const [mode, setMode] = useState('login');
   const [resetSent, setResetSent] = useState(false);
+  const [registrationOtpSent, setRegistrationOtpSent] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', otp: '', newPassword: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -19,8 +20,12 @@ export default function AuthPage({ onShopRegister, onBrowse }) {
     setNotice('');
     setBusy(true);
     try {
-      if (mode === 'register') {
-        await register({ name: form.name, email: form.email, phone: form.phone || undefined, password: form.password });
+      if (mode === 'register' && !registrationOtpSent) {
+        const result = await requestRegistrationOtp({ name: form.name, email: form.email, phone: form.phone || undefined, password: form.password });
+        setRegistrationOtpSent(true);
+        setNotice(result.message || 'A verification code has been sent to your email.');
+      } else if (mode === 'register') {
+        await verifyRegistrationOtp({ email: form.email, otp: form.otp });
       } else if (mode === 'login') {
         await login({ email: form.email, password: form.password });
       } else if (!resetSent) {
@@ -70,10 +75,10 @@ export default function AuthPage({ onShopRegister, onBrowse }) {
           <div className="mobile-brand"><span className="brand-mark">f</span><span>freshlocal</span></div>
           <span className="eyebrow">{isForgot ? 'ACCOUNT RECOVERY' : mode === 'register' ? 'JOIN YOUR LOCAL COMMUNITY' : 'WELCOME BACK'}</span>
           <h2>{isForgot ? (resetSent ? 'Set a new password' : 'Forgot your password?') : mode === 'register' ? 'Create your account' : 'Sign in to FreshLocal'}</h2>
-          <p className="auth-subtitle">{isForgot ? (resetSent ? 'Enter the six-digit code from your email and choose a new password.' : 'We’ll email you a secure code to reset your password.') : mode === 'register' ? 'A better way to shop from the stores around you.' : 'Your neighbourhood essentials are just around the corner.'}</p>
+          <p className="auth-subtitle">{isForgot ? (resetSent ? 'Enter the six-digit code from your email and choose a new password.' : 'We’ll email you a secure code to reset your password.') : mode === 'register' ? (registrationOtpSent ? 'Enter the six-digit code sent to your email. Your account is created only after verification.' : 'Verify your email first. Your account will be created after the code is confirmed.') : 'Your neighbourhood essentials are just around the corner.'}</p>
 
           <form onSubmit={handleSubmit} className="auth-form">
-            {mode === 'register' && (
+            {mode === 'register' && !registrationOtpSent && (
               <>
                 <label htmlFor="name">Full name</label>
                 <input id="name" name="name" autoComplete="name" placeholder="Your name" value={form.name} onChange={update} minLength={2} maxLength={100} required />
@@ -82,8 +87,12 @@ export default function AuthPage({ onShopRegister, onBrowse }) {
               </>
             )}
             <label htmlFor="email">Email address</label>
-            <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={update} maxLength={254} required readOnly={isForgot && resetSent} />
-            {!isForgot && <>
+            <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={update} maxLength={254} required readOnly={(isForgot && resetSent) || (mode === 'register' && registrationOtpSent)} />
+            {mode === 'register' && registrationOtpSent && <>
+              <label htmlFor="otp">Email verification code</label>
+              <input id="otp" name="otp" inputMode="numeric" autoComplete="one-time-code" placeholder="Enter 6-digit code" value={form.otp} onChange={update} pattern="[0-9]{6}" maxLength={6} required />
+            </>}
+            {!isForgot && mode !== 'register' && <>
               <div className="password-label">
                 <label htmlFor="password">Password</label>
                 {mode === 'login' && <button type="button" className="text-button" onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}>Forgot password?</button>}
@@ -99,15 +108,16 @@ export default function AuthPage({ onShopRegister, onBrowse }) {
             {error && <div className="form-message error" role="alert">{error}</div>}
             {notice && <div className="form-message success" role="status">{notice}</div>}
             <button className="submit-button" type="submit" disabled={busy}>
-              {busy ? 'Please wait…' : isForgot ? (resetSent ? 'Update password' : 'Send reset code') : mode === 'register' ? 'Create account' : 'Sign in'}
+              {busy ? 'Please wait…' : isForgot ? (resetSent ? 'Update password' : 'Send reset code') : mode === 'register' ? (registrationOtpSent ? 'Verify email & create account' : 'Send verification code') : 'Sign in'}
               <span aria-hidden="true">→</span>
             </button>
           </form>
 
+          {mode === 'register' && registrationOtpSent && <button className="back-link" type="button" disabled={busy} onClick={async () => { setBusy(true); setError(''); setNotice(''); try { const result = await requestRegistrationOtp({ name: form.name, email: form.email, phone: form.phone || undefined, password: form.password }); setNotice(result.message || 'A new verification code has been sent.'); } catch (requestError) { setError(requestError.message); } finally { setBusy(false); } }}>Resend verification code</button>}
           {isForgot ? (
             <button className="back-link" type="button" onClick={() => { setMode('login'); setResetSent(false); setError(''); setNotice(''); }}>← Back to sign in</button>
           ) : (
-            <p className="switch-mode">{mode === 'login' ? 'New to FreshLocal?' : 'Already have an account?'} <button type="button" className="text-button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setNotice(''); }}> {mode === 'login' ? 'Create an account' : 'Sign in'}</button></p>
+            <p className="switch-mode">{mode === 'login' ? 'New to FreshLocal?' : 'Already have an account?'} <button type="button" className="text-button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setRegistrationOtpSent(false); setForm((current) => ({ ...current, otp: '' })); setError(''); setNotice(''); }}> {mode === 'login' ? 'Create an account' : 'Sign in'}</button></p>
           )}
           <p className="owner-entry">Own a grocery shop? <button type="button" className="text-button" onClick={onShopRegister}>Register your shop</button></p>
           {onBrowse && <p className="owner-entry"><button type="button" className="text-button" onClick={onBrowse}>← Continue browsing nearby shops</button></p>}
