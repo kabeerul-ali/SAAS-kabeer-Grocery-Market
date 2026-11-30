@@ -1296,3 +1296,16 @@ The user's responsibility is to provide credentials and manually execute documen
 - Show current environment-backed commercial settings read-only. Do not add database overrides until all related services read one authoritative persisted setting source with audit history.
 - Use responsive admin navigation, accessible in-app confirmation dialogs, loading/error/empty states and pagination. No browser-native confirm/alert/prompt.
 - No new dependencies or environment variables. Verify all admin routes reject non-admin access and test filters, pagination, status transitions, session invalidation, audit records and revenue calculations.
+
+
+# PHASE 15 — NOTIFICATIONS AND ANALYTICS
+
+- Persist recipient-scoped in-app notifications with read/unread state, event metadata and unique deduplication keys. Never expose one user's notifications to another user.
+- Provide authenticated list, unread-count, mark-one-read and mark-all-read APIs for customer, shop_owner and admin roles.
+- Use the existing Nodemailer transporter and EMAIL_* configuration for trusted transactional events: customer welcome, shop verification (existing), registration payment, shop approval/rejection, new shop orders, order confirmation/status/cancellation, password reset (existing), quota exhaustion and quota reset payment.
+- Emit order/quota/payment notifications only after the related database transaction succeeds. Email failure must not roll back or duplicate an order, payment or quota transaction.
+- Use unique event deduplication keys so retried requests/webhooks do not create duplicate inbox items or duplicate emails.
+- Add owner-scoped 7/30/90-day analytics for order volume, delivered sales and COD collected/pending. Keep platform revenue limited to captured Razorpay registration and quota-reset payments; COD is operational shop sales, not platform revenue.
+- Add a shared responsive notification centre to customer, owner and admin dashboards with unread count, refresh, mark-read and mark-all-read.
+- Reuse existing SMTP environment variables; no new dependency or secret is required.
+- Verify role/ownership isolation, deduplication, email failure behavior, order lifecycle events, quota events, notification read state and owner analytics date filters.
