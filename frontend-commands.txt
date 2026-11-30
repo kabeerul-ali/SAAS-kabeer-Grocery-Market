@@ -121,3 +121,9 @@ npm run dev
 # Product View details remains a centered modal; customer order details/tracking opens a centered scrollable dialog.
 # Checkout Add new address and account Add/Edit address open centered dialogs with 5vh outer spacing and 90dvh scrollable content.
 # Verify address dialogs on narrow mobile screens, including keyboard scrolling and save/cancel.
+
+# Customer signup now requires email verification before account creation.
+# First submit name/email/phone/password to request a 6-digit email OTP; then enter OTP to create the account and sign in.
+# OTP expires after 10 minutes; use Resend verification code if needed.
+# Marketplace catalog uses responsive multi-column product cards; product card selection opens a full-screen detail view with a fixed action footer.
+# Verify desktop widths (1280/1440/1920), tablet (768/900) and mobile (360/390/430), light and dark OS themes.
