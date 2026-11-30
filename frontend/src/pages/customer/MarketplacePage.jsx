@@ -91,6 +91,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const restoredLocationLoad = useRef(false);
   const geocodeQueue = useRef(Promise.resolve());
   const lastGeocodeRequestAt = useRef(0);
 
@@ -157,7 +158,10 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
 
   useEffect(() => {
     const saved = readSavedLocation();
-    if (saved) loadCatalog(saved);
+    if (saved && !restoredLocationLoad.current) {
+      restoredLocationLoad.current = true;
+      loadCatalog(saved);
+    }
   }, [loadCatalog]);
 
   function requestGeocoding(url) {
