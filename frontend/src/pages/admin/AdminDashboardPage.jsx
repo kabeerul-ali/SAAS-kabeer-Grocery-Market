@@ -6,6 +6,7 @@ import AdminOrdersPanel from './AdminOrdersPanel';
 import AdminQuotaPanel from './AdminQuotaPanel';
 import AdminReviewsPanel from './AdminReviewsPanel';
 import AdminPlatformPanel from './AdminPlatformPanel';
+import NotificationCenter from '../../components/NotificationCenter';
 import './quota-admin.css';
 
 const number = (value) => new Intl.NumberFormat('en-IN').format(value || 0);
@@ -143,7 +144,7 @@ export default function AdminDashboardPage() {
     <main className="admin-shell">
       <header className="admin-topbar">
         <a className="admin-brand" href="/"><span className="brand-mark">f</span><span>freshlocal <small>ADMIN</small></span></a>
-        <div className="admin-account"><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
+        <div className="admin-account"><NotificationCenter token={token} /><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
       </header>
       <section className="admin-content">
         <div className="admin-heading">
