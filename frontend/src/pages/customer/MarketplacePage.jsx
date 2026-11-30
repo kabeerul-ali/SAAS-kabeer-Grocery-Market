@@ -179,6 +179,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           lng: position.coords.longitude.toFixed(6),
         };
         setLocation(next);
+        setLocationName("Current location");
         setLocationBusy(false);
         setLocationPickerOpen(false);
         try {
