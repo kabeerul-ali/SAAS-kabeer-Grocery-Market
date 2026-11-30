@@ -105,5 +105,5 @@ npm run dev
 # Location selection should issue one /products catalog request; category options are derived from its result.
 # Test product action popup centred on screen with quantity minus/plus, Add to cart and Proceed to order.
 # Verify cart page controls, quantity changes, remove and COD checkout; footer Home / Cart / Profile navigation.
-# Profile opens customer account when signed in; otherwise it opens the sign-in flow.
+# Profile opens the customer account when signed in; guests see a profile screen with Sign in / Create account.
 # No new credentials, dependencies, backend changes or environment variables.
