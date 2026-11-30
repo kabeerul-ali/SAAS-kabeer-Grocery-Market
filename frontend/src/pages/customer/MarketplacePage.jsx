@@ -345,6 +345,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products and shops" aria-label="Search products" />
           {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search"><MarketplaceIcon name="close" size={17} /></button>}
         </form>
+      )}
 
       {!location && (
         <section className="market-location-gate">
@@ -481,7 +482,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       {locationPickerOpen && location && (
         <div className="market-modal-backdrop market-location-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLocationPickerOpen(false); }}>
           <section className="market-modal market-location-modal" role="dialog" aria-modal="true" aria-labelledby="market-location-title">
-            <button type="button" className="market-modal-close" onClick={() => setLocationPickerOpen(false)} aria-label="Close location picker">×</button>
+            <button type="button" className="market-modal-close" onClick={() => setLocationPickerOpen(false)} aria-label="Close location picker"><MarketplaceIcon name="close" size={19} /></button>
             <span className="eyebrow">DELIVERY LOCATION</span><h2 id="market-location-title">Change your location</h2>{LocationPickerContent()}
           </section>
         </div>
@@ -506,7 +507,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               onClick={() => setSelectedProduct(null)}
               aria-label="Close product details"
             >
-              ×
+              <MarketplaceIcon name="close" size={19} />
             </button>
             <img src={selectedProduct.image?.url} alt={selectedProduct.name} />
             <span className="market-product-shop">
@@ -553,7 +554,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               onClick={() => setCartOpen(false)}
               aria-label="Close cart"
             >
-              ×
+              <MarketplaceIcon name="close" size={19} />
             </button>
             <span className="eyebrow">YOUR BASKET</span>
             <h2 id="market-cart-title">Shopping cart</h2>
