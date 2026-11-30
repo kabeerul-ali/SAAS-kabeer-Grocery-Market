@@ -258,3 +258,16 @@
   .market-location-search-form button { min-height:42px; }
   .market-quick-add-actions { grid-template-columns:1fr; }
 }
+
+
+@media(prefers-color-scheme:dark) {
+  .market-location-gate { background:linear-gradient(140deg,#15251b,#1b2920 55%,#18291f); }
+  .market-location-gate-copy h1 { color:#e8f0ea; }
+  .market-location-gate-copy p { color:#a3b2a7; }
+  .market-header-location,.market-location-search-form input,.market-location-results button,.market-proceed-button { border-color:#3b4b40; background:#18231c; color:#e8f0ea; }
+  .market-header-location strong,.market-location-results strong { color:#e8f0ea; }
+  .market-location-results small { color:#a3b2a7; }
+  .market-filters-sticky { border-color:#34443a; background:rgba(27,41,32,.96); }
+  .market-filter-meta { color:#a3b2a7; }
+  .market-filter-meta strong { color:#bde2c8; }
+}
