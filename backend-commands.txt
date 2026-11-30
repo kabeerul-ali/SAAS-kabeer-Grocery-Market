@@ -104,3 +104,21 @@ npm run seed:faridabad
 # Admin monitoring (Bearer admin token): GET /api/admin/orders?status=delivered&paymentStatus=partially_collected&page=1&limit=25
 # Admin fulfillment override (same transition rules): PATCH /api/admin/orders/<shopOrderId>/status JSON: { "status":"confirmed|shipped|delivered|cancelled" }
 # Parent order status/payment state is derived from its independent shop orders.
+
+
+# Phase 10: shop quota and financial management
+# Owner endpoints (shop-owner Bearer token):
+# GET  /api/owner/quota
+# POST /api/owner/quota/reset/order (only when quota is exhausted and delivered sales exist)
+# POST /api/owner/quota/reset/verify (JSON: razorpay_order_id, razorpay_payment_id, razorpay_signature)
+# Admin endpoint (admin Bearer token):
+# GET /api/admin/quotas?status=all|exhausted|available&page=1&limit=25
+# Reset fees are calculated server-side from delivered sales since the previous reset.
+# Existing RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET are reused.
+# The existing signed payment.captured webhook handles both registration and quota reset payments.
+# MongoDB replica set is required for atomic quota reset, payment and ledger writes.
+
+# Phase 10 local branch verification (run git commands from repository root first):
+# git fetch origin
+# If branch does not exist locally: git switch --track -c phase-10-quota-financial-management origin/phase-10-quota-financial-management
+# If it already exists: git switch phase-10-quota-financial-management && git pull origin phase-10-quota-financial-management

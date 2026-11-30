@@ -90,6 +90,7 @@ Every shop has an initial order quota of ₹10,000.
 - After reaching or exceeding the quota, the shop must automatically stop accepting new orders.
 - Existing orders must continue normally.
 - The shop owner must be able to request a quota reset.
+- A paid quota reset becomes available once at least 40% of the shop's quota has been consumed; the owner does not need to wait for full exhaustion.
 
 ### C. Quota Reset Fee
 
@@ -599,7 +600,7 @@ Never calculate or modify quota directly from frontend code.
 
 ### Quota Reset
 
-The shop owner requests a reset.
+The shop owner may request a reset once at least 40% of the current quota has been consumed; full quota exhaustion is not required.
 
 The system calculates the applicable 2% fee using eligible sales.
 

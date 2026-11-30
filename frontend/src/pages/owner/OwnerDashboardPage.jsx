@@ -3,6 +3,7 @@ import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import './owner.css';
 import OwnerOrdersPanel from './OwnerOrdersPanel';
+import OwnerQuotaPanel from './OwnerQuotaPanel';
 
 const initialForm = { name: '', description: '', categoryId: '', price: '', stockQuantity: '', unit: 'piece', customUnit: '', isAvailable: true };
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
@@ -169,6 +170,7 @@ export default function OwnerDashboardPage() {
           <article><span>Low stock · 5 or less</span><strong>{lowStock}</strong></article>
           <article><span>Out of stock</span><strong>{outOfStock}</strong></article>
         </div>
+        <OwnerQuotaPanel />
         <OwnerOrdersPanel />
         {error && <div className="admin-alert error" role="alert">{error}</div>}
         {notice && <div className="admin-alert success" role="status">{notice}</div>}

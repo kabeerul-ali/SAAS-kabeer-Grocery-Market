@@ -36,3 +36,14 @@ npm run preview
 # Shop-owner dashboard now includes Shop orders: accept, ship, deliver, cancel and record COD collected.
 # Admin dashboard includes Order & COD monitor with parent and per-shop fulfillment/payment states.
 # Shop owners can only view and update shop orders belonging to their own shop.
+
+
+# Phase 10: quota and financial management
+# Owner dashboard includes quota usage, delivered sales, reset fee, quota ledger and Razorpay reset history.
+# Admin dashboard includes all-shop quota usage and delivered-sales summaries.
+# Razorpay reset checkout requires valid backend test credentials and a working checkout connection.
+
+# Phase 10 local branch verification (run git commands from repository root first):
+# git fetch origin
+# If branch does not exist locally: git switch --track -c phase-10-quota-financial-management origin/phase-10-quota-financial-management
+# If it already exists: git switch phase-10-quota-financial-management && git pull origin phase-10-quota-financial-management

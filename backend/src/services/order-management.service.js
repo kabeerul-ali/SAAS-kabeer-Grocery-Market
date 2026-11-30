@@ -5,6 +5,7 @@ const Product = require('../models/product.model');
 const Shop = require('../models/shop.model');
 const InventoryMovement = require('../models/inventory-movement.model');
 const AuditLog = require('../models/audit-log.model');
+const QuotaTransaction = require('../models/quota-transaction.model');
 const AppError = require('../utils/app-error');
 
 const transitions = {
@@ -98,12 +99,30 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
             reason: `Cancelled shop order ${shopOrder._id}`, actor: actorId,
           }], { session });
         }
-        shop.quotaConsumedPaise = Math.max(0, shop.quotaConsumedPaise - shopOrder.subtotalPaise);
-        await shop.save({ session });
+        const currentPeriodStart = shop.quotaPeriodStartedAt || shop.createdAt;
+        const orderPeriodStart = shopOrder.quotaPeriodStartedAt || shopOrder.createdAt;
+        if (orderPeriodStart >= currentPeriodStart) {
+          const quotaBefore = shop.quotaConsumedPaise;
+          shop.quotaConsumedPaise = Math.max(0, quotaBefore - shopOrder.subtotalPaise);
+          if (shop.quotaBlocked && shop.quotaConsumedPaise < shop.quotaLimitPaise
+            && shop.registrationStatus === 'active' && shop.isActive) {
+            shop.quotaBlocked = false;
+            shop.isAcceptingOrders = true;
+          }
+          await shop.save({ session });
+          await QuotaTransaction.create([{
+            shop: shop._id, owner: shopOrder.owner, type: 'cancellation_reversal',
+            amountPaise: Math.min(quotaBefore, shopOrder.subtotalPaise),
+            quotaBeforePaise: quotaBefore, quotaAfterPaise: shop.quotaConsumedPaise,
+            order: shopOrder.order, shopOrder: shopOrder._id, actor: actorId,
+            description: `Quota reversed for cancelled shop order ${shopOrder._id}`,
+          }], { session });
+        }
         shopOrder.cancelledAt = new Date();
       }
       const previousStatus = shopOrder.status;
       shopOrder.status = nextStatus;
+      if (nextStatus === 'delivered') shopOrder.deliveredAt = new Date();
       await shopOrder.save({ session });
       await AuditLog.create([{
         actor: actorId, action: nextStatus === 'cancelled' ? 'order.shop_cancelled' : 'order.shop_status_updated',

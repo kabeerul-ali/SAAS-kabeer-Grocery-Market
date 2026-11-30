@@ -26,6 +26,8 @@ const shopSchema = new mongoose.Schema({
   isAcceptingOrders: { type: Boolean, default: false },
   quotaLimitPaise: { type: Number, required: true, min: 1, default: () => Math.round(Number(process.env.SHOP_ORDER_QUOTA || 10000) * 100) },
   quotaConsumedPaise: { type: Number, required: true, min: 0, default: 0 },
+  quotaBlocked: { type: Boolean, default: false },
+  quotaPeriodStartedAt: { type: Date, default: Date.now },
   registrationPayment: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment', required: true },
   approvedAt: Date,
   approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
