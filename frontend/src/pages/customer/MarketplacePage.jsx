@@ -131,12 +131,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     }
   }, []);
 
-  useEffect(() => {
-    apiRequest("/products/categories")
-      .then((result) => setCategories(result.data))
-      .catch((requestError) => setError(requestError.message));
-  }, []);
-
   function requestGeocoding(url) {
     const request = geocodeQueue.current.then(async () => {
       const delay = Math.max(0, 1100 - (Date.now() - lastGeocodeRequestAt.current));
