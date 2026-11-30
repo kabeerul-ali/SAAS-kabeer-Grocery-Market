@@ -80,3 +80,11 @@ npm run preview
 # Place a multi-shop COD order and verify customer confirmation + each shop owner's
 # new-order notification. Test order status, cancellation, COD collection and quota events.
 # Shop owner dashboard includes 7/30/90-day delivered-sales and COD analytics.
+
+
+# Phase 16 — production frontend verification (run from frontend/)
+npm run lint
+npm run build
+# Deploy the generated dist/ directory to an HTTPS static hosting provider.
+# Configure VITE_API_BASE_URL at build time to the public HTTPS API base ending in /api.
+# Verify customer, owner and admin flows against the production API after deployment.
