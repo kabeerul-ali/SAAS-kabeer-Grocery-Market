@@ -236,7 +236,7 @@
 @media(max-width:900px) {
   .market-header { padding:0 18px; }
   .market-header-location { max-width:38vw; }
-  .market-filters-sticky { top:64px; }
+  .market-filters-sticky { top:76px; }
   .market-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .market-filters-sticky .market-filters input { grid-column:1/-1; }
 }
@@ -271,3 +271,7 @@
   .market-filter-meta { color:#a3b2a7; }
   .market-filter-meta strong { color:#bde2c8; }
 }
+
+/* Keep dialogs above the sticky site header and filter bar. */
+.market-modal-backdrop { z-index:45; }
+.market-location-backdrop { z-index:50; }
