@@ -27,7 +27,7 @@ const { notFound, errorHandler } = require('./middleware/error.middleware');
 const app = express();
 
 app.disable('x-powered-by');
-app.set('trust proxy', parseTrustProxy());
+app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
 app.use(helmet());
 app.use(cors({
   origin: (origin, callback) => {
