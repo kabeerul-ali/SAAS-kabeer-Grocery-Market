@@ -79,3 +79,16 @@ npm run seed:faridabad
 # DELETE /api/cart
 # POST   /api/cart/merge JSON: { "items":[{"productId":"<id>","shopId":"<id>","quantity":1}] }
 # Cart endpoints require the customer role. Prices are always read from current product records.
+
+# Phase 8: customer addresses and multi-shop COD checkout (run from backend/)
+# GET    /api/addresses
+# POST   /api/addresses (recipientName, phone, line1, city, state, postalCode; optional label/line2/landmark/isDefault)
+# PATCH  /api/addresses/<addressId>
+# DELETE /api/addresses/<addressId>
+# POST   /api/orders/checkout JSON: { "addressId":"<id>", "idempotencyKey":"<unique-16+-char-key>", "paymentMethod":"cod" }
+# GET    /api/orders
+# GET    /api/orders/<orderId>
+# Checkout creates one parent Order and one ShopOrder per vendor, decrements stock,
+# writes InventoryMovement records, updates each shop's quota and clears the cart atomically.
+# MongoDB transactions require a replica set (MongoDB Atlas already provides this).
+# For local MongoDB standalone deployments, configure a single-node replica set before checkout testing.

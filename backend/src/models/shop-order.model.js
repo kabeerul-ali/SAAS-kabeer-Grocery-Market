@@ -1,0 +1,34 @@
+const mongoose = require('mongoose');
+
+const shopOrderItemSchema = new mongoose.Schema({
+  product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+  productName: { type: String, required: true },
+  productImage: { url: String, publicId: String },
+  quantity: { type: Number, required: true, min: 0.001 },
+  unit: { type: String, required: true },
+  customUnit: { type: String, default: '' },
+  unitPricePaise: { type: Number, required: true, min: 1 },
+  lineTotalPaise: { type: Number, required: true, min: 1 },
+}, { _id: false });
+
+const shopOrderSchema = new mongoose.Schema({
+  order: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true, index: true },
+  customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  shop: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', required: true, index: true },
+  owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  items: { type: [shopOrderItemSchema], required: true, validate: (v) => v.length > 0 },
+  subtotalPaise: { type: Number, required: true, min: 1 },
+  deliveryAddress: {
+    label: String, recipientName: String, phone: String, line1: String,
+    line2: String, landmark: String, city: String, state: String, postalCode: String,
+  },
+  paymentMethod: { type: String, enum: ['cod'], default: 'cod' },
+  paymentStatus: { type: String, enum: ['pending', 'collected', 'not_collected'], default: 'pending' },
+  status: { type: String, enum: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'], default: 'pending', index: true },
+  deliveredAt: Date,
+  cancelledAt: Date,
+}, { timestamps: true, versionKey: false });
+
+shopOrderSchema.index({ shop: 1, createdAt: -1 });
+shopOrderSchema.index({ owner: 1, status: 1, createdAt: -1 });
+module.exports = mongoose.model('ShopOrder', shopOrderSchema);
