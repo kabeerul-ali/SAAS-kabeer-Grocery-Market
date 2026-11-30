@@ -375,7 +375,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             <div className="market-filter-meta"><strong>Products near {locationName}</strong><span>{radiusKm} km discovery radius</span></div>
           </section>
           <section className="market-section market-products-section">
-            <div className="market-section-heading"><div><span className="eyebrow">LOCAL MARKETPLACE</span><h2>Fresh picks around you</h2><p>Products from approved nearby shops</p></div></div>
             {error && (
               <div className="market-error" role="alert">
                 {error}
@@ -466,7 +465,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       {pendingProduct && (
         <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingProduct(null); }}>
           <section className="market-modal market-quick-add-modal" role="dialog" aria-modal="true" aria-labelledby="market-quick-add-title">
-            <button type="button" className="market-modal-close" onClick={() => setPendingProduct(null)} aria-label="Close product action">×</button>
+            <button type="button" className="market-modal-close" onClick={() => setPendingProduct(null)} aria-label="Close product action"><MarketplaceIcon name="close" size={19} /></button>
             <span className="eyebrow">READY TO ADD</span><h2 id="market-quick-add-title">{pendingProduct.name}</h2>
             <p>{money(pendingProduct.price)} / {pendingProduct.unit === "other" ? pendingProduct.customUnit : pendingProduct.unit}</p>
             <div className="market-quick-quantity">
