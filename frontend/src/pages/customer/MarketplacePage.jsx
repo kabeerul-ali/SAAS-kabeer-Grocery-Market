@@ -70,7 +70,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [radiusKm, setRadiusKm] = useState(5);
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState("");
-  const [shops, setShops] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
@@ -104,7 +103,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     };
   }, [checkoutOpen, token]);
 
-  const loadCatalog = useCallback(async (coords, filters = {}) => {
+  const loadCatalog = useCallback(async (coords) => {
     setLoading(true);
     setError("");
     try {
@@ -114,8 +113,16 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         limit: "100",
       });
       const productResult = await apiRequest(`/products?${params.toString()}`);
-      setProducts(productResult.data.products);
-      setRadiusKm(productResult.data.radiusKm || 5);
+      const nextProducts = productResult.data.products || [];
+      setProducts(nextProducts);
+      const categoryMap = new Map();
+      nextProducts.forEach((product) => {
+        const item = product.category;
+        const id = item?._id || item?.id;
+        if (id && item?.name) categoryMap.set(String(id), { _id: String(id), name: item.name });
+      });
+      setCategories([...categoryMap.values()]);
+      setRadiusKm(5);
     } catch (requestError) {
       setError(requestError.message);
       setProducts([]);
