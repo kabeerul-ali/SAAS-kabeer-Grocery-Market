@@ -5,6 +5,7 @@ import './owner.css';
 import OwnerOrdersPanel from './OwnerOrdersPanel';
 import OwnerQuotaPanel from './OwnerQuotaPanel';
 import OwnerShopSettingsPanel from './OwnerShopSettingsPanel';
+import NotificationCenter from '../../components/NotificationCenter';
 
 const initialForm = { name: '', description: '', categoryId: '', price: '', stockQuantity: '', unit: 'piece', customUnit: '', isAvailable: true };
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
@@ -29,6 +30,8 @@ export default function OwnerDashboardPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsDays, setAnalyticsDays] = useState(30);
 
   const load = useCallback(async () => {
     setError('');
@@ -70,6 +73,14 @@ export default function OwnerDashboardPage() {
     fetchData();
     return () => { current = false; };
   }, [token]);
+
+  useEffect(() => {
+    let current = true;
+    apiRequest(`/owner/shop/analytics?days=${analyticsDays}`, { token })
+      .then((result) => { if (current) setAnalytics(result.data); })
+      .catch((requestError) => { if (current) setError(requestError.message); });
+    return () => { current = false; };
+  }, [token, analyticsDays]);
 
   function update(event) {
     const { name, value, type, checked } = event.target;
@@ -173,7 +184,7 @@ export default function OwnerDashboardPage() {
     <main className="owner-shell">
       <header className="owner-topbar">
         <a className="admin-brand" href="/"><span className="brand-mark">f</span><span>freshlocal <small>SHOP OWNER</small></span></a>
-        <div className="admin-account"><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
+        <div className="admin-account"><NotificationCenter token={token} /><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
       </header>
       <section className="owner-content">
         <div className="owner-heading"><div><span className="eyebrow">YOUR STORE WORKSPACE</span><h1>Shop owner dashboard</h1><p>Run your store, manage orders and keep your inventory and finances healthy.</p></div><button className="admin-refresh" type="button" onClick={load}>↻ Refresh</button></div>
@@ -186,6 +197,26 @@ export default function OwnerDashboardPage() {
           <article><span>Delivered sales</span><strong>{money((dashboard?.orders?.deliveredSalesPaise || 0) / 100)}</strong></article>
           <article><span>COD to collect</span><strong>{money((dashboard?.orders?.pendingCodPaise || 0) / 100)}</strong></article>
         </div>
+        <section className="owner-analytics">
+          <div className="owner-analytics-heading"><div><span className="eyebrow">BUSINESS PERFORMANCE</span><h2>Sales & order analytics</h2><p>Delivered sales and order activity for your shop.</p></div>
+            <label>Period <select value={analyticsDays} onChange={(event) => setAnalyticsDays(Number(event.target.value))}><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
+          </div>
+          <div className="owner-analytics-summary">
+            <article><span>Delivered sales</span><strong>{money(analytics?.totals?.deliveredSales || 0)}</strong></article>
+            <article><span>Delivered orders</span><strong>{analytics?.totals?.deliveredOrders ?? '—'}</strong></article>
+            <article><span>COD collected</span><strong>{money(analytics?.totals?.codCollected || 0)}</strong></article>
+            <article><span>COD pending</span><strong>{money(analytics?.totals?.codPending || 0)}</strong></article>
+          </div>
+          <div className="owner-analytics-chart" aria-label="Daily delivered sales chart">
+            {analytics?.daily?.length ? analytics.daily.map((day) => {
+              const max = Math.max(1, ...analytics.daily.map((entry) => entry.deliveredSales));
+              return <div className="owner-analytics-bar" key={day.date} title={`${day.date}: ${money(day.deliveredSales)} · ${day.orders} orders`}>
+                <div><span style={{ height: `${Math.max(4, (day.deliveredSales / max) * 100)}%` }} /></div>
+                <small>{day.date.slice(5)}</small>
+              </div>;
+            }) : <p className="owner-analytics-empty">No order activity in this period yet.</p>}
+          </div>
+        </section>
         <OwnerShopSettingsPanel />
         <OwnerQuotaPanel />
         <OwnerOrdersPanel />
