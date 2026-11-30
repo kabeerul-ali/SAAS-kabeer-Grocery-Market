@@ -521,3 +521,15 @@
   .market-shell.account-view .customer-dashboard-section > p,
   .market-shell.account-view .customer-stat-grid article span { color:#b5c6b9; }
 }
+
+
+/* Smart marketplace header: hide while scrolling down, reveal on upward scroll. */
+.market-header-spacer { height:68px; }
+.market-header {
+  position:fixed !important; inset:0 0 auto; z-index:60;
+  transform:translateY(-110%); transition:transform .22s ease;
+  will-change:transform;
+}
+.market-header.is-visible { transform:translateY(0); }
+@media(max-width:620px) { .market-header-spacer { height:62px; } }
+@media(prefers-reduced-motion:reduce) { .market-header { transition:none; } }
