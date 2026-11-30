@@ -38,6 +38,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const { user, token } = useAuth();
   const [cartOpen, setCartOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [guestProfileOpen, setGuestProfileOpen] = useState(false);
   const [cartActionError, setCartActionError] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [addresses, setAddresses] = useState([]);
@@ -944,6 +945,17 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           </section>
         </div>
       )}
+      {guestProfileOpen && !user && (
+        <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setGuestProfileOpen(false); }}>
+          <section className="market-modal market-guest-profile" role="dialog" aria-modal="true" aria-labelledby="market-profile-title">
+            <button type="button" className="market-modal-close" onClick={() => setGuestProfileOpen(false)} aria-label="Close profile"><MarketplaceIcon name="close" size={19} /></button>
+            <span className="market-profile-logo"><span className="brand-mark">f</span></span>
+            <h2 id="market-profile-title">Your profile</h2>
+            <p>Sign in or create an account to manage your orders, saved addresses and personal details.</p>
+            <button type="button" className="market-add-button" onClick={() => { setGuestProfileOpen(false); onSignIn?.(); }}>Sign in / Create account</button>
+          </section>
+        </div>
+      )}
       {accountOpen && user && (
   <CustomerDashboardPanel
     onClose={() => setAccountOpen(false)}
@@ -957,7 +969,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         <button type="button" onClick={() => setCartOpen(true)}>
           <span className="market-bottom-cart-icon"><MarketplaceIcon name="cart" />{cart.itemCount > 0 && <i>{cart.itemCount}</i>}</span><span>Cart</span>
         </button>
-        <button type="button" onClick={() => user ? setAccountOpen(true) : onSignIn?.()}>
+        <button type="button" onClick={() => user ? setAccountOpen(true) : setGuestProfileOpen(true)}>
           <MarketplaceIcon name="user" /><span>Profile</span>
         </button>
       </footer>
