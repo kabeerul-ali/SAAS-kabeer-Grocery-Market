@@ -5,7 +5,6 @@ import { useCart } from "../../context/useCart";
 import { useAuth } from "../../context/useAuth";
 import ReviewSection from "./ReviewSection";
 import CustomerDashboardPanel from "./CustomerDashboardPanel";
-import NotificationCenter from "../../components/NotificationCenter";
 
 function MarketplaceIcon({ name, size = 21 }) {
   const paths = {
@@ -606,7 +605,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                                 )
                               }
                             >
-                              −
+                              <MarketplaceIcon name="minus" size={15} />
                             </button>
                             <span>{item.quantity}</span>
                             <button
@@ -615,7 +614,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                                 updateItem(item.productId, item.quantity + 1)
                               }
                             >
-                              +
+                              <MarketplaceIcon name="plus" size={15} />
                             </button>
                           </>
                         )}
