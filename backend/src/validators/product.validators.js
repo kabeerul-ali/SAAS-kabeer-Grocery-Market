@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const request = (body, params = z.object({}), query = z.object({})) => z.object({ body, params, query });
-const id = z.string().regex(/^[a-f\\d]{24}$/i, 'Invalid identifier');
+const id = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
 const unit = z.enum(['piece', 'packet', 'kg', 'g', 'litre', 'ml', 'dozen', 'other']);
 const booleanField = z.preprocess((value) => value === 'true' ? true : value === 'false' ? false : value, z.boolean());
 const productFields = {
@@ -52,7 +52,7 @@ const categoryUpdateSchema = request(z.object({
   name: z.string().trim().min(2).max(60).optional(),
   description: z.string().trim().max(240).optional(),
   isActive: booleanField.optional(),
-}).refine((value) => Object.values(value).some((entry) => entry !== undefined), 'Provide a category field'));
+}).refine((value) => Object.values(value).some((entry) => entry !== undefined), 'Provide a category field'), z.object({ categoryId: id }));
 
 module.exports = {
   createProductSchema, updateProductSchema, productIdSchema, inventoryAdjustmentSchema,
