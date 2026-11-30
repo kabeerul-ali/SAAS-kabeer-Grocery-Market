@@ -131,9 +131,9 @@ async function seed() {
     const payment = await Payment.findOneAndUpdate(
       { providerOrderId: `seed_registration_${shopData.key}` },
       { $set: {
-        type: 'shop_registration', status: 'captured', amount: 200000, currency: 'INR',
-        provider: 'razorpay', providerPaymentId: `seed_payment_${shopData.key}`,
-        capturedAt: new Date(), metadata: { seed: true, note: 'Development fixture only; no money was charged.' },
+        type: 'shop_registration', status: 'failed', amount: 200000, currency: 'INR',
+        provider: 'razorpay', providerPaymentId: null,
+        capturedAt: null, metadata: { seed: true, note: 'Development fixture only; no payment was made.' },
       } },
       { new: true, upsert: true, runValidators: true },
     );
