@@ -107,11 +107,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   }, []);
 
   useEffect(() => {
-    const saved = readSavedLocation();
-    if (saved) loadCatalog(saved);
-  }, [loadCatalog]);
-
-  useEffect(() => {
     if (!checkoutOpen || !token) return undefined;
     let cancelled = false;
     apiRequest("/addresses", { token })
@@ -159,6 +154,11 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const saved = readSavedLocation();
+    if (saved) loadCatalog(saved);
+  }, [loadCatalog]);
 
   function requestGeocoding(url) {
     const request = geocodeQueue.current.then(async () => {
