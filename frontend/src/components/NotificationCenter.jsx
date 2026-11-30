@@ -38,7 +38,7 @@ export default function NotificationCenter({ token }) {
     if (token) {
       apiRequest('/notifications/unread-count', { token })
         .then((result) => { if (active) setUnread(result.data.unreadCount || 0); })
-        .catch(() => {});
+        .catch(() => { /* Keep the notification badge non-blocking when the API is unavailable. */ });
     }
     return () => { active = false; };
   }, [token]);
