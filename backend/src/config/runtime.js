@@ -87,11 +87,11 @@ function validateRuntimeConfig(env = process.env) {
     for (const key of required) {
       if (!env[key]) {
         errors.push(`${key} is required in production.`);
-      } else if (/(^your_|^replace_with_|example\\.com|smtp\\.example\\.com)/i.test(env[key])) {
+      } else if (/(^your_|^replace_with_|example\.com|smtp\.example\.com)/i.test(env[key])) {
         errors.push(`${key} still contains an example placeholder and must be replaced.`);
       }
     }
-    if (/localhost|127\\.0\\.0\\.1/i.test(env.MONGODB_URI || '')) {
+    if (/localhost|127\.0\.0\.1/i.test(env.MONGODB_URI || '')) {
       errors.push('Production MONGODB_URI must not point to localhost.');
     }
     if (env.EMAIL_PORT && (!Number.isInteger(Number(env.EMAIL_PORT)) || Number(env.EMAIL_PORT) < 1 || Number(env.EMAIL_PORT) > 65535)) {
@@ -100,7 +100,7 @@ function validateRuntimeConfig(env = process.env) {
   }
 
   if (errors.length) {
-    throw new Error(`Runtime configuration is invalid:\\n- ${errors.join('\\n- ')}`);
+    throw new Error(`Runtime configuration is invalid:\n- ${errors.join('\n- ')}`);
   }
   return true;
 }
