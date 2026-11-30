@@ -374,3 +374,150 @@
 .market-guest-profile h2 { margin:8px 0; }
 .market-guest-profile p { margin:0 0 20px; }
 .market-guest-profile .market-add-button { width:100%; min-height:46px; }
+
+
+/* Kabeer Grocery Market identity and refined page navigation */
+.market-brand { width:auto; min-width:0; height:58px; }
+.market-brand img { display:block; width:148px; height:54px; object-fit:contain; object-position:left center; }
+@media(max-width:620px) {
+  .market-brand { width:auto; height:46px; }
+  .market-brand img { width:112px; height:44px; }
+}
+
+/* Header scrolls with the page; only the product filter rail stays pinned. */
+.market-header { position:relative !important; top:auto !important; z-index:10; }
+.market-filters-sticky { position:sticky; top:0 !important; z-index:25; }
+.market-search-drawer { position:relative; top:auto !important; z-index:12; }
+.market-filters-sticky.search-open { top:0 !important; }
+
+.market-profile-logo img { display:block; width:min(100%,230px); height:112px; object-fit:contain; }
+.market-guest-profile { background:#fff; color:#173b29; }
+.market-guest-profile h2 { color:#173b29; font-size:25px; }
+.market-guest-profile p { color:#52665a; line-height:1.75; }
+.market-guest-profile .market-modal-close { background:#edf5ef; color:#174d37; border:1px solid #d6e7da; }
+.market-guest-profile .market-add-button { background:#176b3a; color:#fff; box-shadow:0 7px 18px rgba(23,107,58,.18); }
+
+/* Account/profile becomes a real full-page workspace, not a floating modal. */
+.market-shell.account-view { min-height:100vh; padding-bottom:0; background:#f4f8f4; }
+.market-shell.account-view > .market-header,
+.market-shell.account-view > .market-search-drawer,
+.market-shell.account-view > .market-location-gate,
+.market-shell.account-view > .market-filters-sticky,
+.market-shell.account-view > .market-section,
+.market-shell.account-view > .market-bottom-nav { display:none !important; }
+.market-shell.account-view > .market-modal-backdrop:not(.market-guest-profile-backdrop) { display:none !important; }
+.market-shell.account-view > .customer-dashboard-backdrop,
+.market-shell.account-view > .market-guest-profile-backdrop {
+  position:relative; inset:auto; z-index:1; display:flex; align-items:stretch; justify-content:center;
+  min-height:100vh; padding:0; overflow:visible; background:#f4f8f4;
+}
+.market-shell.account-view .customer-dashboard {
+  width:100%; max-width:none; min-height:100vh; max-height:none; overflow:visible;
+  border:0; border-radius:0; box-shadow:none; background:#f7faf7;
+}
+.market-shell.account-view .customer-dashboard-header {
+  position:relative; padding:22px clamp(18px,5vw,64px); background:#123f2b; border:0; color:#fff;
+}
+.market-shell.account-view .customer-dashboard-header .eyebrow { color:#b8e5c5; }
+.market-shell.account-view .customer-dashboard-header h2 { color:#fff; font-size:24px; }
+.market-shell.account-view .customer-dashboard-header button {
+  display:grid; place-items:center; width:40px; height:40px; border:1px solid rgba(255,255,255,.3);
+  border-radius:12px; background:rgba(255,255,255,.12); color:#fff; font-size:25px; cursor:pointer;
+}
+.market-shell.account-view .customer-dashboard-layout {
+  flex:1; min-height:calc(100vh - 88px); grid-template-columns:250px minmax(0,1fr);
+  background:#f7faf7;
+}
+.market-shell.account-view .customer-dashboard-nav {
+  padding:24px 16px; background:#e8f2eb; border-color:#d4e4d8;
+}
+.market-shell.account-view .customer-dashboard-nav button {
+  min-height:44px; padding:11px 14px; border:1px solid transparent; border-radius:10px;
+  color:#315440; text-align:left; font-size:13px; font-weight:700;
+}
+.market-shell.account-view .customer-dashboard-nav button.active {
+  background:#176b3a; color:#fff; border-color:#176b3a; box-shadow:0 5px 14px rgba(23,107,58,.15);
+}
+.market-shell.account-view .customer-dashboard-nav .customer-logout-link {
+  margin-top:auto; background:#fff; border-color:#f0d4d1; color:#a32c22;
+}
+.market-shell.account-view .customer-dashboard-content { padding:clamp(20px,4vw,48px); }
+.market-shell.account-view .customer-dashboard-welcome {
+  padding:22px; border:1px solid #dce9df; border-radius:16px; background:#fff;
+  box-shadow:0 8px 25px rgba(22,61,37,.05);
+}
+.market-shell.account-view .customer-dashboard-welcome h3 { color:#173b29; font-size:23px; }
+.market-shell.account-view .customer-dashboard-welcome p,
+.market-shell.account-view .customer-dashboard-section > p { color:#53685a; }
+.market-shell.account-view .customer-stat-grid article,
+.market-shell.account-view .customer-order-card,
+.market-shell.account-view .customer-address-card,
+.market-shell.account-view .customer-review-card {
+  border:1px solid #dce9df; background:#fff; color:#173b29; box-shadow:0 5px 18px rgba(22,61,37,.04);
+}
+.market-shell.account-view .customer-stat-grid article span,
+.market-shell.account-view .customer-order-top small,
+.market-shell.account-view .customer-order-address,
+.market-shell.account-view .customer-address-card p,
+.market-shell.account-view .customer-review-card small { color:#53685a; }
+.market-shell.account-view .customer-stat-grid article strong,
+.market-shell.account-view .customer-order-meta strong,
+.market-shell.account-view .customer-order-product strong { color:#14532d; }
+.market-shell.account-view .customer-dashboard-section-head h3,
+.market-shell.account-view .customer-dashboard-section > h3 { color:#173b29; }
+.market-shell.account-view .customer-dashboard-section-head p { color:#607568; }
+.market-shell.account-view .customer-dashboard-section-head button,
+.market-shell.account-view .customer-overview-links button,
+.market-shell.account-view .customer-order-actions button,
+.market-shell.account-view .customer-card-actions button {
+  border-color:#c8ddce; background:#eaf4ed; color:#14532d;
+}
+.market-shell.account-view .customer-account-form,
+.market-shell.account-view .customer-address-form { background:#edf5ef; border-color:#d5e6d9; }
+.market-shell.account-view .customer-account-form label,
+.market-shell.account-view .customer-address-fields label { color:#315440; }
+.market-shell.account-view .customer-account-form input,
+.market-shell.account-view .customer-address-fields input {
+  background:#fff; border-color:#cbdccf; color:#173b29;
+}
+.market-shell.account-view .customer-dashboard-empty { background:#fff; color:#53685a; }
+.market-shell.account-view .customer-dashboard-alert.success { background:#e4f5e8; color:#14532d; }
+.market-shell.account-view .customer-dashboard-alert.error { background:#fff0ee; color:#9f241b; }
+.market-shell.account-view .market-guest-profile-backdrop { align-items:stretch; }
+.market-shell.account-view .market-guest-profile {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  width:100%; max-width:none; min-height:100vh; box-sizing:border-box; border-radius:0;
+  padding:36px 22px; background:linear-gradient(145deg,#f7fbf7,#e8f3eb); color:#173b29;
+}
+.market-shell.account-view .market-guest-profile h2 { font-size:30px; }
+.market-shell.account-view .market-guest-profile p { max-width:440px; font-size:14px; }
+.market-shell.account-view .market-guest-profile .market-profile-logo img { width:min(70vw,320px); height:150px; }
+.market-shell.account-view .market-guest-profile .market-modal-close { top:18px; right:18px; }
+@media(max-width:720px) {
+  .market-shell.account-view .customer-dashboard-layout { display:flex; flex-direction:column; min-height:calc(100vh - 84px); }
+  .market-shell.account-view .customer-dashboard-nav { flex-direction:row; flex-wrap:nowrap; overflow-x:auto; padding:10px; border:0; border-bottom:1px solid #d4e4d8; }
+  .market-shell.account-view .customer-dashboard-nav button { flex:0 0 auto; white-space:nowrap; }
+  .market-shell.account-view .customer-dashboard-nav .customer-logout-link { margin:0 0 0 auto; }
+  .market-shell.account-view .customer-dashboard-content { padding:16px 12px 28px; }
+  .market-shell.account-view .customer-dashboard-welcome { align-items:flex-start; flex-direction:column; gap:8px; }
+  .market-shell.account-view .customer-dashboard-welcome > span { max-width:100%; overflow-wrap:anywhere; }
+  .market-shell.account-view .customer-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(prefers-color-scheme:dark) {
+  .market-shell.account-view, .market-shell.account-view .customer-dashboard,
+  .market-shell.account-view .customer-dashboard-layout { background:#111b14; }
+  .market-shell.account-view .customer-dashboard-nav { background:#18271d; border-color:#344b39; }
+  .market-shell.account-view .customer-dashboard-nav button { color:#d8e8dc; }
+  .market-shell.account-view .customer-dashboard-nav button.active { color:#fff; background:#237b52; }
+  .market-shell.account-view .customer-dashboard-welcome,
+  .market-shell.account-view .customer-stat-grid article,
+  .market-shell.account-view .customer-order-card,
+  .market-shell.account-view .customer-address-card,
+  .market-shell.account-view .customer-review-card { background:#1b2920; border-color:#344b39; color:#e8f0ea; }
+  .market-shell.account-view .customer-dashboard-welcome h3,
+  .market-shell.account-view .customer-dashboard-section-head h3,
+  .market-shell.account-view .customer-dashboard-section > h3 { color:#e8f0ea; }
+  .market-shell.account-view .customer-dashboard-welcome p,
+  .market-shell.account-view .customer-dashboard-section > p,
+  .market-shell.account-view .customer-stat-grid article span { color:#b5c6b9; }
+}
