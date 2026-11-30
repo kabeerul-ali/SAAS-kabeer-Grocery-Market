@@ -1,4 +1,5 @@
 const Shop = require('../models/shop.model');
+const Review = require('../models/review.model');
 const AppError = require('../utils/app-error');
 
 function configuredRadiusKm() {
@@ -28,17 +29,30 @@ async function findNearbyShops({ lat, lng }) {
     },
   ]);
 
+  const shopIds = shops.map((shop) => shop._id);
+  const ratings = await Review.aggregate([
+    { $match: { type: 'shop', status: 'visible', shop: { $in: shopIds } } },
+    { $group: { _id: '$shop', averageRating: { $avg: '$rating' }, reviewCount: { $sum: 1 } } },
+  ]);
+  const ratingMap = new Map(ratings.map((item) => [String(item._id), item]));
   return {
     radiusKm,
-    shops: shops.map((shop) => ({
-      id: String(shop._id),
-      name: shop.name,
-      address: shop.address,
-      phone: shop.ownerPhone,
-      location: shop.location,
-      isAcceptingOrders: shop.isAcceptingOrders,
-      distanceKm: Math.round((shop.distanceMeters / 1000) * 100) / 100,
-    })),
+    shops: shops.map((shop) => {
+      const rating = ratingMap.get(String(shop._id));
+      return {
+        id: String(shop._id),
+        name: shop.name,
+        address: shop.address,
+        phone: shop.ownerPhone,
+        location: shop.location,
+        isAcceptingOrders: shop.isAcceptingOrders,
+        distanceKm: Math.round((shop.distanceMeters / 1000) * 100) / 100,
+        ratingSummary: {
+          averageRating: rating ? Math.round(rating.averageRating * 10) / 10 : 0,
+          reviewCount: rating?.reviewCount || 0,
+        },
+      };
+    }),
   };
 }
 
@@ -50,6 +64,10 @@ async function getPublicShop(shopId) {
   }).select('name address location ownerPhone isAcceptingOrders createdAt').lean();
 
   if (!shop) throw new AppError('Shop not found.', 404);
+  const [rating] = await Review.aggregate([
+    { $match: { type: 'shop', status: 'visible', shop: shop._id } },
+    { $group: { _id: null, averageRating: { $avg: '$rating' }, reviewCount: { $sum: 1 } } },
+  ]);
   return {
     id: String(shop._id),
     name: shop.name,
@@ -58,6 +76,7 @@ async function getPublicShop(shopId) {
     location: shop.location,
     isAcceptingOrders: shop.isAcceptingOrders,
     createdAt: shop.createdAt,
+    ratingSummary: { averageRating: rating ? Math.round(rating.averageRating * 10) / 10 : 0, reviewCount: rating?.reviewCount || 0 },
   };
 }
 
