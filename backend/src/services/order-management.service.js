@@ -7,6 +7,7 @@ const InventoryMovement = require('../models/inventory-movement.model');
 const AuditLog = require('../models/audit-log.model');
 const QuotaTransaction = require('../models/quota-transaction.model');
 const AppError = require('../utils/app-error');
+const notificationService = require('./notification.service');
 
 const transitions = {
   pending: ['confirmed', 'cancelled'],
@@ -136,6 +137,30 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
   } finally {
     await session.endSession();
   }
+  const notificationOrder = await ShopOrder.findById(updatedOrder._id)
+    .populate('order', 'orderNumber').populate('shop', 'name').select('customer owner order shop status').lean();
+  if (notificationOrder) {
+    const cancelled = nextStatus === 'cancelled';
+    const type = cancelled ? 'order_cancelled' : 'order_status';
+    const title = cancelled ? 'Shop order cancelled' : 'Order status updated';
+    const message = cancelled
+      ? `The order ${notificationOrder.order?.orderNumber || ''} from ${notificationOrder.shop?.name || 'a shop'} was cancelled.`
+      : `The order ${notificationOrder.order?.orderNumber || ''} from ${notificationOrder.shop?.name || 'a shop'} is now ${nextStatus}.`;
+    const notificationEntries = [{
+      userId: notificationOrder.customer, type, title, message,
+      metadata: { orderId: String(notificationOrder.order?._id || notificationOrder.order), shopOrderId: String(updatedOrder._id), status: nextStatus },
+      dedupeKey: `shop-order:${String(updatedOrder._id)}:status:${nextStatus}:customer`,
+    }];
+    if (!ownerId) {
+      notificationEntries.push({
+        userId: notificationOrder.owner, type, title, message,
+        metadata: { orderId: String(notificationOrder.order?._id || notificationOrder.order), shopOrderId: String(updatedOrder._id), status: nextStatus },
+        dedupeKey: `shop-order:${String(updatedOrder._id)}:status:${nextStatus}:owner`,
+      });
+    }
+    notificationService.notifyUsers(notificationEntries)
+      .catch((error) => console.error('Order status notification failed:', error.message));
+  }
   return { id: String(updatedOrder._id), status: updatedOrder.status, cancelledAt: updatedOrder.cancelledAt || null };
 }
 
@@ -167,12 +192,18 @@ async function markCodCollected(ownerId, shopOrderId) {
         resourceId: shopOrder._id, details: { orderId: String(shopOrder.order), amountPaise: shopOrder.subtotalPaise },
       }], { session });
       await syncParent(shopOrder.order, session);
-      result = { id: String(shopOrder._id), paymentStatus: shopOrder.paymentStatus };
+      result = { id: String(shopOrder._id), paymentStatus: shopOrder.paymentStatus, customerId: String(shopOrder.customer), orderId: String(shopOrder.order), amountPaise: shopOrder.subtotalPaise };
     });
   } finally {
     await session.endSession();
   }
-  return result;
+  notificationService.notifyUser({
+    userId: result.customerId, type: 'cod_collected', title: 'Cash payment collected',
+    message: `The shop has recorded your COD payment of ₹${(result.amountPaise / 100).toFixed(2)} as collected.`,
+    metadata: { orderId: result.orderId, shopOrderId: result.id },
+    dedupeKey: `shop-order:${result.id}:cod-collected`,
+  }).catch((error) => console.error('COD collection notification failed:', error.message));
+  return { id: result.id, paymentStatus: result.paymentStatus };
 }
 
 

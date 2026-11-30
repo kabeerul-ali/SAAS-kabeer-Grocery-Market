@@ -99,3 +99,12 @@ Each phase must be verified before advancing. External integrations remain crede
 - No new collections, dependencies or environment variables.
 
 - Development seed Payment records carry `metadata.seed: true` and are excluded from revenue totals, daily captured-payment reports and the administrator payment ledger so test fixtures cannot inflate financial reporting.
+
+
+### Notifications and analytics (Phase 15)
+
+- Notifications are persisted per recipient with event type, safe metadata, read timestamp and a unique dedupe key. Compound indexes support recipient inbox pagination and unread counts.
+- The authenticated notification API scopes every read/update to the current user. Customers, shop owners and admins share the same inbox contract; role authorization remains enforced by the existing JWT middleware.
+- Transactional email uses the existing Nodemailer transporter and EMAIL_* configuration. Notification persistence and email delivery happen after successful business operations; email failure is recorded as failed and never reverses an order, COD collection, quota reset or shop payment.
+- Event hooks are emitted after checkout/order/quota/payment/admin decision writes have completed, not from inside MongoDB transactions. Unique dedupe keys protect retries from duplicate inbox entries and emails.
+- Owner analytics aggregates only the authenticated owner's own shop orders and reports delivered sales and COD collection separately. Admin platform reports remain based on the Phase 14 reporting service and do not mislabel COD as platform revenue.

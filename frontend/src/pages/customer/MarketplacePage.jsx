@@ -5,6 +5,7 @@ import { useCart } from "../../context/useCart";
 import { useAuth } from "../../context/useAuth";
 import ReviewSection from "./ReviewSection";
 import CustomerDashboardPanel from "./CustomerDashboardPanel";
+import NotificationCenter from "../../components/NotificationCenter";
 
 const money = (value) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
@@ -278,6 +279,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           </button>
           {user ? (
             <>
+              <NotificationCenter token={token} />
               <button type="button" onClick={() => setAccountOpen(true)}>
                 My account
               </button>

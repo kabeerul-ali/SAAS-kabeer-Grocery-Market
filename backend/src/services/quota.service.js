@@ -7,6 +7,7 @@ const QuotaTransaction = require('../models/quota-transaction.model');
 const AuditLog = require('../models/audit-log.model');
 const AppError = require('../utils/app-error');
 const { getRazorpay } = require('./razorpay.service');
+const notificationService = require('./notification.service');
 
 const RESET_THRESHOLD_PERCENT = 40;
 function isResetEligible(shop) {
@@ -197,6 +198,17 @@ async function finalizeReset({ orderId, paymentId }) {
     });
   } finally {
     await session.endSession();
+  }
+  if (!result.alreadyProcessed) {
+    const shop = await Shop.findById(result.shopId).select('owner name').lean();
+    if (shop) {
+      notificationService.notifyUser({
+        userId: shop.owner, type: 'quota_reset', title: 'Shop quota reset successful',
+        message: `Your payment was verified and the order quota for ${shop.name} has been reset. You can continue accepting orders if your shop is active.`,
+        metadata: { shopId: String(shop._id), paymentId: String(payment._id), amount: payment.amount / 100 },
+        dedupeKey: `quota-payment:${String(payment._id)}:captured`,
+      }).catch((error) => console.error('Quota reset notification failed:', error.message));
+    }
   }
   return result;
 }

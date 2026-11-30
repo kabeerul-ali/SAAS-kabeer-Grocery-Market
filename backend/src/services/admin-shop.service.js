@@ -1,7 +1,7 @@
 const Shop = require('../models/shop.model');
 const AuditLog = require('../models/audit-log.model');
 const AppError = require('../utils/app-error');
-const { sendShopApprovalNotice } = require('./email.service');
+const notificationService = require('./notification.service');
 
 async function getShopSummary() {
   const [counts] = await Shop.aggregate([{
@@ -85,7 +85,11 @@ async function approveShop({ shopId, actor, ipAddress }) {
     shop, previousStatus: 'pending_approval', actorId: actor.id,
     action: 'shop.approved', details: { shopName: shop.name, ownerEmail: shop.ownerEmail }, ipAddress,
   });
-  sendShopApprovalNotice(shop, 'approved').catch((error) => console.error('Shop approval email failed:', error.message));
+  notificationService.notifyUser({
+    userId: shop.owner, type: 'shop_approved', title: 'Your shop is approved',
+    message: `Your shop "${shop.name}" has been approved and is now active on FreshLocal.`,
+    metadata: { shopId: String(shop._id) }, dedupeKey: `shop:${String(shop._id)}:approved`,
+  }).catch((error) => console.error('Shop approval notification failed:', error.message));
   return { shop: { id: shop.id, name: shop.name, registrationStatus: shop.registrationStatus, isActive: shop.isActive } };
 }
 
@@ -110,7 +114,11 @@ async function rejectShop({ shopId, actor, reason, ipAddress }) {
     shop, previousStatus: 'pending_approval', actorId: actor.id,
     action: 'shop.rejected', details: { shopName: shop.name, ownerEmail: shop.ownerEmail, reason }, ipAddress,
   });
-  sendShopApprovalNotice(shop, 'rejected', reason).catch((error) => console.error('Shop rejection email failed:', error.message));
+  notificationService.notifyUser({
+    userId: shop.owner, type: 'shop_rejected', title: 'Shop registration update',
+    message: `Your shop "${shop.name}" was not approved. Reason: ${reason}`,
+    metadata: { shopId: String(shop._id) }, dedupeKey: `shop:${String(shop._id)}:rejected`,
+  }).catch((error) => console.error('Shop rejection notification failed:', error.message));
   return { shop: { id: shop.id, name: shop.name, registrationStatus: shop.registrationStatus, isActive: shop.isActive } };
 }
 

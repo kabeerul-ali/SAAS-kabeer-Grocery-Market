@@ -9,6 +9,7 @@ const AppError = require('../utils/app-error');
 const { sendShopVerificationOtp } = require('./email.service');
 const { getRazorpay } = require('./razorpay.service');
 const quotaService = require('./quota.service');
+const notificationService = require('./notification.service');
 
 const otpHash = (otp) => crypto.createHash('sha256').update(otp).digest('hex');
 const amountInPaise = () => {
@@ -203,6 +204,12 @@ async function finalizeRegistrationPayment({ orderId, paymentId }) {
     payment.capturedAt = new Date();
     payment.shop = shop._id;
     await payment.save();
+    notificationService.notifyUser({
+      userId: owner._id, type: 'shop_registration_paid', title: 'Shop registration payment received',
+      message: `Your shop registration payment for ${shop.name} has been verified. Your shop is now awaiting administrator approval.`,
+      metadata: { shopId: String(shop._id), paymentId: String(payment._id) },
+      dedupeKey: `shop-registration-payment:${String(payment._id)}:captured`,
+    }).catch((error) => console.error('Shop registration payment notification failed:', error.message));
 
     return { status: 'pending_approval', shopId: shop._id.toString(), message: 'Payment verified. Your shop registration is awaiting administrator approval.' };
   } catch (error) {
