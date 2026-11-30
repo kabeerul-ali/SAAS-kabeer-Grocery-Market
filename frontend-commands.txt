@@ -69,3 +69,14 @@ npm run preview
 # git fetch origin
 # git switch --track -c phase-14-admin-dashboard origin/phase-14-admin-dashboard
 # If the local branch already exists: git switch phase-14-admin-dashboard && git pull origin phase-14-admin-dashboard
+
+
+# Phase 15 — notifications and analytics (run frontend commands from frontend/)
+# npm run lint
+# npm run build
+# npm run dev
+# Sign in as a customer, shop owner and admin. Open Notifications in each dashboard,
+# verify unread counts, notification list, mark-read and mark-all-read.
+# Place a multi-shop COD order and verify customer confirmation + each shop owner's
+# new-order notification. Test order status, cancellation, COD collection and quota events.
+# Shop owner dashboard includes 7/30/90-day delivered-sales and COD analytics.
