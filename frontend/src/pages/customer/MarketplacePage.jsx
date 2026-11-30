@@ -20,6 +20,16 @@ function MarketplaceIcon({ name, size = 21 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
+const LOCATION_STORAGE_KEY = "grocery_marketplace_delivery_location";
+
+function readSavedLocation() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOCATION_STORAGE_KEY) || "null");
+    if (saved && Number.isFinite(Number(saved.lat)) && Number.isFinite(Number(saved.lng))) return saved;
+  } catch { /* Ignore malformed browser storage and ask for location again. */ }
+  return null;
+}
+
 const money = (value) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
     value || 0,
@@ -58,9 +68,9 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [orderConfirmation, setOrderConfirmation] = useState(null);
-  const [location, setLocation] = useState(null);
-  const [locationName, setLocationName] = useState("");
-  const [locationPickerOpen, setLocationPickerOpen] = useState(true);
+  const [location, setLocation] = useState(readSavedLocation);
+  const [locationName, setLocationName] = useState(() => readSavedLocation()?.name || "");
+  const [locationPickerOpen, setLocationPickerOpen] = useState(() => !readSavedLocation());
   const [locationQuery, setLocationQuery] = useState("");
   const [locationResults, setLocationResults] = useState([]);
   const [locationSearchBusy, setLocationSearchBusy] = useState(false);
@@ -81,6 +91,11 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const geocodeQueue = useRef(Promise.resolve());
   const lastGeocodeRequestAt = useRef(0);
+
+  useEffect(() => {
+    const saved = readSavedLocation();
+    if (saved) loadCatalog(saved);
+  }, [loadCatalog]);
 
   useEffect(() => {
     if (!checkoutOpen || !token) return undefined;
@@ -165,7 +180,10 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
 
   function chooseLocation(result) {
     const next = { lat: Number(result.lat).toFixed(6), lng: Number(result.lon).toFixed(6) };
-    setLocation(next); setLocationName(formatLocationName(result));
+    const name = formatLocationName(result);
+    const saved = { ...next, name };
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(saved));
+    setLocation(next); setLocationName(name);
     setLocationPickerOpen(false); setLocationResults([]); setLocationError(""); loadCatalog(next);
   }
 
@@ -184,6 +202,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           lat: position.coords.latitude.toFixed(6),
           lng: position.coords.longitude.toFixed(6),
         };
+        const saved = { ...next, name: "Current location" };
+        localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(saved));
         setLocation(next);
         setLocationName("Current location");
         setLocationBusy(false);
@@ -192,7 +212,11 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         try {
           const reverseUrl = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=" + encodeURIComponent(next.lat) + "&lon=" + encodeURIComponent(next.lng);
           const response = await requestGeocoding(reverseUrl);
-          if (response.ok) setLocationName(formatLocationName(await response.json()));
+          if (response.ok) {
+            const name = formatLocationName(await response.json());
+            setLocationName(name);
+            localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify({ ...next, name }));
+          }
         } catch {
           // Keep the usable "Current location" label if reverse geocoding is unavailable.
         }
@@ -325,9 +349,9 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   }
 
   return (
-    <main className="market-shell">
+    <main className={`market-shell ${accountOpen || guestProfileOpen ? "account-view" : ""}`}>
       <header className="market-header">
-        <a className="market-brand" href="/" aria-label="Freshlocal home"><span className="brand-mark">f</span></a>
+        <a className="market-brand" href="/" aria-label="Kabeer Grocery Market home"><img src="/logo.png" alt="Kabeer Grocery Market" /></a>
         <button type="button" className="market-header-location" onClick={() => setLocationPickerOpen(true)} aria-label="Change delivery location">
           <MarketplaceIcon name="pin" size={18} /><span><small>DELIVER TO</small><strong>{locationName || "Choose location"}</strong></span>
         </button>
@@ -946,10 +970,10 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         </div>
       )}
       {guestProfileOpen && !user && (
-        <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setGuestProfileOpen(false); }}>
+        <div className="market-modal-backdrop market-guest-profile-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setGuestProfileOpen(false); }}>
           <section className="market-modal market-guest-profile" role="dialog" aria-modal="true" aria-labelledby="market-profile-title">
             <button type="button" className="market-modal-close" onClick={() => setGuestProfileOpen(false)} aria-label="Close profile"><MarketplaceIcon name="close" size={19} /></button>
-            <span className="market-profile-logo"><span className="brand-mark">f</span></span>
+            <span className="market-profile-logo"><img src="/logo.png" alt="Kabeer Grocery Market" /></span>
             <h2 id="market-profile-title">Your profile</h2>
             <p>Sign in or create an account to manage your orders, saved addresses and personal details.</p>
             <button type="button" className="market-add-button" onClick={() => { setGuestProfileOpen(false); onSignIn?.(); }}>Sign in / Create account</button>
