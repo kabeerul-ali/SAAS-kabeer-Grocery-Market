@@ -45,7 +45,7 @@ function parseTrustProxy(value = process.env.TRUST_PROXY) {
     return false;
   }
   if (value.toLowerCase() === 'true') return 1;
-  if (!/^\\d+$/.test(value)) {
+  if (!/^\d+$/.test(value)) {
     throw new Error('TRUST_PROXY must be false, true, or an integer hop count from 0 to 10.');
   }
   const hops = Number(value);
