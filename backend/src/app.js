@@ -16,6 +16,8 @@ const ownerOrderRoutes = require('./routes/owner-order.routes');
 const quotaRoutes = require('./routes/quota.routes');
 const reviewRoutes = require('./routes/review.routes');
 const adminReviewRoutes = require('./routes/admin-review.routes');
+const customerRoutes = require('./routes/customer.routes');
+const customerOrderRoutes = require('./routes/customer-order.routes');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -40,6 +42,8 @@ app.use('/api', rateLimit({
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/customer', customerRoutes);
+app.use('/api/orders', customerOrderRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/addresses', addressRoutes);
 app.use('/api/orders', orderRoutes);
