@@ -5,6 +5,7 @@ import { useCart } from '../../context/useCart';
 import { useAuth } from '../../context/useAuth';
 import ReviewSection from './ReviewSection';
 import CustomerDashboardPanel from './CustomerDashboardPanel';
+import NotificationCenter from '../../components/NotificationCenter';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
 
@@ -170,7 +171,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     <main className="market-shell">
       <header className="market-header">
         <a className="market-brand" href="/"><span className="brand-mark">f</span><span>freshlocal</span></a>
-        <div className="market-header-actions"><span>Local shops. Fresh essentials.</span><button type="button" className="market-cart-trigger" onClick={() => setCartOpen(true)}>Cart ({cart.itemCount || 0})</button>{user ? <><button type="button" onClick={() => setAccountOpen(true)}>My account</button><button type="button" onClick={onSignOut}>Sign out</button></> : <button type="button" onClick={onSignIn}>Sign in</button>}</div>
+        <div className="market-header-actions"><span>Local shops. Fresh essentials.</span><button type="button" className="market-cart-trigger" onClick={() => setCartOpen(true)}>Cart ({cart.itemCount || 0})</button>{user ? <><NotificationCenter token={token} /><button type="button" onClick={() => setAccountOpen(true)}>My account</button><button type="button" onClick={onSignOut}>Sign out</button></> : <button type="button" onClick={onSignIn}>Sign in</button>}</div>
       </header>
 
       <section className="market-hero">
