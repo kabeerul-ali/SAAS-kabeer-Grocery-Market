@@ -427,7 +427,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             ) : (
               <div className="market-product-grid">
                 {visibleProducts.map((product) => (
-                  <article className="market-product-card" key={product.id}>
+                  <article className="market-product-card" key={product.id} onClick={(event) => { if (!event.target.closest("button")) setSelectedProduct(product); }} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setSelectedProduct(product); } }} tabIndex={0}>
                     <button
                       className="market-product-image"
                       type="button"
@@ -515,14 +515,14 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       )}
       {selectedProduct && (
         <div
-          className="market-modal-backdrop"
+          className="market-modal-backdrop market-product-fullscreen-backdrop"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setSelectedProduct(null);
           }}
         >
           <section
-            className="market-modal market-detail-modal"
+            className="market-modal market-detail-modal market-product-fullscreen"
             role="dialog"
             aria-modal="true"
             aria-labelledby="market-product-title"
@@ -554,9 +554,11 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               type="product"
               targetId={selectedProduct.id || selectedProduct._id}
             />
-            <button type="button" onClick={() => setSelectedProduct(null)}>
-              Close
-            </button>
+            <footer className="market-product-detail-footer">
+              <div><small>PRICE</small><strong>{money(selectedProduct.price)} / {selectedProduct.unit === "other" ? selectedProduct.customUnit : selectedProduct.unit}</strong></div>
+              <button type="button" className="market-detail-button" onClick={() => setSelectedProduct(null)}>Continue browsing</button>
+              <button type="button" className="market-add-button" onClick={() => { setPendingProduct(selectedProduct); setPendingQuantity(1); setSelectedProduct(null); }}>Add to cart</button>
+            </footer>
           </section>
         </div>
       )}
