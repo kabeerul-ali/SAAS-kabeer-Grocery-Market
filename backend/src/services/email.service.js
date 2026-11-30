@@ -48,4 +48,15 @@ async function sendShopApprovalNotice(shop, decision, reason = '') {
   await getTransporter().sendMail({ from, to: shop.ownerEmail, subject, text });
 }
 
-module.exports = { sendPasswordResetOtp, sendShopVerificationOtp, sendShopApprovalNotice };
+async function sendTransactionalEmail({ to, name = 'there', subject, text }) {
+  if (!to || !subject || !text) throw new AppError('A recipient, subject and message are required for transactional email.', 400);
+  const from = process.env.EMAIL_FROM || process.env.EMAIL_USER;
+  await getTransporter().sendMail({
+    from, to, subject,
+    text: `Hello ${name},\n\n${text}\n\nRegards,\nFreshLocal`,
+  });
+}
+
+module.exports = {
+  sendPasswordResetOtp, sendShopVerificationOtp, sendShopApprovalNotice, sendTransactionalEmail,
+};
