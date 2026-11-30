@@ -326,36 +326,25 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   return (
     <main className="market-shell">
       <header className="market-header">
-        <a className="market-brand" href="/"><span className="brand-mark">f</span><span>freshlocal</span></a>
+        <a className="market-brand" href="/" aria-label="Freshlocal home"><span className="brand-mark">f</span></a>
         <button type="button" className="market-header-location" onClick={() => setLocationPickerOpen(true)} aria-label="Change delivery location">
-          <span className="market-header-location-icon">⌖</span><span><small>DELIVER TO</small><strong>{locationName || "Choose your location"}</strong></span><span aria-hidden="true">⌄</span>
+          <MarketplaceIcon name="pin" size={18} /><span><small>DELIVER TO</small><strong>{locationName || "Choose location"}</strong></span>
         </button>
         <div className="market-header-actions">
-          <span>Local shops. Fresh essentials.</span>
-          <button
-            type="button"
-            className="market-cart-trigger"
-            onClick={() => setCartOpen(true)}
-          >
-            Cart ({cart.itemCount || 0})
+          <button type="button" className="market-icon-button" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cart.itemCount || 0} items`}>
+            <MarketplaceIcon name="cart" /><span className="market-cart-count">{cart.itemCount || 0}</span>
           </button>
-          {user ? (
-            <>
-              <NotificationCenter token={token} />
-              <button type="button" onClick={() => setAccountOpen(true)}>
-                My account
-              </button>
-              <button type="button" onClick={onSignOut}>
-                Sign out
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={onSignIn}>
-              Sign in
-            </button>
-          )}
+          <button type="button" className={`market-icon-button ${searchOpen ? "active" : ""}`} onClick={() => setSearchOpen((open) => !open)} aria-label={searchOpen ? "Close search" : "Open product search"}>
+            <MarketplaceIcon name={searchOpen ? "close" : "search"} />
+          </button>
         </div>
       </header>
+      {searchOpen && location && (
+        <form className="market-search-drawer" onSubmit={searchProducts}>
+          <MarketplaceIcon name="search" size={19} />
+          <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products and shops" aria-label="Search products" />
+          {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search"><MarketplaceIcon name="close" size={17} /></button>}
+        </form>
 
       {!location && (
         <section className="market-location-gate">
@@ -370,21 +359,19 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       {location && (
         <>
           <section className="market-filters-sticky">
-            <form className="market-filters" onSubmit={searchProducts}>
-              <input aria-label="Search products" placeholder="Search groceries…" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <div className="market-filters" aria-label="Product filters">
               <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}>
                 <option value="">All categories</option>
                 {categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
               </select>
               <select aria-label="Filter by shop" value={shopFilter} onChange={(event) => setShopFilter(event.target.value)}>
-                <option value="">All nearby shops</option>
+                <option value="">All shops</option>
                 {availableShops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
               </select>
               <select aria-label="Sort products" value={sort} onChange={(event) => setSort(event.target.value)}>
-                <option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="name">Name</option>
+                <option value="newest">Latest</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option><option value="name">Name A–Z</option>
               </select>
-              <button type="submit">Apply</button>
-            </form>
+            </div>
             <div className="market-filter-meta"><strong>Products near {locationName}</strong><span>{radiusKm} km discovery radius</span></div>
           </section>
           <section className="market-section market-products-section">
@@ -403,14 +390,14 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               <div className="market-empty">
                 Finding fresh products near you…
               </div>
-            ) : products.length === 0 ? (
+            ) : visibleProducts.length === 0 ? (
               <div className="market-empty">
                 No available products match this location and filter. Try
                 another category or shop.
               </div>
             ) : (
               <div className="market-product-grid">
-                {products.map((product) => (
+                {visibleProducts.map((product) => (
                   <article className="market-product-card" key={product.id}>
                     <button
                       className="market-product-image"
@@ -462,7 +449,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                         <button
                           type="button"
                           className="market-add-button"
-                          onClick={() => setPendingProduct(product)}
+                          onClick={() => { setPendingProduct(product); setPendingQuantity(1); }}
                         >
                           Add to cart
                         </button>
@@ -482,6 +469,12 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             <button type="button" className="market-modal-close" onClick={() => setPendingProduct(null)} aria-label="Close product action">×</button>
             <span className="eyebrow">READY TO ADD</span><h2 id="market-quick-add-title">{pendingProduct.name}</h2>
             <p>{money(pendingProduct.price)} / {pendingProduct.unit === "other" ? pendingProduct.customUnit : pendingProduct.unit}</p>
+            <div className="market-quick-quantity">
+              <button type="button" onClick={() => setPendingQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity"><MarketplaceIcon name="minus" size={17} /></button>
+              <strong>{pendingQuantity}</strong>
+              <button type="button" onClick={() => setPendingQuantity((value) => value + 1)} aria-label="Increase quantity"><MarketplaceIcon name="plus" size={17} /></button>
+            </div>
+            <p className="market-quick-total">Total: <strong>{money(pendingProduct.price * pendingQuantity)}</strong></p>
             <div className="market-quick-add-actions"><button type="button" className="market-add-button" onClick={() => confirmQuickAdd(false)}>Add to cart</button><button type="button" className="market-proceed-button" onClick={() => confirmQuickAdd(true)}>Proceed to order</button></div>
           </section>
         </div>
@@ -957,9 +950,16 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     onSignOut={onSignOut}
   />
 )}
-      <footer className="market-footer">
-        <span>freshlocal</span>
-        <span>Supporting independent neighbourhood shops</span>
+      <footer className="market-bottom-nav" aria-label="Main navigation">
+        <button type="button" className="active" onClick={() => { setCartOpen(false); setAccountOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+          <MarketplaceIcon name="home" /><span>Home</span>
+        </button>
+        <button type="button" onClick={() => setCartOpen(true)}>
+          <span className="market-bottom-cart-icon"><MarketplaceIcon name="cart" />{cart.itemCount > 0 && <i>{cart.itemCount}</i>}</span><span>Cart</span>
+        </button>
+        <button type="button" onClick={() => user ? setAccountOpen(true) : onSignIn?.()}>
+          <MarketplaceIcon name="user" /><span>Profile</span>
+        </button>
       </footer>
     </main>
   );
