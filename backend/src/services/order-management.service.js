@@ -146,18 +146,20 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
     const message = cancelled
       ? `The order ${notificationOrder.order?.orderNumber || ''} from ${notificationOrder.shop?.name || 'a shop'} was cancelled.`
       : `The order ${notificationOrder.order?.orderNumber || ''} from ${notificationOrder.shop?.name || 'a shop'} is now ${nextStatus}.`;
-    notificationService.notifyUsers([
-      {
-        userId: notificationOrder.customer, type, title, message,
-        metadata: { orderId: String(notificationOrder.order?._id || notificationOrder.order), shopOrderId: String(updatedOrder._id), status: nextStatus },
-        dedupeKey: `shop-order:${String(updatedOrder._id)}:status:${nextStatus}:customer`,
-      },
-      {
+    const notificationEntries = [{
+      userId: notificationOrder.customer, type, title, message,
+      metadata: { orderId: String(notificationOrder.order?._id || notificationOrder.order), shopOrderId: String(updatedOrder._id), status: nextStatus },
+      dedupeKey: `shop-order:${String(updatedOrder._id)}:status:${nextStatus}:customer`,
+    }];
+    if (!ownerId) {
+      notificationEntries.push({
         userId: notificationOrder.owner, type, title, message,
         metadata: { orderId: String(notificationOrder.order?._id || notificationOrder.order), shopOrderId: String(updatedOrder._id), status: nextStatus },
         dedupeKey: `shop-order:${String(updatedOrder._id)}:status:${nextStatus}:owner`,
-      },
-    ]).catch((error) => console.error('Order status notification failed:', error.message));
+      });
+    }
+    notificationService.notifyUsers(notificationEntries)
+      .catch((error) => console.error('Order status notification failed:', error.message));
   }
   return { id: String(updatedOrder._id), status: updatedOrder.status, cancelledAt: updatedOrder.cancelledAt || null };
 }
