@@ -46,12 +46,12 @@ test('inventory adjustment requires nonzero delta and a reason', () => {
   assert.equal(bad.success, false);
 });
 
-test('public product filters bound pagination and sorting', () => {
+test('public product filters support the 100-item client catalog and bound pagination', () => {
   const good = listProductsSchema.safeParse({
-    body: {}, params: {}, query: { page: '2', limit: '20', sort: 'price_asc' },
+    body: {}, params: {}, query: { page: '2', limit: '100', sort: 'price_asc' },
   });
   const bad = listProductsSchema.safeParse({
-    body: {}, params: {}, query: { limit: '500', sort: 'unknown' },
+    body: {}, params: {}, query: { limit: '101', sort: 'unknown' },
   });
   assert.equal(good.success, true);
   assert.equal(bad.success, false);
