@@ -100,7 +100,7 @@ export default function DeliveryDashboardPage() {
     const sendCoordinates = async (next) => {
       const previous = lastSentLocationRef.current;
       const moved = !previous || distanceBetween(previous, next) >= 100;
-      const elapsed = !previous || Date.now() - previous.sentAt >= 45000;
+      const elapsed = !previous || Date.now() - previous.sentAt >= 60000;
       if (!moved && !elapsed) return;
       lastSentLocationRef.current = { ...next, sentAt: Date.now() };
       try {
@@ -123,7 +123,7 @@ export default function DeliveryDashboardPage() {
     const heartbeatId = window.setInterval(async () => {
       try { await sendCoordinates(await getCurrentPosition()); }
       catch { setLocationStatus('Location access paused. Enable location to receive offers.'); }
-    }, 45000);
+    }, 60000);
     locationWatchRef.current = watchId;
     return () => {
       navigator.geolocation.clearWatch(watchId);
