@@ -31,7 +31,7 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 
 ## Local setup
 
-1. Pull the latest repository changes from main.
+1. Pull the feature branch you are actively testing; do not merge into main without explicit approval.
 2. From backend/, run npm install.
 3. Copy backend/.env.example to backend/.env. Configure MongoDB, a unique random JWT secret (at least 32 characters), SMTP credentials and Razorpay test credentials.
 4. Start the API from backend/ with npm run dev.
@@ -255,3 +255,14 @@ Development seed payment fixtures (`metadata.seed: true`) are excluded from capt
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the production release checklist, environment configuration, MongoDB transaction requirements, HTTPS/CORS setup, payment webhooks, backups and post-deploy smoke tests.
 
 Production API startup validates the required database, JWT, HTTPS frontend origin, Razorpay, Cloudinary and SMTP configuration before opening the listener. Set `TRUST_PROXY=1` only when exactly one trusted reverse proxy sits in front of the API. Never deploy development seed data or commit real environment files.
+
+
+## Delivery partner dashboard (Phase 17)
+
+Delivery partners are admin-provisioned accounts using the shared authentication system. After the shop owner marks an individual ShopOrder as shipped, an administrator assigns an active delivery partner. A partner can handle orders from any shop and sees their assigned queue, today's delivery counts and completed history.
+
+The customer receives a six-digit delivery OTP by email after assignment. Only the assigned delivery partner can submit the OTP to complete that ShopOrder. OTPs are HMAC-hashed in MongoDB, expire after 24 hours and allow at most five incorrect attempts. Owner/admin status endpoints cannot set a ShopOrder to delivered. COD collection remains separate and shop-owner controlled after delivery.
+
+Admin APIs: GET/POST /api/admin/delivery-boys; POST /api/admin/orders/:shopOrderId/assign-delivery. Delivery partner APIs: GET /api/delivery/dashboard, GET /api/delivery/orders, PATCH /api/delivery/orders/:shopOrderId/verify, PATCH /api/delivery/profile and PATCH /api/delivery/password. Existing auth login, forgot-password and reset-password endpoints are reused.
+
+No new dependencies or environment variables are required. Existing JWT and SMTP configuration must be set. MongoDB replica-set/sharded transactions are required. See cmd.txt and ARCHITECTURE.md for detailed business rules and verification scenarios.
