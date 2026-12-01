@@ -99,7 +99,10 @@ async function getCurrentUser(userId) {
 }
 
 async function logout(userId) {
-  await User.findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } });
+  await User.updateOne({ _id: userId }, {
+    $inc: { tokenVersion: 1 },
+    $set: { deliveryAvailability: 'offline' },
+  });
 }
 
 async function requestPasswordReset(email) {
@@ -131,6 +134,7 @@ async function resetPassword({ email, otp, newPassword }) {
   }
 
   user.password = newPassword;
+  if (user.role === 'delivery_boy') user.deliveryAvailability = 'offline';
   user.passwordResetOtpHash = undefined;
   user.passwordResetOtpExpiresAt = undefined;
   user.passwordResetAttempts = 0;
