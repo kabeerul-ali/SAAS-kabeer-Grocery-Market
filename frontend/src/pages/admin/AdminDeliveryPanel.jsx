@@ -13,6 +13,7 @@ export default function AdminDeliveryPanel() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirm, setConfirm] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -37,8 +38,10 @@ export default function AdminDeliveryPanel() {
     finally { setBusy(''); }
   }
 
-  async function toggleStatus(person) {
-    setBusy(person.id); setError(''); setNotice('');
+  async function applyStatusChange() {
+    if (!confirm) return;
+    const person = confirm;
+    setBusy(person.id); setError(''); setNotice(''); setConfirm(null);
     try {
       const result = await apiRequest('/admin/users/' + person.id + '/status', {
         method: 'PATCH', token, body: { isActive: !person.isActive },
@@ -67,9 +70,20 @@ export default function AdminDeliveryPanel() {
           <div className="admin-record-list">{deliveryBoys.map((person) => <article key={person.id}>
             <div><strong>{person.name}</strong><small>{person.email} · {person.phone || 'No phone number'}</small><small>Joined {new Date(person.createdAt).toLocaleDateString('en-IN')}</small></div>
             <span className={'admin-record-status ' + (person.isActive ? 'active' : 'disabled')}>{person.isActive ? 'Active' : 'Inactive'}</span>
-            <div className="admin-record-actions"><button type="button" disabled={busy === person.id} onClick={() => toggleStatus(person)}>{person.isActive ? 'Deactivate' : 'Activate'}</button></div>
+            <div className="admin-record-actions"><button type="button" disabled={busy === person.id} onClick={() => setConfirm(person)}>{person.isActive ? 'Deactivate' : 'Activate'}</button></div>
           </article>)}</div>}
       </section>
+      {confirm && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setConfirm(null); }}>
+        <section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="delivery-account-confirm-title">
+          <span className="eyebrow">DELIVERY PARTNER ACCESS</span>
+          <h2 id="delivery-account-confirm-title">{confirm.isActive ? 'Deactivate ' : 'Reactivate '}{confirm.name}?</h2>
+          <p>{confirm.isActive ? 'This partner will be signed out and will no longer be able to access assigned deliveries. Reassign any active orders to another partner.' : 'This partner will be able to sign in and access deliveries assigned to their account again.'}</p>
+          <div className="admin-modal-actions">
+            <button type="button" disabled={Boolean(busy)} onClick={() => setConfirm(null)}>Cancel</button>
+            <button type="button" className={confirm.isActive ? 'reject-button' : 'approve-button'} disabled={Boolean(busy)} onClick={applyStatusChange}>{busy ? 'Please wait…' : confirm.isActive ? 'Deactivate account' : 'Reactivate account'}</button>
+          </div>
+        </section>
+      </div>}
     </section>
   );
 }
