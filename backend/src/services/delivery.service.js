@@ -212,8 +212,12 @@ async function dispatchShopOrder(shopOrderId) {
   if (!partners.length) {
     await ShopOrder.updateOne({
       _id: shopOrder._id, status: 'shipped', deliveryBoy: null,
-      deliveryOfferStatus: { $ne: 'open' },
-    }, { $set: { deliveryOfferStatus: 'waiting' } });
+      $or: [
+        { deliveryOfferStatus: { $ne: 'open' } },
+        { deliveryOfferExpiresAt: { $lte: now } },
+        { deliveryOfferExpiresAt: null },
+      ],
+    }, { $set: { deliveryOfferStatus: 'waiting', deliveryOfferIds: [], deliveryOfferExpiresAt: null } });
     return { offered: 0 };
   }
 
@@ -251,7 +255,7 @@ async function dispatchShopOrder(shopOrderId) {
       userId: partner._id,
       type: 'delivery_offer',
       title: 'Nearby delivery available',
-      message: shopOrder.shop.name + ' has a parcel ' + distanceLabel + ' away. Accept within 90 seconds to claim it.',
+      message: shopOrder.shop.name + ' has a parcel ' + distanceLabel + ' away. Accept within ' + Math.round(OFFER_TTL_MS / 1000) + ' seconds to claim it.',
       metadata: {
         shopOrderId: String(shopOrder._id), shopName: shopOrder.shop.name,
         distanceMeters: distance, orderNumber: shopOrder.order?.orderNumber || '', expiresAt,
