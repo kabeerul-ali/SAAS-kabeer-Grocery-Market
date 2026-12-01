@@ -4,11 +4,11 @@ import { useAuth } from '../../context/useAuth';
 import './orders.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
-const labels = { pending: 'New', confirmed: 'Confirmed', shipped: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
+const labels = { pending: 'New', confirmed: 'Confirmed', shipped: 'Handed to delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
 const actions = {
   pending: [['confirmed', 'Accept order'], ['cancelled', 'Cancel']],
   confirmed: [['shipped', 'Mark shipped'], ['cancelled', 'Cancel']],
-  shipped: [['delivered', 'Mark delivered']],
+  shipped: [],
   delivered: [],
   cancelled: [],
 };
@@ -131,7 +131,7 @@ export default function OwnerOrdersPanel() {
             </div>
             <div className="shop-order-items">{order.items.map((item, index) => <div key={`${item.product}-${index}`}><span>{item.productName} × {item.quantity} {item.unit === 'other' ? item.customUnit : item.unit}</span><strong>{money(item.lineTotalPaise / 100)}</strong></div>)}</div>
             <div className="shop-order-footer">
-              <div><strong>{money(order.subtotal)}</strong><small>Customer: {order.customer?.phone || order.customer?.email || 'Contact not available'}</small><small>Deliver to: {[order.deliveryAddress?.line1, order.deliveryAddress?.city, order.deliveryAddress?.postalCode].filter(Boolean).join(', ')}</small></div>
+              <div><strong>{money(order.subtotal)}</strong><small>Customer: {order.customer?.phone || order.customer?.email || 'Contact not available'}</small><small>Deliver to: {[order.deliveryAddress?.line1, order.deliveryAddress?.city, order.deliveryAddress?.postalCode].filter(Boolean).join(', ')}</small>{order.status === 'shipped' && <small>{order.deliveryBoy ? 'Delivery partner: ' + order.deliveryBoy.name : 'Waiting for administrator to assign a delivery partner'}</small>}</div>
               <div className="shop-order-actions">
                 {(actions[order.status] || []).map(([next, label]) => <button key={next} type="button" className={next === 'cancelled' ? 'danger' : 'primary'} disabled={busy === order.id} onClick={() => updateStatus(order, next)}>{busy === order.id ? 'Please wait…' : label}</button>)}
                 {order.status === 'delivered' && order.paymentStatus !== 'collected' && <button type="button" className="primary" disabled={busy === order.id} onClick={() => collectCod(order)}>{busy === order.id ? 'Please wait…' : 'Mark COD collected'}</button>}
