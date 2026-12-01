@@ -43,7 +43,26 @@ export default function OwnerProductsPage() {
     }
   }, [token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let current = true;
+    async function fetchProducts() {
+      try {
+        const [productResult, categoryResult] = await Promise.all([
+          apiRequest('/owner/products?limit=40', { token }),
+          apiRequest('/products/categories'),
+        ]);
+        if (!current) return;
+        setProducts(productResult.data.products);
+        setCategories(categoryResult.data);
+      } catch (requestError) {
+        if (current) setError(requestError.message);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    fetchProducts();
+    return () => { current = false; };
+  }, [token]);
 
   const visible = useMemo(() => products.filter((product) => {
     const matchesSearch = product.name.toLowerCase().includes(search.trim().toLowerCase());
