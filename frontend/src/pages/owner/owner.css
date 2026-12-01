@@ -281,3 +281,21 @@
   .owner-low-stock-note { color:#f2d29b; }
   .owner-online-dot { box-shadow:0 0 0 4px #203d2c; }
 }
+
+.owner-section-view[hidden] { display:none!important; }
+@media(prefers-color-scheme:dark) {
+  .owner-shell { --admin-ink:#e8f0ea; --admin-muted:#a3b2a7; --admin-line:#34443a; --admin-bg:#111a14; --admin-card:#18231c; --admin-soft:#1b2920; color:var(--admin-ink); background:var(--admin-bg); }
+  .owner-stats article,.owner-panel,.owner-product-summary article,.owner-product-card,.owner-quick-actions>button { border-color:var(--admin-line); background:var(--admin-card); }
+  .owner-overview-stats article strong,.owner-product-summary strong,.owner-product-card-body h3,.owner-product-price,.owner-product-stockline b { color:var(--admin-ink); }
+  .owner-product-search,.owner-product-filters button,.owner-product-card-actions button,.owner-modal,.owner-modal-close,.owner-modal-actions button { color:var(--admin-ink); border-color:var(--admin-line); background:var(--admin-card); }
+  .owner-product-search input,.owner-modal input:not([type=checkbox]),.owner-modal textarea { color:var(--admin-ink); border-color:var(--admin-line); background:#1b2920; }
+  .owner-catalog-tools,.owner-product-stockline,.owner-modal-header,.owner-modal-actions { border-color:var(--admin-line); }
+  .owner-product-image,.owner-nav-icon,.owner-quick-actions>button>span { background:#203d2c; }
+  .owner-product-filters button.active { color:#b7e2c5; border-color:#416d4d; background:#203d2c; }
+  .owner-product-card-actions button:first-child,.owner-modal-actions .approve-button { color:#fff; border-color:#237b52; background:#237b52; }
+  .owner-product-card-actions .owner-delete { color:#ffb4ac; background:#382321; }
+  .owner-products-empty h3 { color:var(--admin-ink); }
+  .owner-products-empty>span { color:#b7e2c5; background:#203d2c; }
+  .owner-shop-summary strong { color:var(--admin-ink); }
+  .owner-shop-summary .owner-cancel,.owner-shop-profile-actions .owner-cancel { color:var(--admin-ink); border-color:var(--admin-line); background:#1b2920; }
+}
