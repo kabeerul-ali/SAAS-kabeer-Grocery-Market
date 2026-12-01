@@ -76,3 +76,37 @@
 }
 .delivery-brand-logo { width:42px; height:42px; display:block; border-radius:50%; object-fit:cover; }
 @media(max-width:520px) { .delivery-brand-logo { width:36px; height:36px; } }
+
+.delivery-presence-actions { display:flex; align-items:center; justify-content:flex-end; gap:9px; flex-wrap:wrap; }
+.delivery-presence-state { padding:7px 11px; border-radius:30px; background:#eef1ef; color:#5d6a61; font-size:11px; font-weight:800; white-space:nowrap; }
+.delivery-presence-state.available { background:#e7f7ed; color:#176b45; }
+.delivery-presence-state.busy { background:#fff2dc; color:#8c5b08; }
+.delivery-presence-state.offline { background:#eef1ef; color:#5d6a61; }
+.delivery-online-button { border:0; border-radius:9px; padding:10px 14px; background:var(--delivery-green); color:white; font-weight:800; cursor:pointer; }
+.delivery-online-button:disabled { opacity:.6; cursor:wait; }
+.delivery-location-note { margin:-12px 0 18px; color:var(--delivery-muted); font-size:12px; }
+.delivery-offer-section { margin-bottom:26px; }
+.delivery-offer-count { padding:6px 10px; border-radius:20px; background:#e7f7ed; color:#176b45; font-size:11px; font-weight:800; white-space:nowrap; }
+.delivery-offer-list { display:grid; gap:12px; }
+.delivery-offer-card { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:18px 20px; border:1px solid #cfe4d5; border-radius:15px; background:#f7fcf8; }
+.delivery-offer-card h3 { margin:5px 0; font-size:17px; }
+.delivery-offer-card p { margin:4px 0; font-size:12px; font-weight:750; color:var(--delivery-green); }
+.delivery-offer-card small { display:block; margin-top:5px; color:var(--delivery-muted); font-size:11px; }
+.delivery-offer-action { display:grid; justify-items:end; gap:3px; min-width:150px; }
+.delivery-offer-action strong { font-size:18px; }
+.delivery-offer-action button { margin-top:7px; padding:10px 14px; border:0; border-radius:9px; background:var(--delivery-green); color:white; font-weight:800; cursor:pointer; }
+.delivery-offer-action button:disabled { opacity:.6; cursor:wait; }
+.delivery-empty.compact { padding:22px; }
+@media(max-width:650px) {
+  .delivery-presence-actions { justify-content:flex-start; }
+  .delivery-offer-card { align-items:flex-start; flex-direction:column; }
+  .delivery-offer-action { justify-items:start; min-width:0; width:100%; }
+  .delivery-offer-action button { width:100%; }
+}
+@media(prefers-color-scheme:dark) {
+  .delivery-presence-state.offline { background:#2b382f; color:#b5c0b8; }
+  .delivery-presence-state.available,.delivery-offer-count { background:#1e3b29; color:#a8dfb9; }
+  .delivery-presence-state.busy { background:#46371d; color:#f2d08a; }
+  .delivery-offer-card { background:#1b2c21; border-color:#365642; }
+  .delivery-offer-card p { color:#a8dfb9; }
+}
