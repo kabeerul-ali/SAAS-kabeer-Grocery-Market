@@ -31,7 +31,8 @@ export default function AdminDeliveryPanel() {
     event.preventDefault(); setBusy('create'); setError(''); setNotice('');
     try {
       const result = await apiRequest('/admin/delivery-boys', { method: 'POST', token, body: form });
-      setNotice(result.message || 'Delivery partner account created.');
+      if (result.data.inviteEmailSent) setNotice(result.message || 'Delivery partner account created.');
+      else setError(result.message || 'Account created, but the invitation email failed.');
       setForm({ name: '', email: '', phone: '' });
       await load();
     } catch (requestError) { setError(requestError.message); }
