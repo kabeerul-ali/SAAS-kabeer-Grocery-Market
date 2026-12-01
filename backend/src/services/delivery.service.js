@@ -291,7 +291,10 @@ async function dispatchPendingForPartner(location) {
   if (!location?.coordinates) return;
   const pending = await ShopOrder.find({
     status: 'shipped', deliveryBoy: null,
-    deliveryOfferStatus: { $in: ['waiting', 'open', 'expired', 'none'] },
+    $or: [
+      { deliveryOfferStatus: { $in: ['waiting', 'open', 'expired', 'none'] } },
+      { deliveryOfferStatus: { $exists: false } },
+    ],
   }).populate('shop', 'location').sort({ createdAt: 1 }).limit(50).lean();
   const radius = matchRadiusMeters();
   const nearby = pending.filter((order) => {
