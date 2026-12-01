@@ -144,4 +144,4 @@ npm run dev
 # Partner dashboard: review today's assignments, active deliveries and completed history; verify customer OTP.
 # Customer receives a 6-digit OTP email after a partner accepts. Delivery partner enters it after handing over the complete order.
 # Only successful OTP verification marks the ShopOrder delivered; COD collection remains separate for the shop owner.
-# Test desktop and mobile widths, inactive account rejection, wrong/expired OTP, 5-attempt limit and multi-shop orders.
+# Test desktop and mobile widths, online/offline controls, browser location permission, radius matching, offer expiry, concurrent first-accept race, inactive account rejection, wrong/expired OTP, 5-attempt limit and multi-shop orders.
