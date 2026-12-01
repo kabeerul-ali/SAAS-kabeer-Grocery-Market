@@ -143,7 +143,9 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
     {
       userId: assignment.customerId, type: 'delivery_assigned',
       title: 'Your order is out for delivery',
-      message: 'A delivery partner has been assigned. Your one-time verification code has been sent to your registered email. Share it only after receiving the order.',
+      message: emailSent
+        ? 'A delivery partner has been assigned. Your one-time verification code has been sent to your registered email. Share it only after receiving the order.'
+        : 'A delivery partner has been assigned, but the verification email could not be sent. Please contact platform support before handover.',
       metadata: { shopOrderId: assignment.id, orderId: assignment.orderId },
       dedupeKey: `delivery-assigned:${assignment.id}:${assignment.assignedAt.getTime()}:customer`,
       sendEmail: false,
