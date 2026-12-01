@@ -92,9 +92,9 @@ export default function AdminOrdersPanel() {
       const result = await apiRequest('/admin/orders/' + shopOrderId + '/assign-delivery', {
         method: 'POST', token, body: { deliveryBoyId },
       });
+      await load();
       if (result.data.customerNotified) setNotice(result.message || 'Delivery partner assigned.');
       else setError(result.message || 'Delivery partner assigned, but the customer OTP email failed.');
-      await load();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
