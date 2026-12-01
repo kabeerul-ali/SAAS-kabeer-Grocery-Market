@@ -28,6 +28,7 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 14 — administrator dashboard implemented; user confirmed frontend lint/build, backend tests 69/69 and npm audit 0. Draft PR #11 remains stacked on prior phases.
 - Phase 15 — notifications and owner analytics implemented; user confirmed frontend lint/build, backend tests 73/73, npm audit 0 and browser workflows. Draft PR #12 remains stacked on Phase 14.
 - Phase 16 — final testing, security and deployment; in progress on `phase-16-final-hardening-deployment`.
+- Phase 17 — delivery partner dashboard and OTP-verified fulfillment implemented on `feature/delivery-boy-otp`; automated/local verification is pending user execution.
 
 ## Local setup
 
