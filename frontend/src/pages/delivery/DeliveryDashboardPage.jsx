@@ -51,9 +51,9 @@ export default function DeliveryDashboardPage() {
   const lastSentLocationRef = useRef(null);
   const notifiedOfferIdsRef = useRef(new Set());
 
-  const load = useCallback(async (nextTab) => {
+  const load = useCallback(async (nextTab, silent = false) => {
     const selectedTab = nextTab || tab;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError('');
     try {
       if (selectedTab === 'completed') {
@@ -74,17 +74,16 @@ export default function DeliveryDashboardPage() {
     } catch (requestError) {
       setError(requestError.message || 'Could not load your delivery dashboard.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [tab, token]);
 
   useEffect(() => {
     if (tab === 'profile') return undefined;
     let active = true;
-    const refresh = () => { if (active) load(tab); };
-    refresh();
+    Promise.resolve().then(() => { if (active) load(tab); });
     if (tab !== 'completed') {
-      const interval = window.setInterval(refresh, 20000);
+      const interval = window.setInterval(() => { if (active) load(tab, true); }, 20000);
       return () => { active = false; window.clearInterval(interval); };
     }
     return () => { active = false; };
@@ -127,8 +126,9 @@ export default function DeliveryDashboardPage() {
   useEffect(() => {
     if (availability !== 'available' || !('Notification' in window) || Notification.permission !== 'granted') return;
     offers.forEach((offer) => {
-      if (notifiedOfferIdsRef.current.has(offer.id)) return;
-      notifiedOfferIdsRef.current.add(offer.id);
+      const offerKey = offer.id + ':' + offer.expiresAt;
+      if (notifiedOfferIdsRef.current.has(offerKey)) return;
+      notifiedOfferIdsRef.current.add(offerKey);
       new Notification('Nearby delivery available', {
         body: offer.shopName + ' · ' + distanceLabel(offer.distanceMeters) + '. Accept to claim this parcel.',
         tag: 'delivery-offer-' + offer.id,
