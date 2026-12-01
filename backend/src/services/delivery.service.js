@@ -213,14 +213,23 @@ function matchRadiusMeters() {
 }
 
 function distanceMeters(from, to) {
-  if (!from?.coordinates || !to?.coordinates) return null;
+  if (!Array.isArray(from?.coordinates) || !Array.isArray(to?.coordinates)
+    || from.coordinates.length < 2 || to.coordinates.length < 2) return null;
   const [lng1, lat1] = from.coordinates;
   const [lng2, lat2] = to.coordinates;
+  const validCoordinate = (longitude, latitude) => (
+    Number.isFinite(longitude) && Number.isFinite(latitude)
+    && longitude >= -180 && longitude <= 180
+    && latitude >= -90 && latitude <= 90
+  );
+  if (!validCoordinate(lng1, lat1) || !validCoordinate(lng2, lat2)) return null;
   const radians = (degrees) => degrees * Math.PI / 180;
   const dLat = radians(lat2 - lat1);
   const dLng = radians(lng2 - lng1);
-  const a = Math.sin(dLat / 2) ** 2
-    + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLng / 2) ** 2;
+  const a = Math.min(1, Math.max(0,
+    Math.sin(dLat / 2) ** 2
+      + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLng / 2) ** 2
+  ));
   return Math.round(6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
