@@ -139,7 +139,7 @@ npm run dev
 # Shop owner marks a ShopOrder Ready for delivery; nearby online partners receive the offer automatically.
 # Partner goes online, grants location permission and receives offers from shops within the configured radius.
 # First successful Accept delivery wins atomically; all other partners see the offer disappear / close notification.
-# Location updates are throttled to movement >=100 m or 45 seconds; dashboard refresh combines offers and active deliveries in one API call.
+# Location updates are throttled to movement >=100 m or 60 seconds; dashboard refresh combines offers and active deliveries in one API call.
 # A delivery partner can receive deliveries from multiple shops in one dashboard.
 # Partner dashboard: review today's assignments, active deliveries and completed history; verify customer OTP.
 # Customer receives a 6-digit OTP email after a partner accepts. Delivery partner enters it after handing over the complete order.
