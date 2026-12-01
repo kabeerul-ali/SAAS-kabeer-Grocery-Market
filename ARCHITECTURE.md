@@ -8,7 +8,7 @@ A modular monolith: one Express API and one MongoDB deployment, with clear domai
 - app/: router, providers and application bootstrap
 - components/: shared accessible UI components
 - layouts/: public, customer, owner and admin shells
-- pages/customer/, pages/owner/, pages/admin/: role-specific screens
+- pages/customer/, pages/owner/, pages/admin/, pages/delivery/: role-specific screens
 - services/: centralized API client and domain API modules
 - context/, hooks/: shared client state and reusable hooks
 - styles/: design tokens, light/dark themes and global CSS
