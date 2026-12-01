@@ -274,3 +274,8 @@ Optional settings: DELIVERY_MATCH_RADIUS_KM=5, DELIVERY_OFFER_TTL_SECONDS=90 and
 ## Local delivery partner test accounts (development only)
 
 The guarded `npm run seed:delivery-boy` command can create or refresh either `delivery_boy@gmail.com` or `delivery_boy2@gmail.com`. Configure `SEED_DELIVERY_BOY_NAME`, `SEED_DELIVERY_BOY_EMAIL` and `SEED_DELIVERY_BOY_PASSWORD` in the untracked `backend/.env`, then run the command from `backend/`. Change the email/name/password values and run it again for the second account. The seed refuses production mode, production-looking database names and an existing email assigned to a different role. Refreshing an existing fixture invalidates its previous sessions. Never commit or deploy these demo credentials.
+
+
+## Shop owner workspace UX refresh
+
+The shop-owner workspace is organized into five focused sections: Overview, Products & stock, Orders, Finances and Shop settings. Desktop uses a persistent section sidebar; mobile uses a compact horizontally scrollable navigation rail. Product creation/editing and shop profile editing use accessible dialogs instead of long inline forms. Product search/status filters, inventory adjustment/history, order fulfilment, COD collection and quota reset continue to use the existing backend APIs. This is a frontend-only refinement; no backend routes, models, permissions or business rules are changed.
