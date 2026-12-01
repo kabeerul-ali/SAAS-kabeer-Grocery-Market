@@ -124,6 +124,9 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
       shopOrder.deliveryOtpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
       shopOrder.deliveryOtpAttempts = 0;
       shopOrder.deliveryOtpEmailStatus = 'not_sent';
+      shopOrder.deliveryOfferStatus = 'accepted';
+      shopOrder.deliveryOfferIds = [];
+      shopOrder.deliveryOfferExpiresAt = null;
       await shopOrder.save({ session });
       await AuditLog.create([{
         actor: actorId,
