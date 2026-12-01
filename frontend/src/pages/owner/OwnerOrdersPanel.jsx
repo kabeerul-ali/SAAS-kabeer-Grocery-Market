@@ -4,10 +4,10 @@ import { useAuth } from '../../context/useAuth';
 import './orders.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
-const labels = { pending: 'New', confirmed: 'Confirmed', shipped: 'Handed to delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
+const labels = { pending: 'New', confirmed: 'Confirmed', shipped: 'Ready for delivery partner', delivered: 'Delivered', cancelled: 'Cancelled' };
 const actions = {
   pending: [['confirmed', 'Accept order'], ['cancelled', 'Cancel']],
-  confirmed: [['shipped', 'Mark shipped'], ['cancelled', 'Cancel']],
+  confirmed: [['shipped', 'Ready for delivery'], ['cancelled', 'Cancel']],
   shipped: [],
   delivered: [],
   cancelled: [],
