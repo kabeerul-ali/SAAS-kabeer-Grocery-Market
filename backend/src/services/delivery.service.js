@@ -467,6 +467,7 @@ function presentDeliveryOrder(order) {
     orderNumber: order.order?.orderNumber || '',
     status: order.status,
     shopName: order.shop?.name || 'Marketplace shop',
+    shopAddress: order.shop?.address || '',
     customer: order.customer ? {
       name: order.customer.name,
       phone: order.customer.phone || order.deliveryAddress?.phone || null,
@@ -490,7 +491,7 @@ async function listAssignedDeliveries(deliveryBoyId, { status = 'active' } = {})
   else filter.status = { $in: ['shipped', 'delivered'] };
   const orders = await ShopOrder.find(filter)
     .select('+deliveryOtpExpiresAt')
-    .populate('shop', 'name')
+    .populate('shop', 'name address location')
     .populate('customer', 'name phone')
     .populate('order', 'orderNumber')
     .sort({ status: 1, deliveryAssignedAt: -1 })
