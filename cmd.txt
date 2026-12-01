@@ -52,7 +52,7 @@ The platform must support different types of grocery-related businesses, includi
 - Snacks and packaged food stores
 - Other approved local retail categories
 
-Every shop operates independently but follows the platform's centralized business rules.
+Every shop operates independently but follows the platform's centralized business rules. The platform has four authenticated roles: administrator, shop owner, customer and delivery partner. Delivery partner permissions and fulfillment rules are defined in Phase 17.
 
 The marketplace will have three primary stakeholders:
 
