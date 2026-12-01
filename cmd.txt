@@ -1349,7 +1349,7 @@ This phase adds a fourth account role, delivery_boy, and supersedes the earlier 
 - Shop owner and administrator status endpoints must never mark a ShopOrder delivered directly. COD collection remains a separate shop-owner action after delivery.
 
 ## APIs
-- Admin: GET/POST /api/admin/delivery-boys; existing PATCH /api/admin/users/:userId/status supports delivery_boy. Admin order monitor shows automatic offer/claim state; manual assignment is not part of the normal workflow.
+- Admin: GET/POST /api/admin/delivery-boys; existing PATCH /api/admin/users/:userId/status supports delivery_boy. Admin order monitor shows automatic offer/claim state. POST /api/admin/orders/:shopOrderId/assign-delivery is retained only as an emergency support override, never used by the normal workflow.
 - Delivery partner (delivery_boy Bearer token): GET /api/delivery/dashboard (summary + offers + active deliveries); GET /api/delivery/orders?status=completed; PATCH /api/delivery/presence with { latitude, longitude, availability }; POST /api/delivery/offers/:shopOrderId/accept; PATCH /api/delivery/orders/:shopOrderId/verify; PATCH /api/delivery/profile; PATCH /api/delivery/password.
 - Shared auth: POST /api/auth/login, /forgot-password and /reset-password; GET /api/auth/me; POST /api/auth/logout.
 - Customer order tracking continues to use the existing customer-owned order APIs. Delivery OTP is sent to the customer's registered email, not exposed in API responses.
