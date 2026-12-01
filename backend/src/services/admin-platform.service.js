@@ -70,7 +70,7 @@ async function setUserStatus({ userId, isActive, actorId, ipAddress }) {
   try {
     await session.withTransaction(async () => {
       const user = await User.findOne({ _id: userId, role: { $in: ['customer', 'shop_owner', 'delivery_boy'] } }).select('+tokenVersion').session(session);
-      if (!user) throw new AppError('Customer or shop owner not found.', 404);
+      if (!user) throw new AppError('Account not found or role cannot be managed here.', 404);
       if (user.isActive === isActive) { result = user.toSafeObject(); return; }
       user.isActive = isActive;
       user.tokenVersion += 1;
