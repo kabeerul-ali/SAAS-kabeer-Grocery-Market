@@ -32,7 +32,7 @@ const verifyDeliverySchema = request(
 );
 const updateDeliveryProfileSchema = request(z.object({
   name: z.string().trim().min(2).max(100),
-  phone: z.string().trim().min(7).max(20).optional(),
+  phone,
 }));
 const changeDeliveryPasswordSchema = request(z.object({
   currentPassword: z.string().min(1).max(72),
