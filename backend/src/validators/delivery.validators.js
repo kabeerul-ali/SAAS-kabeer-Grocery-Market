@@ -27,6 +27,15 @@ const assignDeliverySchema = request(
 const deliveryOrderListSchema = request(z.object({}).optional(), z.object({}), z.object({
   status: z.enum(['active', 'completed', 'all']).default('active'),
 }));
+const presenceSchema = request(z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  availability: z.enum(['available', 'offline']),
+}));
+const acceptDeliveryOfferSchema = request(
+  z.object({}).optional(),
+  z.object({ shopOrderId: objectId }),
+);
 const verifyDeliverySchema = request(
   z.object({ otp: z.string().regex(/^\d{6}$/, 'Delivery OTP must contain 6 digits') }),
   z.object({ shopOrderId: objectId }),
@@ -34,7 +43,7 @@ const verifyDeliverySchema = request(
 
 module.exports = {
   createDeliveryBoySchema, listDeliveryBoysSchema, assignDeliverySchema,
-  deliveryOrderListSchema, verifyDeliverySchema,
+  deliveryOrderListSchema, verifyDeliverySchema, presenceSchema, acceptDeliveryOfferSchema,
   updateDeliveryProfileSchema: updateProfileSchema,
   changeDeliveryPasswordSchema: changePasswordSchema,
 };
