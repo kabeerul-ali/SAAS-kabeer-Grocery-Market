@@ -32,6 +32,11 @@ const shopOrderSchema = new mongoose.Schema({
   deliveryOtpExpiresAt: { type: Date, select: false },
   deliveryOtpAttempts: { type: Number, default: 0, select: false },
   deliveryOtpEmailStatus: { type: String, enum: ['not_sent', 'sent', 'failed'], default: 'not_sent' },
+  deliveryOfferIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  deliveryOfferStatus: { type: String, enum: ['none', 'waiting', 'open', 'accepted', 'expired'], default: 'none', index: true },
+  deliveryOfferExpiresAt: { type: Date, default: null, index: true },
+  deliveryOfferedAt: { type: Date, default: null },
+  deliveryOfferRadiusMeters: { type: Number, default: null },
   deliveredAt: Date,
   cancelledAt: Date,
 }, { timestamps: true, versionKey: false });
