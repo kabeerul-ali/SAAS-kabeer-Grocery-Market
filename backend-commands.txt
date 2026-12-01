@@ -1,5 +1,5 @@
 # Backend commands
-# Pull the latest repository changes from the project root: git pull origin main
+# Pull the active feature branch from the project root; never merge it into main without approval.
 # Run all backend commands from: backend/
 
 npm install
@@ -209,3 +209,30 @@ npm start
 # POST /api/auth/register/verify-otp JSON: { email, otp }
 # OTP is hashed, expires after 10 minutes, and is limited to 5 verification attempts.
 # Run npm test after pulling; signup verification requires a reachable SMTP inbox.
+
+
+# Phase 17 — Delivery partner and OTP-verified fulfillment
+# Git commands from repository root (do not merge into main):
+# git fetch origin
+# git switch --track -c feature/delivery-boy-otp origin/feature/delivery-boy-otp
+# If the local branch already exists: git switch feature/delivery-boy-otp && git pull origin feature/delivery-boy-otp
+# Run the following from backend/:
+npm test
+npm run dev
+# Existing environment values are reused: JWT_SECRET and EMAIL_HOST/EMAIL_PORT/EMAIL_USER/EMAIL_PASS.
+# No new npm dependencies or environment variables.
+# Admin (admin Bearer token):
+# GET  /api/admin/delivery-boys?status=all|active|inactive&page=1&limit=50
+# POST /api/admin/delivery-boys JSON: { "name":"Partner Name", "email":"partner@example.com", "phone":"9876543210" }
+# POST /api/admin/orders/<shopOrderId>/assign-delivery JSON: { "deliveryBoyId":"<userId>" }
+# Reassigning the same partner rotates the 6-digit customer OTP and sends a fresh email.
+# Delivery partner (delivery_boy Bearer token):
+# GET   /api/delivery/dashboard
+# GET   /api/delivery/orders?status=active|completed|all
+# PATCH /api/delivery/orders/<shopOrderId>/verify JSON: { "otp":"123456" }
+# PATCH /api/delivery/profile JSON: { "name":"Partner Name", "phone":"9876543210" }
+# PATCH /api/delivery/password JSON: { "currentPassword":"...", "newPassword":"..." }
+# Admin provisions accounts; the invitation email asks the partner to use Forgot password to set a password.
+# Delivery OTP is emailed to the customer's registered address after assignment, expires in 24 hours,
+# and allows at most five incorrect attempts. Shop owner/admin cannot set delivered status directly.
+# MongoDB replica-set/sharded cluster is required for transactional assignment and OTP completion.
