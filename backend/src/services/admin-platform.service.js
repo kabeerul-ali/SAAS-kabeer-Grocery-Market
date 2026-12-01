@@ -172,6 +172,7 @@ function getPlatformSettings() {
       initialOrderQuotaRupees: number('SHOP_ORDER_QUOTA', 10000),
       quotaResetPercent: number('SHOP_QUOTA_RESET_PERCENT', 2),
       shopSearchRadiusKm: number('SHOP_SEARCH_RADIUS_KM', 5),
+      deliveryMatchRadiusKm: number('DELIVERY_MATCH_RADIUS_KM', 5),
     },
     note: 'These values are currently controlled by backend environment configuration. Changes require a server restart; database-backed audited settings are not enabled yet.',
   };
