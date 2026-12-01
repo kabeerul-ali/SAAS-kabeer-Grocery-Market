@@ -579,6 +579,7 @@ async function changePassword(deliveryBoyId, data) {
     throw new AppError('Your current password is incorrect.', 400);
   }
   user.password = data.newPassword;
+  user.deliveryAvailability = 'offline';
   user.tokenVersion += 1;
   await user.save();
   return { requiresLogin: true };
