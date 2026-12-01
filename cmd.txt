@@ -54,11 +54,12 @@ The platform must support different types of grocery-related businesses, includi
 
 Every shop operates independently but follows the platform's centralized business rules. The platform has four authenticated roles: administrator, shop owner, customer and delivery partner. Delivery partner permissions and fulfillment rules are defined in Phase 17.
 
-The marketplace will have three primary stakeholders:
+The marketplace has four primary account roles:
 
 1. Platform Administrator
 2. Shop Owner
 3. Customer
+4. Delivery Partner
 
 Each stakeholder must have separate permissions, dashboards and workflows.
 
