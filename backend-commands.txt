@@ -211,31 +211,37 @@ npm start
 # Run npm test after pulling; signup verification requires a reachable SMTP inbox.
 
 
-# Phase 17 — Delivery partner and OTP-verified fulfillment
+# Phase 17/18 — Automatic nearby delivery partner matching and OTP fulfillment
 # Git commands from repository root (do not merge into main):
 # git fetch origin
-# git switch --track -c feature/delivery-boy-otp origin/feature/delivery-boy-otp
-# If the local branch already exists: git switch feature/delivery-boy-otp && git pull origin feature/delivery-boy-otp
+# git switch --track -c feature/automatic-nearby-delivery origin/feature/automatic-nearby-delivery
+# If the local branch already exists: git switch feature/automatic-nearby-delivery && git pull origin feature/automatic-nearby-delivery
 # Run the following from backend/:
 npm test
 npm run dev
-# Existing environment values are reused: JWT_SECRET and EMAIL_HOST/EMAIL_PORT/EMAIL_USER/EMAIL_PASS.
-# No new npm dependencies or environment variables.
+# Existing JWT_SECRET and EMAIL_* settings are reused. No new dependencies or secrets.
+# Optional matching settings in backend/.env (defaults shown):
+# DELIVERY_MATCH_RADIUS_KM=5
+# DELIVERY_OFFER_TTL_SECONDS=90
+# DELIVERY_LOCATION_MAX_AGE_SECONDS=120
 # Admin (admin Bearer token):
 # GET  /api/admin/delivery-boys?status=all|active|inactive&page=1&limit=50
 # POST /api/admin/delivery-boys JSON: { "name":"Partner Name", "email":"partner@example.com", "phone":"9876543210" }
-# POST /api/admin/orders/<shopOrderId>/assign-delivery JSON: { "deliveryBoyId":"<userId>" }
-# Reassigning the same partner rotates the 6-digit customer OTP and sends a fresh email.
+# Shop owner marks a ShopOrder shipped; backend automatically broadcasts nearby offers.
 # Delivery partner (delivery_boy Bearer token):
-# GET   /api/delivery/dashboard
-# GET   /api/delivery/orders?status=active|completed|all
+# GET   /api/delivery/dashboard  (summary, offers and active deliveries in one call)
+# PATCH /api/delivery/presence JSON: { "latitude":28.4, "longitude":77.3, "availability":"available"|"offline" }
+# POST  /api/delivery/offers/<shopOrderId>/accept (first successful accept atomically wins)
+# GET   /api/delivery/orders?status=completed
 # PATCH /api/delivery/orders/<shopOrderId>/verify JSON: { "otp":"123456" }
 # PATCH /api/delivery/profile JSON: { "name":"Partner Name", "phone":"9876543210" }
 # PATCH /api/delivery/password JSON: { "currentPassword":"...", "newPassword":"..." }
 # Admin provisions accounts; the invitation email asks the partner to use Forgot password to set a password.
 # Delivery OTP is emailed to the customer's registered address after assignment, expires in 24 hours,
 # and allows at most five incorrect attempts. Shop owner/admin cannot set delivered status directly.
-# MongoDB replica-set/sharded cluster is required for transactional assignment and OTP completion.
+# Location is shared only while online; browser sends updates after 100 m or 45 seconds.
+# Offers expire after 90 seconds by default; location is considered stale after 120 seconds.
+# MongoDB replica-set/sharded cluster is required for atomic first-accept and OTP completion.
 
 # Local delivery partner test account (development only; run from backend/)
 # Add these values to backend/.env (never commit the real password):
