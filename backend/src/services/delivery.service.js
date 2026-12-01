@@ -139,14 +139,24 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
   await ShopOrder.updateOne({ _id: assignment.id, deliveryBoy: deliveryBoy._id }, {
     $set: { deliveryOtpEmailStatus: emailSent ? 'sent' : 'failed' },
   });
-  notificationService.notifyUser({
-    userId: assignment.customerId, type: 'delivery_assigned',
-    title: 'Your order is out for delivery',
-    message: 'A delivery partner has been assigned. Your one-time verification code has been sent to your registered email. Share it only after receiving the order.',
-    metadata: { shopOrderId: assignment.id, orderId: assignment.orderId },
-    dedupeKey: `delivery-assigned:${assignment.id}:${assignment.assignedAt.getTime()}`,
-    sendEmail: false,
-  }).catch((error) => console.error('Delivery assignment notification failed:', error.message));
+  notificationService.notifyUsers([
+    {
+      userId: assignment.customerId, type: 'delivery_assigned',
+      title: 'Your order is out for delivery',
+      message: 'A delivery partner has been assigned. Your one-time verification code has been sent to your registered email. Share it only after receiving the order.',
+      metadata: { shopOrderId: assignment.id, orderId: assignment.orderId },
+      dedupeKey: `delivery-assigned:${assignment.id}:${assignment.assignedAt.getTime()}:customer`,
+      sendEmail: false,
+    },
+    {
+      userId: deliveryBoy._id, type: 'delivery_assigned',
+      title: 'New delivery assigned',
+      message: 'A new marketplace delivery has been added to your delivery dashboard.',
+      metadata: { shopOrderId: assignment.id, orderId: assignment.orderId },
+      dedupeKey: `delivery-assigned:${assignment.id}:${assignment.assignedAt.getTime()}:partner`,
+      sendEmail: false,
+    },
+  ]).catch((error) => console.error('Delivery assignment notification failed:', error.message));
 
   return {
     shopOrderId: assignment.id,
