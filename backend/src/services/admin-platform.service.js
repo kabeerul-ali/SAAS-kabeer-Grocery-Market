@@ -74,7 +74,11 @@ async function setUserStatus({ userId, isActive, actorId, ipAddress }) {
       if (user.isActive === isActive) { result = user.toSafeObject(); return; }
       user.isActive = isActive;
       user.tokenVersion += 1;
-      if (user.role === 'delivery_boy') user.deliveryAvailability = 'offline';
+      if (user.role === 'delivery_boy') {
+        user.deliveryAvailability = 'offline';
+        user.location = undefined;
+        user.lastLocationAt = null;
+      }
       await user.save({ session });
       let shop = null;
       if (user.role === 'shop_owner') {
