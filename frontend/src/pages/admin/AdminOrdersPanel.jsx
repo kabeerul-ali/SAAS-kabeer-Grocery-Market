@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import '../owner/orders.css';
+import './delivery-assignment.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
 const labels = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Awaiting delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
