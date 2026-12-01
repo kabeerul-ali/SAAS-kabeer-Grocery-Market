@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import NotificationCenter from '../../components/NotificationCenter';
@@ -6,12 +6,40 @@ import './delivery.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
 const dateTime = (value) => value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+const distanceLabel = (meters) => meters == null ? 'Distance unavailable' : meters < 1000 ? meters + ' m from shop' : (meters / 1000).toFixed(1) + ' km from shop';
+
+function getCurrentPosition() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Your browser does not support location access.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+      () => reject(new Error('Location permission is required to receive nearby delivery offers.')),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+    );
+  });
+}
+
+function distanceBetween(a, b) {
+  const radians = (degrees) => degrees * Math.PI / 180;
+  const dLat = radians(b.latitude - a.latitude);
+  const dLng = radians(b.longitude - a.longitude);
+  const value = Math.sin(dLat / 2) ** 2
+    + Math.cos(radians(a.latitude)) * Math.cos(radians(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+}
 
 export default function DeliveryDashboardPage() {
   const { user, token, logout, updateUser } = useAuth();
   const [tab, setTab] = useState('active');
   const [summary, setSummary] = useState({ activeDeliveries: 0, todayAssigned: 0, completedToday: 0, completedTotal: 0 });
   const [deliveries, setDeliveries] = useState([]);
+  const [offers, setOffers] = useState([]);
+  const [availability, setAvailability] = useState('offline');
+  const [matchingRadius, setMatchingRadius] = useState(5000);
+  const [locationStatus, setLocationStatus] = useState('Location is off');
   const [otpValues, setOtpValues] = useState({});
   const [profile, setProfile] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [password, setPassword] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -19,27 +47,136 @@ export default function DeliveryDashboardPage() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const locationWatchRef = useRef(null);
+  const lastSentLocationRef = useRef(null);
 
   const load = useCallback(async (nextTab) => {
     const selectedTab = nextTab || tab;
-    setLoading(true); setError('');
+    setLoading(true);
+    setError('');
     try {
-      const results = await Promise.all([
-        apiRequest('/delivery/dashboard', { token }),
-        apiRequest('/delivery/orders?status=' + (selectedTab === 'completed' ? 'completed' : 'active'), { token }),
-      ]);
-      setSummary(results[0].data.summary);
-      setDeliveries(results[1].data);
-    } catch (requestError) { setError(requestError.message); }
-    finally { setLoading(false); }
+      if (selectedTab === 'completed') {
+        const result = await apiRequest('/delivery/orders?status=completed', { token });
+        setDeliveries(result.data || []);
+      } else {
+        const result = await apiRequest('/delivery/dashboard', { token });
+        setSummary(result.data.summary);
+        setDeliveries(result.data.deliveries || []);
+        setOffers(result.data.offers || []);
+        const nextAvailability = result.data.presence?.deliveryAvailability || 'offline';
+        setAvailability(nextAvailability);
+        setMatchingRadius(result.data.matchingRadiusMeters || 5000);
+        if (nextAvailability === 'available') setLocationStatus('Sharing live location securely');
+        else if (nextAvailability === 'busy') setLocationStatus('You have an active parcel');
+        else setLocationStatus('Location is off');
+      }
+    } catch (requestError) {
+      setError(requestError.message || 'Could not load your delivery dashboard.');
+    } finally {
+      setLoading(false);
+    }
   }, [tab, token]);
 
   useEffect(() => {
     if (tab === 'profile') return undefined;
     let active = true;
-    Promise.resolve().then(() => { if (active) return load(tab); });
+    const refresh = () => { if (active) load(tab); };
+    refresh();
+    if (tab !== 'completed') {
+      const interval = window.setInterval(refresh, 20000);
+      return () => { active = false; window.clearInterval(interval); };
+    }
     return () => { active = false; };
   }, [load, tab]);
+
+  useEffect(() => () => {
+    if (locationWatchRef.current !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(locationWatchRef.current);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (availability !== 'available' || tab === 'profile' || !navigator.geolocation) return undefined;
+    const watchId = navigator.geolocation.watchPosition(async (position) => {
+      const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      const previous = lastSentLocationRef.current;
+      const moved = !previous || distanceBetween(previous, next) >= 100;
+      const elapsed = !previous || Date.now() - previous.sentAt >= 45000;
+      if (!moved && !elapsed) return;
+      lastSentLocationRef.current = { ...next, sentAt: Date.now() };
+      try {
+        await apiRequest('/delivery/presence', {
+          method: 'PATCH', token,
+          body: { ...next, availability: 'available' },
+        });
+        setLocationStatus('Live location updated');
+      } catch (requestError) {
+        setLocationStatus(requestError.message || 'Could not update your location');
+      }
+    }, () => setLocationStatus('Location access paused. Enable location to receive offers.'), {
+      enableHighAccuracy: true, maximumAge: 15000, timeout: 20000,
+    });
+    locationWatchRef.current = watchId;
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+      locationWatchRef.current = null;
+    };
+  }, [availability, tab, token]);
+
+  async function toggleAvailability() {
+    setBusy('presence');
+    setError('');
+    setNotice('');
+    try {
+      if (availability === 'available') {
+        const coords = lastSentLocationRef.current || await getCurrentPosition();
+        await apiRequest('/delivery/presence', {
+          method: 'PATCH', token,
+          body: { latitude: coords.latitude, longitude: coords.longitude, availability: 'offline' },
+        });
+        setAvailability('offline');
+        setOffers([]);
+        setLocationStatus('You are offline');
+        setNotice('You will not receive new delivery offers.');
+      } else {
+        const coords = await getCurrentPosition();
+        await apiRequest('/delivery/presence', {
+          method: 'PATCH', token,
+          body: { ...coords, availability: 'available' },
+        });
+        lastSentLocationRef.current = { ...coords, sentAt: Date.now() };
+        setAvailability('available');
+        setLocationStatus('Sharing live location securely');
+        setNotice('You are online. Nearby shops can now send you delivery offers.');
+        if ('Notification' in window && Notification.permission === 'default') {
+          await Notification.requestPermission();
+        }
+        await load('active');
+      }
+    } catch (requestError) {
+      setError(requestError.message || 'Could not change your availability.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function acceptOffer(offer) {
+    setBusy(offer.id);
+    setError('');
+    setNotice('');
+    try {
+      const result = await apiRequest('/delivery/offers/' + offer.id + '/accept', { method: 'POST', token });
+      setNotice(result.message || 'Delivery accepted.');
+      setAvailability('busy');
+      setOffers((current) => current.filter((item) => item.id !== offer.id));
+      await load('active');
+    } catch (requestError) {
+      setError(requestError.message || 'This parcel was already accepted or has expired.');
+      await load('active');
+    } finally {
+      setBusy('');
+    }
+  }
 
   async function confirmDelivery(order) {
     const otp = String(otpValues[order.id] || '').trim();
@@ -49,7 +186,7 @@ export default function DeliveryDashboardPage() {
       const result = await apiRequest('/delivery/orders/' + order.id + '/verify', { method: 'PATCH', token, body: { otp } });
       setNotice(result.message || 'Delivery confirmed successfully.');
       setOtpValues((current) => ({ ...current, [order.id]: '' }));
-      await load(tab);
+      await load('active');
     } catch (requestError) { setError(requestError.message); }
     finally { setBusy(''); }
   }
@@ -86,7 +223,15 @@ export default function DeliveryDashboardPage() {
         <div className="delivery-account"><NotificationCenter token={token} /><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
       </header>
       <section className="delivery-content">
-        <div className="delivery-heading"><div><span className="eyebrow">DELIVERY WORKSPACE</span><h1>Good day, {user?.name?.split(' ')[0] || 'Partner'}!</h1><p>All your assigned deliveries from every marketplace shop, in one place.</p></div><button type="button" className="delivery-refresh" onClick={() => load(tab)} disabled={loading}>↻ Refresh</button></div>
+        <div className="delivery-heading">
+          <div><span className="eyebrow">DELIVERY WORKSPACE</span><h1>Good day, {user?.name?.split(' ')[0] || 'Partner'}!</h1><p>Go online to receive nearby shop parcels. The first partner to accept gets the delivery.</p></div>
+          <div className="delivery-presence-actions">
+            <span className={'delivery-presence-state ' + availability}>{availability === 'available' ? '● Online' : availability === 'busy' ? '● On delivery' : '● Offline'}</span>
+            <button type="button" className="delivery-refresh" onClick={() => load(tab)} disabled={loading}>↻ Refresh</button>
+            {availability !== 'busy' && <button type="button" className="delivery-online-button" onClick={toggleAvailability} disabled={busy === 'presence'}>{busy === 'presence' ? 'Updating…' : availability === 'available' ? 'Go offline' : 'Go online'}</button>}
+          </div>
+        </div>
+        <p className="delivery-location-note">{locationStatus}{availability === 'available' ? ' · Matching radius ' + (matchingRadius / 1000).toFixed(1) + ' km' : ''}</p>
         <div className="delivery-stat-grid">
           <article><span>Active deliveries</span><strong>{summary.activeDeliveries}</strong><small>Assigned and awaiting OTP confirmation</small></article>
           <article><span>Assigned today</span><strong>{summary.todayAssigned}</strong><small>New deliveries for today (IST)</small></article>
@@ -106,7 +251,7 @@ export default function DeliveryDashboardPage() {
               <span className="eyebrow">PERSONAL DETAILS</span><h2>Your profile</h2><p>Keep your contact details up to date for platform operations.</p>
               <label>Full name<input value={profile.name} onChange={(event) => setProfile((current) => ({ ...current, name: event.target.value }))} minLength={2} maxLength={100} required /></label>
               <label>Email address<input value={user?.email || ''} disabled /></label>
-              <label>Phone number<input inputMode="numeric" pattern="[6-9][0-9]{9}" value={profile.phone} onChange={(event) => setProfile((current) => ({ ...current, phone: event.target.value.replace(/\D/g, "").slice(0, 10) }))} minLength={10} maxLength={10} /></label>
+              <label>Phone number<input inputMode="numeric" pattern="[6-9][0-9]{9}" value={profile.phone} onChange={(event) => setProfile((current) => ({ ...current, phone: event.target.value.replace(/\D/g, '').slice(0, 10) }))} minLength={10} maxLength={10} /></label>
               <button type="submit" disabled={busy === 'profile'}>{busy === 'profile' ? 'Saving…' : 'Save profile'}</button>
             </form>
             <form className="delivery-panel" onSubmit={changePassword}>
@@ -119,8 +264,20 @@ export default function DeliveryDashboardPage() {
           </div>
         ) : (
           <section className="delivery-list-section">
-            <div className="delivery-list-heading"><div><span className="eyebrow">{tab === 'completed' ? 'DELIVERY HISTORY' : 'YOUR CURRENT ROUTE'}</span><h2>{tab === 'completed' ? 'Completed deliveries' : 'Assigned deliveries'}</h2><p>{tab === 'completed' ? 'Orders you have successfully delivered after customer OTP verification.' : 'Reach the customer and ask for the OTP only after handing over the complete order.'}</p></div></div>
-            {loading ? <div className="delivery-empty">Loading your deliveries…</div> : deliveries.length === 0 ? <div className="delivery-empty"><strong>{tab === 'completed' ? 'No completed deliveries yet' : 'No deliveries assigned right now'}</strong><span>{tab === 'completed' ? 'Your verified delivery history will appear here.' : 'When the administrator assigns an order to you, it will appear here automatically.'}</span></div> :
+            {tab === 'active' && (
+              <div className="delivery-offer-section">
+                <div className="delivery-list-heading"><div><span className="eyebrow">LIVE NEARBY REQUESTS</span><h2>Available shop parcels</h2><p>Every nearby online partner gets the offer. The first successful accept claims it; everyone else loses the offer automatically.</p></div><span className="delivery-offer-count">{offers.length} open</span></div>
+                {offers.length === 0 ? <div className="delivery-empty compact"><strong>No nearby parcels right now</strong><span>Stay online. New requests appear automatically when a nearby shop marks an order ready for delivery.</span></div> :
+                  <div className="delivery-offer-list">{offers.map((offer) => (
+                    <article className="delivery-offer-card" key={offer.id}>
+                      <div><span className="eyebrow">{offer.orderNumber || 'NEW SHOP PARCEL'}</span><h3>{offer.shopName}</h3><p>{distanceLabel(offer.distanceMeters)} · {offer.itemCount} item type(s)</p><small>{offer.shopAddress}</small></div>
+                      <div className="delivery-offer-action"><strong>{money(offer.subtotal)}</strong><small>COD order value</small><button type="button" onClick={() => acceptOffer(offer)} disabled={busy === offer.id || availability !== 'available'}>{busy === offer.id ? 'Claiming…' : 'Accept delivery'}</button><small>Offer closes {dateTime(offer.expiresAt)}</small></div>
+                    </article>
+                  ))}</div>}
+              </div>
+            )}
+            <div className="delivery-list-heading"><div><span className="eyebrow">{tab === 'completed' ? 'DELIVERY HISTORY' : 'YOUR CURRENT ROUTE'}</span><h2>{tab === 'completed' ? 'Completed deliveries' : 'My assigned deliveries'}</h2><p>{tab === 'completed' ? 'Orders you have successfully delivered after customer OTP verification.' : 'Collect the parcel from the shop, deliver it to the customer and verify the OTP.'}</p></div></div>
+            {loading ? <div className="delivery-empty">Loading your deliveries…</div> : deliveries.length === 0 ? <div className="delivery-empty"><strong>{tab === 'completed' ? 'No completed deliveries yet' : 'No deliveries assigned right now'}</strong><span>{tab === 'completed' ? 'Your verified delivery history will appear here.' : 'When you accept a nearby parcel, it will appear here.'}</span></div> :
               <div className="delivery-order-list">{deliveries.map((order) => (
                 <article className="delivery-order-card" key={order.id}>
                   <div className="delivery-order-top"><div><span className="eyebrow">{order.orderNumber || 'SHOP ORDER'}</span><h3>{order.shopName}</h3><small>Assigned {dateTime(order.assignedAt)}</small></div><span className={'delivery-status ' + order.status}>{order.status === 'delivered' ? 'Delivered' : 'Out for delivery'}</span></div>
