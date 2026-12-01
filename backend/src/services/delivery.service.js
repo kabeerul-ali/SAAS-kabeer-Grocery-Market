@@ -173,8 +173,8 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
 }
 
 
-const OFFER_TTL_MS = 90 * 1000;
-const LOCATION_FRESH_MS = 2 * 60 * 1000;
+const OFFER_TTL_MS = Math.max(30, Math.min(300, Number(process.env.DELIVERY_OFFER_TTL_SECONDS) || 90)) * 1000;
+const LOCATION_FRESH_MS = Math.max(60, Math.min(300, Number(process.env.DELIVERY_LOCATION_MAX_AGE_SECONDS) || 120)) * 1000;
 const MAX_NEARBY_PARTNERS = 50;
 
 function matchRadiusMeters() {
