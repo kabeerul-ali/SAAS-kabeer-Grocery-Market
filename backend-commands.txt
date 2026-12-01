@@ -241,7 +241,7 @@ npm run dev
 # Add these values to backend/.env (never commit the real password):
 # SEED_DELIVERY_BOY_NAME=Demo Delivery Partner
 # SEED_DELIVERY_BOY_EMAIL=delivery_boy@gmail.com
-# SEED_DELIVERY_BOY_PASSWORD=mmmmmmmm
+# SEED_DELIVERY_BOY_PASSWORD=<set-your-local-test-password>
 # The seed refuses NODE_ENV=production, production-looking DB names and non-delivery roles.
 # It creates the account or refreshes its password and invalidates existing sessions.
 npm run seed:delivery-boy
