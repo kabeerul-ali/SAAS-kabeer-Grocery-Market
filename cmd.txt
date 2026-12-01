@@ -1357,7 +1357,7 @@ This phase adds a fourth account role, delivery_boy, and supersedes the earlier 
 ## Security, data and testing
 - User adds deliveryAvailability, GeoJSON live location and lastLocationAt with a 2dsphere index. ShopOrder adds offer recipient IDs, offer status/expiry/radius, assigned partner, assignment timestamp, HMAC OTP hash, expiry, attempt counter and email delivery status.
 - Optional configuration: DELIVERY_MATCH_RADIUS_KM (default 5), DELIVERY_OFFER_TTL_SECONDS (default 90), DELIVERY_LOCATION_MAX_AGE_SECONDS (default 120). No new npm dependencies or secrets. Reuse JWT_SECRET and existing EMAIL_* settings.
-- Location is private and only used for server-side matching; offer recipients see only the shop and distance until they win the claim. Never expose customer contact/address before assignment.
+- Location is private and only used for server-side matching; offer recipients see only the shop and distance until they win the claim. Exact GPS coordinates are cleared when a partner goes offline, logs out, changes password or is deactivated. Never expose customer contact/address before assignment.
 - Verify role isolation, location validation/freshness, radius filtering, online/offline state, no duplicate offer spam, offer expiry/renewal, first-accept race, one active delivery per partner, loser notification, OTP expiry/attempt limits, wrong partner rejection, transactional parent recalculation and no direct owner/admin delivery completion.
 - MongoDB replica-set/sharded transactions are required for assignment/audit and delivery completion.
 
