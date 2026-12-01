@@ -25,3 +25,15 @@ test('delivery matching radius defaults to five kilometres and clamps unsafe val
   if (original === undefined) delete process.env.DELIVERY_MATCH_RADIUS_KM;
   else process.env.DELIVERY_MATCH_RADIUS_KM = original;
 });
+
+test('delivery presence validation requires bounded GPS coordinates and an explicit state', () => {
+  const { presenceSchema } = require('../validators/delivery.validators');
+  const valid = { body: { latitude: 28.4, longitude: 77.3, availability: 'available' }, params: {}, query: {} };
+  assert.equal(presenceSchema.parse(valid).body.availability, 'available');
+  assert.throws(() => presenceSchema.parse({
+    body: { latitude: 120, longitude: 77.3, availability: 'available' }, params: {}, query: {},
+  }));
+  assert.throws(() => presenceSchema.parse({
+    body: { latitude: 28.4, longitude: 77.3, availability: 'busy' }, params: {}, query: {},
+  }));
+});
