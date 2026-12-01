@@ -65,6 +65,8 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
       customer: order.customer ? { name: order.customer.name, email: order.customer.email, phone: order.customer.phone } : null,
       deliveryAddress: order.deliveryAddress, createdAt: order.createdAt,
       deliveryBoy: order.deliveryBoy ? { id: String(order.deliveryBoy._id), name: order.deliveryBoy.name, phone: order.deliveryBoy.phone || null } : null,
+      deliveryOfferStatus: order.deliveryOfferStatus || 'none',
+      deliveryOfferCount: (order.deliveryOfferIds || []).length,
     })),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
   };
@@ -248,6 +250,8 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
       ownerName: child.owner?.name || '', ownerEmail: child.owner?.email || '',
       status: child.status, paymentStatus: child.paymentStatus,
       deliveryBoy: child.deliveryBoy ? { id: String(child.deliveryBoy._id), name: child.deliveryBoy.name, phone: child.deliveryBoy.phone || null } : null,
+      deliveryOfferStatus: child.deliveryOfferStatus || 'none',
+      deliveryOfferCount: (child.deliveryOfferIds || []).length,
       subtotal: child.subtotalPaise / 100,
     });
   }
