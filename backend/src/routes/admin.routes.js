@@ -30,7 +30,6 @@ router.patch('/shops/:shopId/reject', validate(rejectShopSchema), asyncHandler(c
 router.get('/delivery-boys', validate(deliveryValidators.listDeliveryBoysSchema), asyncHandler(deliveryController.list));
 router.post('/delivery-boys', validate(deliveryValidators.createDeliveryBoySchema), asyncHandler(deliveryController.create));
 router.get('/orders', validate(adminOrderListSchema), asyncHandler(orderController.list));
-router.post('/orders/:shopOrderId/assign-delivery', validate(deliveryValidators.assignDeliverySchema), asyncHandler(deliveryController.assign));
 router.patch('/orders/:shopOrderId/status', validate(ownerOrderStatusSchema), asyncHandler(orderController.updateStatus));
 
 module.exports = router;
