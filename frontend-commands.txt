@@ -147,6 +147,15 @@ npm run dev
 # Test desktop and mobile widths, online/offline controls, browser location permission, radius matching, offer expiry, concurrent first-accept race, inactive account rejection, wrong/expired OTP, 5-attempt limit and multi-shop orders.
 
 
+
+# Owner dashboard UX branch setup (run from repository root):
+git fetch origin
+# First checkout:
+git switch --track -c feature/owner-dashboard-ux origin/feature/owner-dashboard-ux
+# If already checked out:
+git switch feature/owner-dashboard-ux
+git pull origin feature/owner-dashboard-ux
+
 # Phase 19 — Shop owner workspace UX refresh (run from frontend/)
 npm run lint
 npm run build
