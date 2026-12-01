@@ -352,7 +352,7 @@ async function listDeliveryOffers(deliveryBoyId) {
     status: 'shipped', deliveryBoy: null, deliveryOfferStatus: 'open',
     deliveryOfferExpiresAt: { $gt: now }, deliveryOfferIds: deliveryBoyId,
   }).populate('shop', 'name address location').populate('order', 'orderNumber')
-    .sort({ deliveryOfferedAt: -1 }).limit(20).lean();
+    .sort({ deliveryOfferedAt: -1 }).lean();
   return offers.map((order) => ({
     id: String(order._id), orderNumber: order.order?.orderNumber || '',
     shopName: order.shop?.name || 'Nearby shop', shopAddress: order.shop?.address || '',
