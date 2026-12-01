@@ -1,0 +1,6 @@
+.admin-delivery-assignment { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px; padding:10px; border-radius:9px; background:#f2f7f3; }
+.admin-delivery-assignment span { color:#526359; font-size:12px; font-weight:700; }
+.admin-delivery-assignment select { min-width:190px; max-width:100%; padding:8px 10px; border:1px solid #d6e1d8; border-radius:8px; background:#fff; color:#24352b; font:inherit; font-size:12px; }
+.admin-delivery-assignment button { padding:8px 11px; border:0; border-radius:8px; background:#176b45; color:#fff; font-size:12px; font-weight:750; cursor:pointer; }
+.admin-delivery-assignment button:disabled { opacity:.5; cursor:not-allowed; }
+@media(max-width:560px) { .admin-delivery-assignment { align-items:stretch; flex-direction:column; } .admin-delivery-assignment select,.admin-delivery-assignment button { width:100%; max-width:none; } }
