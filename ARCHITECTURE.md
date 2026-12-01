@@ -129,3 +129,8 @@ Each phase must be verified before advancing. External integrations remain crede
 - COD collection remains independent and shop-owner controlled after delivery. A multi-shop parent order becomes delivered only when every non-cancelled ShopOrder is delivered.
 - Admin can provision, list and deactivate partner accounts; the admin order monitor displays offer and claim state but does not perform normal assignment. Partner dashboard combines active deliveries, nearby offers and stats in one API request; it polls at a modest interval and uses browser notifications while open when permitted. Background push while the dashboard is closed is not part of this version. Location writes are sent after 100 m movement or 60 seconds.
 - DELIVERY_MATCH_RADIUS_KM, DELIVERY_OFFER_TTL_SECONDS and DELIVERY_LOCATION_MAX_AGE_SECONDS are optional environment settings with safe defaults. No new dependencies or secrets. MongoDB replica-set/sharded transaction support is required.
+
+
+## Shop owner workspace presentation
+
+The owner dashboard is a frontend-only section workspace with Overview, Products & stock, Orders, Finances and Shop settings views. Product and shop-profile editing use dialogs; order, inventory, COD and quota actions retain their existing API contracts. Navigation and page-level mounting are client presentation concerns only. No backend module, route, schema, authorization rule or marketplace business calculation is altered by this refinement.
