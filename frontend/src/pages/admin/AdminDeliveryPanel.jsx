@@ -61,7 +61,7 @@ export default function AdminDeliveryPanel() {
         <div><span className="eyebrow">NEW DELIVERY PARTNER</span><h3>Create an account</h3><p>The partner receives an email and sets their own password using Forgot password. No public delivery-boy signup is exposed.</p></div>
         <label>Full name<input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} minLength={2} maxLength={100} required /></label>
         <label>Email address<input type="email" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} maxLength={254} required /></label>
-        <label>Phone number<input inputMode="numeric" pattern="[6-9][0-9]{9}" value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value.replace(/\\D/g, "").slice(0, 10) }))} minLength={10} maxLength={10} /></label>
+        <label>Phone number<input inputMode="numeric" pattern="[6-9][0-9]{9}" value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value.replace(/\D/g, "").slice(0, 10) }))} minLength={10} maxLength={10} /></label>
         <button type="submit" disabled={busy === 'create'}>{busy === 'create' ? 'Creating…' : 'Create delivery account'}</button>
       </form>
       <section className="admin-panel admin-delivery-list">
