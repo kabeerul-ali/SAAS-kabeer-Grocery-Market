@@ -343,7 +343,9 @@ async function updatePresence(deliveryBoyId, { latitude, longitude, availability
 
 async function listDeliveryOffers(deliveryBoyId) {
   const now = new Date();
-  const user = await User.findById(deliveryBoyId).select('location').lean();
+  const user = await User.findById(deliveryBoyId).select('location deliveryAvailability lastLocationAt').lean();
+  if (!user || user.deliveryAvailability !== 'available' || !user.lastLocationAt
+    || Date.now() - new Date(user.lastLocationAt).getTime() >= LOCATION_FRESH_MS) return [];
   const offers = await ShopOrder.find({
     status: 'shipped', deliveryBoy: null, deliveryOfferStatus: 'open',
     deliveryOfferExpiresAt: { $gt: now }, deliveryOfferIds: deliveryBoyId,
