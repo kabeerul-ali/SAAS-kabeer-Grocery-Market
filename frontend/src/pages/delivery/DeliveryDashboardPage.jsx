@@ -101,7 +101,7 @@ export default function DeliveryDashboardPage() {
               <span className="eyebrow">PERSONAL DETAILS</span><h2>Your profile</h2><p>Keep your contact details up to date for platform operations.</p>
               <label>Full name<input value={profile.name} onChange={(event) => setProfile((current) => ({ ...current, name: event.target.value }))} minLength={2} maxLength={100} required /></label>
               <label>Email address<input value={user?.email || ''} disabled /></label>
-              <label>Phone number<input inputMode="numeric" pattern="[6-9][0-9]{9}" value={profile.phone} onChange={(event) => setProfile((current) => ({ ...current, phone: event.target.value.replace(/\\D/g, "").slice(0, 10) }))} minLength={10} maxLength={10} /></label>
+              <label>Phone number<input inputMode="numeric" pattern="[6-9][0-9]{9}" value={profile.phone} onChange={(event) => setProfile((current) => ({ ...current, phone: event.target.value.replace(/\D/g, "").slice(0, 10) }))} minLength={10} maxLength={10} /></label>
               <button type="submit" disabled={busy === 'profile'}>{busy === 'profile' ? 'Saving…' : 'Save profile'}</button>
             </form>
             <form className="delivery-panel" onSubmit={changePassword}>
