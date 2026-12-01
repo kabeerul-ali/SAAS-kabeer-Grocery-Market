@@ -239,7 +239,7 @@ npm run dev
 # Admin provisions accounts; the invitation email asks the partner to use Forgot password to set a password.
 # Delivery OTP is emailed to the customer's registered address after assignment, expires in 24 hours,
 # and allows at most five incorrect attempts. Shop owner/admin cannot set delivered status directly.
-# Location is shared only while online; browser sends updates after 100 m or 45 seconds.
+# Location is shared only while online; browser sends updates after 100 m or 60 seconds.
 # Offers expire after 90 seconds by default; location is considered stale after 120 seconds.
 # MongoDB replica-set/sharded cluster is required for atomic first-accept and OTP completion.
 
