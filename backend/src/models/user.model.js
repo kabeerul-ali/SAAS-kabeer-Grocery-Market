@@ -14,7 +14,7 @@ const userSchema = new mongoose.Schema({
   passwordResetAttempts: { type: Number, default: 0, select: false },
   deliveryAvailability: { type: String, enum: ['offline', 'available', 'busy'], default: 'offline', index: true },
   location: {
-    type: { type: String, enum: ['Point'], default: 'Point' },
+    type: { type: String, enum: ['Point'] },
     coordinates: { type: [Number], default: undefined },
   },
   lastLocationAt: { type: Date, default: null, index: true },
