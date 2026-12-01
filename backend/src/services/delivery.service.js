@@ -307,7 +307,10 @@ async function updatePresence(deliveryBoyId, { latitude, longitude, availability
     throw new AppError('Complete your current delivery before going available for another parcel.', 409);
   }
   const user = await User.findOneAndUpdate({
-    _id: deliveryBoyId, role: 'delivery_boy', isActive: true,
+    _id: deliveryBoyId,
+    role: 'delivery_boy',
+    isActive: true,
+    ...(availability === 'available' ? { deliveryAvailability: { $ne: 'busy' } } : {}),
   }, {
     $set: {
       deliveryAvailability: availability,
