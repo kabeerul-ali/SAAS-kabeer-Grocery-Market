@@ -6,7 +6,7 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
   phone: { type: String, trim: true, maxlength: 20 },
   password: { type: String, required: true, select: false, minlength: 8 },
-  role: { type: String, enum: ['customer', 'shop_owner', 'admin'], default: 'customer', immutable: true, index: true },
+  role: { type: String, enum: ['customer', 'shop_owner', 'delivery_boy', 'admin'], default: 'customer', immutable: true, index: true },
   isActive: { type: Boolean, default: true, index: true },
   tokenVersion: { type: Number, default: 0, select: false },
   passwordResetOtpHash: { type: String, select: false },
