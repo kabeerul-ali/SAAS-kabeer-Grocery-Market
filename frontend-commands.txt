@@ -1,5 +1,5 @@
 # Frontend commands
-# Pull the latest repository changes from the project root: git pull origin main
+# Pull the active feature branch from the project root; never merge it into main without approval.
 # Run all frontend commands from: frontend/
 
 npm install
@@ -127,3 +127,18 @@ npm run dev
 # OTP expires after 10 minutes; use Resend verification code if needed.
 # Marketplace catalog uses responsive multi-column product cards; product card selection opens a full-screen detail view with a fixed action footer.
 # Verify desktop widths (1280/1440/1920), tablet (768/900) and mobile (360/390/430), light and dark OS themes.
+
+
+# Phase 17 — Delivery partner workspace (run frontend commands from frontend/)
+npm run lint
+npm run build
+npm run dev
+# Switch to feature/delivery-boy-otp from the repository root before running.
+# Admin: create a Delivery partner account in Administration > Delivery partners.
+# The partner receives an invitation email and uses Forgot password on the shared login page to set a password.
+# Admin: in Orders, assign a delivery partner to each ShopOrder after its shop owner marks it shipped.
+# A delivery partner can receive deliveries from multiple shops in one dashboard.
+# Partner dashboard: review today's assignments, active deliveries and completed history; verify customer OTP.
+# Customer receives a 6-digit OTP email after courier assignment. Delivery partner enters it after handing over the complete order.
+# Only successful OTP verification marks the ShopOrder delivered; COD collection remains separate for the shop owner.
+# Test desktop and mobile widths, inactive account rejection, wrong/expired OTP, 5-attempt limit and multi-shop orders.
