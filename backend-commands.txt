@@ -236,3 +236,14 @@ npm run dev
 # Delivery OTP is emailed to the customer's registered address after assignment, expires in 24 hours,
 # and allows at most five incorrect attempts. Shop owner/admin cannot set delivered status directly.
 # MongoDB replica-set/sharded cluster is required for transactional assignment and OTP completion.
+
+# Local delivery partner test account (development only; run from backend/)
+# Add these values to backend/.env (never commit the real password):
+# SEED_DELIVERY_BOY_NAME=Demo Delivery Partner
+# SEED_DELIVERY_BOY_EMAIL=delivery_boy@gmail.com
+# SEED_DELIVERY_BOY_PASSWORD=mmmmmmmm
+# The seed refuses NODE_ENV=production, production-looking DB names and non-delivery roles.
+# It creates the account or refreshes its password and invalidates existing sessions.
+npm run seed:delivery-boy
+# Sign in through the normal login screen with the email/password configured above.
+# This demo password is intentionally local-only; replace it before any shared deployment.
