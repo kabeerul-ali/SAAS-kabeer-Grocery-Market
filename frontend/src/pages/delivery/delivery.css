@@ -58,3 +58,21 @@
 .delivery-panel button { justify-self:start; margin-top:5px; }
 @media(max-width:800px) { .delivery-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .delivery-profile-grid { grid-template-columns:1fr; } }
 @media(max-width:520px) { .delivery-topbar { padding:10px 14px; } .delivery-brand { font-size:13px; } .delivery-brand-mark { width:36px; height:36px; } .delivery-account { gap:8px; font-size:11px; } .delivery-account button,.delivery-refresh { padding:8px 10px; font-size:11px; } .delivery-content { width:calc(100% - 24px); padding-top:24px; } .delivery-heading { align-items:flex-start; } .delivery-heading p { max-width:245px; font-size:12px; } .delivery-stat-grid { gap:9px; } .delivery-stat-grid article { padding:13px; border-radius:12px; } .delivery-stat-grid strong { font-size:25px; } .delivery-stat-grid small { line-height:1.4; } .delivery-order-card,.delivery-panel { padding:14px; border-radius:13px; } .delivery-order-customer { grid-template-columns:1fr 1fr; gap:8px; } .delivery-otp-controls { flex-direction:column; } .delivery-otp-controls input { max-width:none; } .delivery-otp-controls button { width:100%; } }
+
+@media(prefers-color-scheme:dark) {
+  .delivery-shell { background:#111a14; color:#e8f0ea; }
+  .delivery-topbar,.delivery-stat-grid article,.delivery-order-card,.delivery-panel,.delivery-empty { background:#1b2920; border-color:#34443a; color:#e8f0ea; }
+  .delivery-brand,.delivery-account,.delivery-order-top h3,.delivery-order-customer strong,.delivery-empty strong { color:#e8f0ea; }
+  .delivery-heading p,.delivery-panel p,.delivery-list-heading p,.delivery-order-top small,.delivery-order-customer small,.delivery-stat-grid span,.delivery-stat-grid small,.delivery-otp-expiry { color:#a3b2a7; }
+  .delivery-account button,.delivery-refresh,.delivery-otp-controls input,.delivery-panel input { border-color:#3b4b40; background:#18231c; color:#e8f0ea; }
+  .delivery-tabs { border-color:#34443a; }
+  .delivery-tabs button { color:#a3b2a7; }
+  .delivery-tabs button.active { color:#bde2c8; }
+  .delivery-otp-form { background:#18231c; }
+  .delivery-address,.delivery-items,.delivery-order-top { border-color:#34443a; }
+  .delivery-address p,.delivery-items div { color:#d5e1d8; }
+  .delivery-panel label { color:#c5d2c8; }
+  .delivery-panel input:disabled { background:#202e25; color:#91a096; }
+}
+.delivery-brand-logo { width:42px; height:42px; display:block; border-radius:50%; object-fit:cover; }
+@media(max-width:520px) { .delivery-brand-logo { width:36px; height:36px; } }
