@@ -12,6 +12,8 @@ test('delivery distance uses GeoJSON [longitude, latitude] coordinates', () => {
 test('delivery distance safely rejects missing or malformed coordinates', () => {
   assert.equal(distanceMeters(null, { coordinates: [77, 28] }), null);
   assert.equal(distanceMeters({ coordinates: [77] }, { coordinates: [77, 28] }), null);
+  assert.equal(distanceMeters({ coordinates: [Number.NaN, 28] }, { coordinates: [77, 28] }), null);
+  assert.equal(distanceMeters({ coordinates: [181, 28] }, { coordinates: [77, 28] }), null);
 });
 
 test('delivery matching radius defaults to five kilometres and clamps unsafe values', () => {
