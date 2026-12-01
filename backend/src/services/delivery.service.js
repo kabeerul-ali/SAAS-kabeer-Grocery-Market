@@ -75,7 +75,9 @@ async function listDeliveryBoys({ status = 'all', search, page = 1, limit = 20 }
     deliveryBoys: users.map((user) => ({
       id: String(user._id), name: user.name, email: user.email,
       phone: user.phone || null, isActive: user.isActive,
-      availability: user.isActive ? (user.deliveryAvailability || 'offline') : 'offline',
+      availability: user.isActive && user.deliveryAvailability === 'available'
+        && user.lastLocationAt && Date.now() - new Date(user.lastLocationAt).getTime() < LOCATION_FRESH_MS
+        ? 'available' : user.isActive && user.deliveryAvailability === 'busy' ? 'busy' : 'offline',
       lastLocationAt: user.lastLocationAt || null, createdAt: user.createdAt,
     })),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
