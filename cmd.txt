@@ -1369,3 +1369,15 @@ SEED_DELIVERY_BOY_PASSWORD); never commit real passwords. The script must refuse
 production mode, production-looking database names and an existing account with
 a different role. Run from backend/ using npm run seed:delivery-boy. Change the three
 SEED_DELIVERY_BOY_* values between runs to create/refresh each account separately.
+
+
+# PHASE 19 — SHOP OWNER DASHBOARD UX REFINEMENT
+
+- Refactor the owner workspace into focused Overview, Products & stock, Orders, Finances and Shop settings pages without changing the existing role gate.
+- Provide responsive desktop sidebar and mobile horizontal navigation, clear active states and a pending-order count.
+- Improve the overview hierarchy with shop performance metrics, analytics and useful quick actions.
+- Move product create/edit and shop profile edit forms into accessible, responsive dialogs with Escape/backdrop close behavior and scroll locking.
+- Keep stock adjustment, inventory history, deactivate confirmation, order status/confirmation, COD collection and quota reset workflows intact.
+- Reuse existing frontend API methods and payloads. Do not change backend routes, controllers, models, validation, permissions, transactions or business rules for this UI phase.
+- Optimize page-level data loading so product/order/finance/settings screens load when opened; avoid duplicate owner overview requests.
+- Verify mobile/tablet/desktop layouts, keyboard dialog behavior, empty/loading/error states, both OS themes, lint and production build before declaring the UI phase complete.
