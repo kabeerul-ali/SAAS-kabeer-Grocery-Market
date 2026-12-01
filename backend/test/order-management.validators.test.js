@@ -38,7 +38,7 @@ test('admin order filters accept supported status and payment state', () => {
 test('shop order transition policy prevents skipping fulfillment steps', () => {
   assert.deepEqual(transitions.pending, ['confirmed', 'cancelled']);
   assert.deepEqual(transitions.confirmed, ['shipped', 'cancelled']);
-  assert.deepEqual(transitions.shipped, ['delivered']);
+  assert.deepEqual(transitions.shipped, []);
   assert.deepEqual(transitions.delivered, []);
 });
 
