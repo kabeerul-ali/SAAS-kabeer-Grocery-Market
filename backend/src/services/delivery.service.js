@@ -101,9 +101,12 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
       if (otherActiveAssignments > 0) {
         throw new AppError('This delivery partner already has an active parcel.', 409);
       }
-      await User.updateOne({
+      const activePartner = await User.findOne({
         _id: deliveryBoy._id, role: 'delivery_boy', isActive: true,
-      }, { $set: { deliveryAvailability: 'busy' } }, { session });
+      }).session(session);
+      if (!activePartner) throw new AppError('Delivery partner account is no longer active.', 409);
+      activePartner.deliveryAvailability = 'busy';
+      await activePartner.save({ session });
       if (previousDeliveryBoy && previousDeliveryBoy !== String(deliveryBoy._id)) {
         const previousActiveAssignments = await ShopOrder.countDocuments({
           _id: { $ne: shopOrder._id }, deliveryBoy: previousDeliveryBoy, status: 'shipped',
