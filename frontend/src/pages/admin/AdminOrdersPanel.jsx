@@ -80,6 +80,26 @@ export default function AdminOrdersPanel() {
     finally { setBusyId(''); }
   }
 
+  async function assignDelivery(shopOrderId) {
+    const deliveryBoyId = selectedDeliveryBoys[shopOrderId];
+    if (!deliveryBoyId) {
+      setError('Choose an active delivery partner first.');
+      return;
+    }
+    setBusyId(shopOrderId); setError(''); setNotice('');
+    try {
+      const result = await apiRequest('/admin/orders/' + shopOrderId + '/assign-delivery', {
+        method: 'POST', token, body: { deliveryBoyId },
+      });
+      setNotice(result.message || 'Delivery partner assigned.');
+      await load();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusyId('');
+    }
+  }
+
   return (
     <section className="admin-panel owner-orders-panel">
       <div className="admin-panel-head"><div><h2>Order & COD monitor</h2><p>Platform-wide parent orders and each independent shop's fulfillment and cash collection.</p></div>
