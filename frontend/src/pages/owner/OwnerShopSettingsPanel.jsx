@@ -13,6 +13,16 @@ export default function OwnerShopSettingsPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    if (!editing) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function closeOnEscape(event) { if (event.key === 'Escape' && !busy) setEditing(false); }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', closeOnEscape); };
+  }, [editing, busy]);
 
   async function load() {
     setError('');
@@ -66,6 +76,7 @@ export default function OwnerShopSettingsPanel() {
       setShop(result.data);
       setImage(null);
       setNotice(result.message || 'Shop profile saved.');
+      setEditing(false);
       await load();
     } catch (requestError) { setError(requestError.message); }
     finally { setBusy(false); }
@@ -98,7 +109,11 @@ export default function OwnerShopSettingsPanel() {
         <button type="button" className="owner-cancel" disabled={busy || !shop.isActive || shop.quotaBlocked} onClick={toggleAcceptance}>{shop.isAcceptingOrders ? 'Temporarily close' : 'Start accepting orders'}</button>
       </div>
       {shop.quotaBlocked && <p className="owner-settings-note">Order acceptance is locked because the shop quota is exhausted. Complete an eligible paid quota reset to reopen ordering.</p>}
-      <form className="owner-product-form" onSubmit={save}>
+      <div className="owner-shop-profile-actions"><button type="button" className="owner-cancel" onClick={() => setEditing(true)}>Edit shop details</button></div>
+      {editing && <div className="owner-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setEditing(false); }}>
+        <section className="owner-modal owner-shop-modal" role="dialog" aria-modal="true" aria-labelledby="owner-shop-editor-title">
+          <header className="owner-modal-header"><div><span className="eyebrow">BUSINESS PROFILE</span><h2 id="owner-shop-editor-title">Edit shop details</h2><p>Keep your public shop information and location accurate.</p></div><button type="button" className="owner-modal-close" onClick={() => setEditing(false)} aria-label="Close shop editor" disabled={busy}>×</button></header>
+        <form className="owner-product-form owner-shop-edit-form" onSubmit={save}>
         <div className="owner-form-grid">
           <div><label htmlFor="owner-shop-name">Shop name</label><input id="owner-shop-name" name="name" value={form.name} onChange={update} minLength={2} maxLength={120} required /></div>
           <div><label htmlFor="owner-contact-name">Owner name</label><input id="owner-contact-name" name="ownerName" value={form.ownerName} onChange={update} minLength={2} maxLength={100} required /></div>
@@ -111,6 +126,8 @@ export default function OwnerShopSettingsPanel() {
         </div>
         <div className="owner-form-actions"><button className="approve-button" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save shop profile'}</button></div>
       </form>
+        </section>
+      </div>}
     </section>
   );
 }
