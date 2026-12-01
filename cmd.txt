@@ -1357,3 +1357,11 @@ This phase adds a fourth account role, delivery_boy, and supersedes the earlier 
 - No new npm dependencies or environment variables. Reuse JWT_SECRET, EMAIL_HOST, EMAIL_PORT, EMAIL_USER and EMAIL_PASS.
 - Verify account role isolation, inactive partner rejection, cross-shop assignment, assignment/reassignment, OTP expiry, wrong-code attempt limits, wrong partner rejection, concurrent OTP submissions, transactional parent status recalculation and the prohibition on owner/admin direct delivery completion.
 - MongoDB replica-set/sharded transactions are required for assignment/audit and delivery completion.
+
+### Local delivery partner test fixture
+A guarded, development-only seed command may create or refresh the dedicated
+delivery_boy@gmail.com delivery partner account. Credentials are read only from
+backend/.env (SEED_DELIVERY_BOY_NAME, SEED_DELIVERY_BOY_EMAIL and
+SEED_DELIVERY_BOY_PASSWORD); never commit real passwords. The script must refuse
+production mode, production-looking database names and an existing account with
+a different role. Run from backend/ using npm run seed:delivery-boy.
