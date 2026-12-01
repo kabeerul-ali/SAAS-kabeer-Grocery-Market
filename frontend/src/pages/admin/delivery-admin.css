@@ -11,3 +11,12 @@
 .admin-delivery-filters input { min-width:190px; }
 @media(max-width:1050px) { .admin-delivery-create { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-delivery-create>div:first-child { grid-column:1/-1; } }
 @media(max-width:600px) { .admin-delivery-create { grid-template-columns:1fr; padding:14px; } .admin-delivery-filters { flex-direction:column; width:100%; } .admin-delivery-filters input { min-width:0; } }
+
+@media(prefers-color-scheme:dark) {
+  .admin-delivery-create,.admin-delivery-list { border-color:#34443a; background:#1b2920; color:#e8f0ea; }
+  .admin-delivery-create p,.admin-delivery-list .admin-panel-head p,.admin-record-list small { color:#a3b2a7; }
+  .admin-delivery-create label { color:#c5d2c8; }
+  .admin-delivery-create input,.admin-delivery-filters input,.admin-delivery-filters select { border-color:#3b4b40; background:#18231c; color:#e8f0ea; }
+  .admin-delivery-list .admin-panel-head,.admin-record-list article { border-color:#34443a; }
+  .admin-record-list article>div:first-child strong { color:#e8f0ea; }
+}
