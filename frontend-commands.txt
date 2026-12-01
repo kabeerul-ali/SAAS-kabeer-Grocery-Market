@@ -145,3 +145,17 @@ npm run dev
 # Customer receives a 6-digit OTP email after a partner accepts. Delivery partner enters it after handing over the complete order.
 # Only successful OTP verification marks the ShopOrder delivered; COD collection remains separate for the shop owner.
 # Test desktop and mobile widths, online/offline controls, browser location permission, radius matching, offer expiry, concurrent first-accept race, inactive account rejection, wrong/expired OTP, 5-attempt limit and multi-shop orders.
+
+
+# Phase 19 — Shop owner workspace UX refresh (run from frontend/)
+npm run lint
+npm run build
+npm run dev
+# Owner workspace is divided into Overview, Products & stock, Orders, Finances and Shop settings.
+# Verify desktop sidebar and mobile horizontal navigation, active page states and order-count badge.
+# Product create/edit opens a centered accessible dialog; edit must not change opening stock.
+# Verify product search/status filters, stock adjustment, inventory history and deactivate confirmation.
+# Shop profile editing opens a dialog; order-acceptance toggle remains separate and respects backend locks.
+# Verify order status transitions, delivery partner messaging, COD confirmation and quota Razorpay flow.
+# Check 360px, 390px, 768px, 1024px and 1440px widths and light/dark OS themes.
+# This phase changes frontend presentation/navigation only; backend routes, models and business rules are unchanged.
