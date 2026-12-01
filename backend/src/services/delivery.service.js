@@ -203,7 +203,7 @@ async function getDashboard(deliveryBoyId) {
     ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'shipped' }),
     ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'delivered', deliveredAt: { $gte: start } }),
     ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'delivered' }),
-    ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'shipped', deliveryAssignedAt: { $gte: start } }),
+    ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: { $in: ['shipped', 'delivered'] }, deliveryAssignedAt: { $gte: start } }),
     listAssignedDeliveries(deliveryBoyId, { status: 'active' }),
   ]);
   return {
