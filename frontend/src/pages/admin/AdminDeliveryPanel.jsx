@@ -1,0 +1,75 @@
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../../services/api';
+import { useAuth } from '../../context/useAuth';
+import './delivery-admin.css';
+
+export default function AdminDeliveryPanel() {
+  const { token } = useAuth();
+  const [deliveryBoys, setDeliveryBoys] = useState([]);
+  const [form, setForm] = useState({ name: '', email: '', phone: '' });
+  const [status, setStatus] = useState('all');
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const query = new URLSearchParams({ status, limit: '50', search });
+      const result = await apiRequest('/admin/delivery-boys?' + query.toString(), { token });
+      setDeliveryBoys(result.data.deliveryBoys);
+    } catch (requestError) { setError(requestError.message); }
+    finally { setLoading(false); }
+  }, [search, status, token]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function create(event) {
+    event.preventDefault(); setBusy('create'); setError(''); setNotice('');
+    try {
+      const result = await apiRequest('/admin/delivery-boys', { method: 'POST', token, body: form });
+      setNotice(result.message || 'Delivery partner account created.');
+      setForm({ name: '', email: '', phone: '' });
+      await load();
+    } catch (requestError) { setError(requestError.message); }
+    finally { setBusy(''); }
+  }
+
+  async function toggleStatus(person) {
+    setBusy(person.id); setError(''); setNotice('');
+    try {
+      const result = await apiRequest('/admin/users/' + person.id + '/status', {
+        method: 'PATCH', token, body: { isActive: !person.isActive },
+      });
+      setNotice(result.message || 'Delivery partner account updated.');
+      await load();
+    } catch (requestError) { setError(requestError.message); }
+    finally { setBusy(''); }
+  }
+
+  return (
+    <section className="admin-delivery-section">
+      <div className="admin-platform-heading"><div><h2>Delivery partner management</h2><p>Create delivery partner accounts, manage access and assign cross-shop deliveries from the order monitor.</p></div><button type="button" onClick={load} disabled={loading}>Refresh</button></div>
+      {error && <div className="admin-alert error" role="alert">{error}</div>}
+      {notice && <div className="admin-alert success" role="status">{notice}</div>}
+      <form className="admin-delivery-create" onSubmit={create}>
+        <div><span className="eyebrow">NEW DELIVERY PARTNER</span><h3>Create an account</h3><p>The partner receives an email and sets their own password using Forgot password. No public delivery-boy signup is exposed.</p></div>
+        <label>Full name<input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} minLength={2} maxLength={100} required /></label>
+        <label>Email address<input type="email" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} maxLength={254} required /></label>
+        <label>Phone number<input value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))} minLength={7} maxLength={20} /></label>
+        <button type="submit" disabled={busy === 'create'}>{busy === 'create' ? 'Creating…' : 'Create delivery account'}</button>
+      </form>
+      <section className="admin-panel admin-delivery-list">
+        <div className="admin-panel-head"><div><h3>Delivery partners</h3><p>{deliveryBoys.length} account(s) in this view</p></div><div className="admin-delivery-filters"><input aria-label="Search delivery partners" placeholder="Search name, email or phone" value={search} onChange={(event) => setSearch(event.target.value)} /><select aria-label="Filter delivery partner status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All accounts</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div>
+        {loading ? <div className="admin-empty">Loading delivery partners…</div> : deliveryBoys.length === 0 ? <div className="admin-empty">No delivery partners found. Create the first account above.</div> :
+          <div className="admin-record-list">{deliveryBoys.map((person) => <article key={person.id}>
+            <div><strong>{person.name}</strong><small>{person.email} · {person.phone || 'No phone number'}</small><small>Joined {new Date(person.createdAt).toLocaleDateString('en-IN')}</small></div>
+            <span className={'admin-record-status ' + (person.isActive ? 'active' : 'disabled')}>{person.isActive ? 'Active' : 'Inactive'}</span>
+            <div className="admin-record-actions"><button type="button" disabled={busy === person.id} onClick={() => toggleStatus(person)}>{person.isActive ? 'Deactivate' : 'Activate'}</button></div>
+          </article>)}</div>}
+      </section>
+    </section>
+  );
+}
