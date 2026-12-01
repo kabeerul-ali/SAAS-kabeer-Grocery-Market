@@ -81,7 +81,8 @@ export default function AdminOrdersPanel() {
   }
 
   async function assignDelivery(shopOrderId) {
-    const deliveryBoyId = selectedDeliveryBoys[shopOrderId];
+    const assignedOrder = orders.flatMap((order) => order.shopOrders || []).find((child) => child.id === shopOrderId);
+    const deliveryBoyId = selectedDeliveryBoys[shopOrderId] || assignedOrder?.deliveryBoy?.id;
     if (!deliveryBoyId) {
       setError('Choose an active delivery partner first.');
       return;
