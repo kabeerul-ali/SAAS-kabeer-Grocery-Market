@@ -26,10 +26,17 @@ const shopOrderSchema = new mongoose.Schema({
   paymentMethod: { type: String, enum: ['cod'], default: 'cod' },
   paymentStatus: { type: String, enum: ['pending', 'collected', 'not_collected'], default: 'pending' },
   status: { type: String, enum: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'], default: 'pending', index: true },
+  deliveryBoy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+  deliveryAssignedAt: { type: Date, default: null },
+  deliveryOtpHash: { type: String, select: false },
+  deliveryOtpExpiresAt: { type: Date, select: false },
+  deliveryOtpAttempts: { type: Number, default: 0, select: false },
+  deliveryOtpEmailStatus: { type: String, enum: ['not_sent', 'sent', 'failed'], default: 'not_sent' },
   deliveredAt: Date,
   cancelledAt: Date,
 }, { timestamps: true, versionKey: false });
 
 shopOrderSchema.index({ shop: 1, createdAt: -1 });
 shopOrderSchema.index({ owner: 1, status: 1, createdAt: -1 });
+shopOrderSchema.index({ deliveryBoy: 1, status: 1, deliveryAssignedAt: -1 });
 module.exports = mongoose.model('ShopOrder', shopOrderSchema);
