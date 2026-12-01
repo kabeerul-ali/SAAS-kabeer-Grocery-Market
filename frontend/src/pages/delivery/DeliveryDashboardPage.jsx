@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
+import NotificationCenter from '../../components/NotificationCenter';
 import './delivery.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
@@ -77,7 +78,7 @@ export default function DeliveryDashboardPage() {
     <main className="delivery-shell">
       <header className="delivery-topbar">
         <a className="delivery-brand" href="/"><span className="delivery-brand-mark">f</span><span>Kabeer Grocery Market<small>DELIVERY PARTNER</small></span></a>
-        <div className="delivery-account"><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
+        <div className="delivery-account"><NotificationCenter token={token} /><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
       </header>
       <section className="delivery-content">
         <div className="delivery-heading"><div><span className="eyebrow">DELIVERY WORKSPACE</span><h1>Good day, {user?.name?.split(' ')[0] || 'Partner'}!</h1><p>All your assigned deliveries from every marketplace shop, in one place.</p></div><button type="button" className="delivery-refresh" onClick={() => load(tab)} disabled={loading}>↻ Refresh</button></div>
