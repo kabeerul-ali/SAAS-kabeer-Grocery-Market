@@ -299,19 +299,27 @@ async function dispatchShopOrder(shopOrderId) {
 
 async function dispatchPendingForPartner(location) {
   if (!location?.coordinates) return;
-  const pending = await ShopOrder.find({
+  const filter = {
     status: 'shipped', deliveryBoy: null,
     $or: [
       { deliveryOfferStatus: { $in: ['waiting', 'open', 'expired', 'none'] } },
       { deliveryOfferStatus: { $exists: false } },
     ],
-  }).populate('shop', 'location').sort({ createdAt: 1 }).limit(50).lean();
+  };
   const radius = matchRadiusMeters();
-  const nearby = pending.filter((order) => {
-    const distance = distanceMeters(location, order.shop?.location);
-    return distance !== null && distance <= radius;
-  });
-  await Promise.allSettled(nearby.map((order) => dispatchShopOrder(order._id)));
+  let afterId = null;
+  while (true) {
+    const batchFilter = afterId ? { ...filter, _id: { $gt: afterId } } : filter;
+    const pending = await ShopOrder.find(batchFilter)
+      .populate('shop', 'location').sort({ _id: 1 }).limit(100).lean();
+    if (!pending.length) break;
+    afterId = pending[pending.length - 1]._id;
+    const nearby = pending.filter((order) => {
+      const distance = distanceMeters(location, order.shop?.location);
+      return distance !== null && distance <= radius;
+    });
+    await Promise.allSettled(nearby.map((order) => dispatchShopOrder(order._id)));
+  }
 }
 
 async function updatePresence(deliveryBoyId, { latitude, longitude, availability }) {
