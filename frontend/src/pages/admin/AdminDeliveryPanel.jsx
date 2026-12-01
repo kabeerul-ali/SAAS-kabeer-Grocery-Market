@@ -59,7 +59,7 @@ export default function AdminDeliveryPanel() {
 
   return (
     <section className="admin-delivery-section">
-      <div className="admin-platform-heading"><div><h2>Delivery partner management</h2><p>Create delivery partner accounts, manage access and assign cross-shop deliveries from the order monitor.</p></div><button type="button" onClick={load} disabled={loading}>Refresh</button></div>
+      <div className="admin-platform-heading"><div><h2>Delivery partner management</h2><p>Create delivery partner accounts and manage access. Nearby parcel matching and first-accept assignment run automatically.</p></div><button type="button" onClick={load} disabled={loading}>Refresh</button></div>
       {error && <div className="admin-alert error" role="alert">{error}</div>}
       {notice && <div className="admin-alert success" role="status">{notice}</div>}
       <form className="admin-delivery-create" onSubmit={create}>
