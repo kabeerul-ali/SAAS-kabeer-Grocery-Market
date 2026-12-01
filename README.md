@@ -269,3 +269,8 @@ After a partner accepts, the customer receives a six-digit delivery OTP by email
 Admin APIs: GET/POST /api/admin/delivery-boys; the admin order monitor shows automatic offer/claim state. An emergency admin reassignment endpoint remains available for support only. Delivery partner APIs: GET /api/delivery/dashboard, PATCH /api/delivery/presence, POST /api/delivery/offers/:shopOrderId/accept, GET /api/delivery/orders, PATCH /api/delivery/orders/:shopOrderId/verify, PATCH /api/delivery/profile and PATCH /api/delivery/password.
 
 Optional settings: DELIVERY_MATCH_RADIUS_KM=5, DELIVERY_OFFER_TTL_SECONDS=90 and DELIVERY_LOCATION_MAX_AGE_SECONDS=120. No new dependencies or secrets. Existing JWT and SMTP configuration must be set. MongoDB replica-set/sharded transactions are required. See cmd.txt and ARCHITECTURE.md for detailed business rules and verification scenarios.
+
+
+## Local delivery partner test accounts (development only)
+
+The guarded `npm run seed:delivery-boy` command can create or refresh either `delivery_boy@gmail.com` or `delivery_boy2@gmail.com`. Configure `SEED_DELIVERY_BOY_NAME`, `SEED_DELIVERY_BOY_EMAIL` and `SEED_DELIVERY_BOY_PASSWORD` in the untracked `backend/.env`, then run the command from `backend/`. Change the email/name/password values and run it again for the second account. The seed refuses production mode, production-looking database names and an existing email assigned to a different role. Refreshing an existing fixture invalidates its previous sessions. Never commit or deploy these demo credentials.
