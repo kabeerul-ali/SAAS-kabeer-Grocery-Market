@@ -67,14 +67,16 @@ async function listDeliveryBoys({ status = 'all', search, page = 1, limit = 20 }
     filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
   }
   const [users, total] = await Promise.all([
-    User.find(filter).select('name email phone role isActive createdAt').sort({ createdAt: -1 })
+    User.find(filter).select('name email phone role isActive deliveryAvailability lastLocationAt createdAt').sort({ createdAt: -1 })
       .skip((page - 1) * limit).limit(limit).lean(),
     User.countDocuments(filter),
   ]);
   return {
     deliveryBoys: users.map((user) => ({
       id: String(user._id), name: user.name, email: user.email,
-      phone: user.phone || null, isActive: user.isActive, createdAt: user.createdAt,
+      phone: user.phone || null, isActive: user.isActive,
+      availability: user.isActive ? (user.deliveryAvailability || 'offline') : 'offline',
+      lastLocationAt: user.lastLocationAt || null, createdAt: user.createdAt,
     })),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
   };
