@@ -12,7 +12,7 @@ const notificationService = require('./notification.service');
 const transitions = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipped', 'cancelled'],
-  shipped: ['delivered'],
+  shipped: [],
   delivered: [],
   cancelled: [],
 };
@@ -51,7 +51,7 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
   const filter = { owner: ownerId };
   if (status) filter.status = status;
   const [orders, total] = await Promise.all([
-    ShopOrder.find(filter).populate('shop', 'name').populate('customer', 'name email phone').populate('order', 'orderNumber')
+    ShopOrder.find(filter).populate('shop', 'name').populate('customer', 'name email phone').populate('order', 'orderNumber').populate('deliveryBoy', 'name phone')
       .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     ShopOrder.countDocuments(filter),
   ]);
@@ -64,6 +64,7 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
       subtotal: order.subtotalPaise / 100, items: order.items,
       customer: order.customer ? { name: order.customer.name, email: order.customer.email, phone: order.customer.phone } : null,
       deliveryAddress: order.deliveryAddress, createdAt: order.createdAt,
+      deliveryBoy: order.deliveryBoy ? { id: String(order.deliveryBoy._id), name: order.deliveryBoy.name, phone: order.deliveryBoy.phone || null } : null,
     })),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
   };
@@ -74,6 +75,7 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
   let updatedOrder;
   try {
     await session.withTransaction(async () => {
+      if (nextStatus === 'delivered') throw new AppError('Only the assigned delivery boy can complete delivery using the customer OTP.', 403);
       const filter = { _id: shopOrderId, ...(ownerId ? { owner: ownerId } : {}) };
       const shopOrder = await ShopOrder.findOne(filter).session(session);
       if (!shopOrder) throw new AppError('Order not found for this shop.', 404);
@@ -230,7 +232,7 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
     Order.countDocuments(filter),
   ]);
   const ids = orders.map((order) => order._id);
-  const children = await ShopOrder.find({ order: { $in: ids } }).populate('shop', 'name')
+  const children = await ShopOrder.find({ order: { $in: ids } }).populate('shop', 'name').populate('deliveryBoy', 'name phone')
     .populate('owner', 'name email').sort({ createdAt: -1 }).lean();
   const grouped = new Map();
   for (const child of children) {
@@ -240,6 +242,7 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
       id: String(child._id), shopName: child.shop?.name || 'Unknown shop',
       ownerName: child.owner?.name || '', ownerEmail: child.owner?.email || '',
       status: child.status, paymentStatus: child.paymentStatus,
+      deliveryBoy: child.deliveryBoy ? { id: String(child.deliveryBoy._id), name: child.deliveryBoy.name, phone: child.deliveryBoy.phone || null } : null,
       subtotal: child.subtotalPaise / 100,
     });
   }
