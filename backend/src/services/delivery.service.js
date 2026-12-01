@@ -314,18 +314,22 @@ async function updatePresence(deliveryBoyId, { latitude, longitude, availability
   if (availability === 'available' && activeCount > 0) {
     throw new AppError('Complete your current delivery before going available for another parcel.', 409);
   }
+  const presenceUpdate = availability === 'available'
+    ? { $set: {
+      deliveryAvailability: 'available',
+      location: { type: 'Point', coordinates: [longitude, latitude] },
+      lastLocationAt: new Date(),
+    } }
+    : {
+      $set: { deliveryAvailability: 'offline', lastLocationAt: null },
+      $unset: { location: 1 },
+    };
   const user = await User.findOneAndUpdate({
     _id: deliveryBoyId,
     role: 'delivery_boy',
     isActive: true,
     ...(availability === 'available' ? { deliveryAvailability: { $ne: 'busy' } } : {}),
-  }, {
-    $set: {
-      deliveryAvailability: availability,
-      location: { type: 'Point', coordinates: [longitude, latitude] },
-      lastLocationAt: new Date(),
-    },
-  }, { new: true }).select('_id deliveryAvailability lastLocationAt').lean();
+  }, presenceUpdate, { new: true }).select('_id deliveryAvailability lastLocationAt').lean();
   if (!user) throw new AppError('Active delivery partner account not found.', 404);
   if (availability === 'available') {
     dispatchPendingForPartner({ type: 'Point', coordinates: [longitude, latitude] })
@@ -616,6 +620,8 @@ async function changePassword(deliveryBoyId, data) {
   }
   user.password = data.newPassword;
   user.deliveryAvailability = 'offline';
+  user.location = undefined;
+  user.lastLocationAt = null;
   user.tokenVersion += 1;
   await user.save();
   return { requiresLogin: true };
