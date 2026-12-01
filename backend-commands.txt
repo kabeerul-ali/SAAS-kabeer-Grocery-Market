@@ -248,7 +248,12 @@ npm run dev
 # SEED_DELIVERY_BOY_NAME=Demo Delivery Partner
 # SEED_DELIVERY_BOY_EMAIL=delivery_boy@gmail.com
 # SEED_DELIVERY_BOY_PASSWORD=<set-your-local-test-password>
-# The seed refuses NODE_ENV=production, production-looking DB names and non-delivery roles.
+# The seed allows only delivery_boy@gmail.com or delivery_boy2@gmail.com.
+# To seed the second partner, set these values in backend/.env:
+# SEED_DELIVERY_BOY_NAME=Demo Delivery Partner 2
+# SEED_DELIVERY_BOY_EMAIL=delivery_boy2@gmail.com
+# SEED_DELIVERY_BOY_PASSWORD=<your-local-password-at-least-8-characters>
+# The seed refuses production mode/production-looking DB names and non-delivery roles.
 # It creates the account or refreshes its password and invalidates existing sessions.
 npm run seed:delivery-boy
 # Sign in through the normal login screen with the email/password configured above.
