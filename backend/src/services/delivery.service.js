@@ -114,7 +114,10 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
           _id: { $ne: shopOrder._id }, deliveryBoy: previousDeliveryBoy, status: 'shipped',
         }).session(session);
         if (!previousActiveAssignments) {
-          await User.updateOne({ _id: previousDeliveryBoy }, { $set: { deliveryAvailability: 'offline' } }, { session });
+          await User.updateOne({ _id: previousDeliveryBoy }, {
+            $set: { deliveryAvailability: 'offline', lastLocationAt: null },
+            $unset: { location: 1 },
+          }, { session });
         }
       }
       const otp = generateDeliveryOtp();
