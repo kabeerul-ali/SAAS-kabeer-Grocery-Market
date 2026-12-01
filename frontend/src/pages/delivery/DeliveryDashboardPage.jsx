@@ -49,6 +49,7 @@ export default function DeliveryDashboardPage() {
   const [notice, setNotice] = useState('');
   const locationWatchRef = useRef(null);
   const lastSentLocationRef = useRef(null);
+  const notifiedOfferIdsRef = useRef(new Set());
 
   const load = useCallback(async (nextTab) => {
     const selectedTab = nextTab || tab;
@@ -96,7 +97,7 @@ export default function DeliveryDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (availability !== 'available' || tab === 'profile' || !navigator.geolocation) return undefined;
+    if (availability !== 'available' || !navigator.geolocation) return undefined;
     const watchId = navigator.geolocation.watchPosition(async (position) => {
       const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
       const previous = lastSentLocationRef.current;
@@ -122,6 +123,18 @@ export default function DeliveryDashboardPage() {
       locationWatchRef.current = null;
     };
   }, [availability, tab, token]);
+
+  useEffect(() => {
+    if (availability !== 'available' || !('Notification' in window) || Notification.permission !== 'granted') return;
+    offers.forEach((offer) => {
+      if (notifiedOfferIdsRef.current.has(offer.id)) return;
+      notifiedOfferIdsRef.current.add(offer.id);
+      new Notification('Nearby delivery available', {
+        body: offer.shopName + ' · ' + distanceLabel(offer.distanceMeters) + '. Accept to claim this parcel.',
+        tag: 'delivery-offer-' + offer.id,
+      });
+    });
+  }, [availability, offers]);
 
   async function toggleAvailability() {
     setBusy('presence');
