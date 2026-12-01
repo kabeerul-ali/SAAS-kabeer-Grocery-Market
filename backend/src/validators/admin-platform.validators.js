@@ -6,7 +6,7 @@ const pagination = {
   limit: z.coerce.number().int().min(1).max(50).default(20),
 };
 const userListSchema = request(z.object({}).optional(), z.object({}), z.object({
-  role: z.enum(['customer', 'shop_owner']), search: z.string().trim().max(100).optional(),
+  role: z.enum(['customer', 'shop_owner', 'delivery_boy']), search: z.string().trim().max(100).optional(),
   status: z.enum(['all', 'active', 'inactive']).default('all'), ...pagination,
 }));
 const userStatusSchema = request(z.object({ isActive: z.boolean() }), z.object({ userId: id }));
