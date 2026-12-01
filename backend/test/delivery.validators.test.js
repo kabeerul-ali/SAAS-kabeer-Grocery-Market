@@ -6,18 +6,17 @@ const {
 } = require('../src/validators/delivery.validators');
 
 const id = '507f1f77bcf86cd799439011';
+const validRequest = (body = {}, params = {}, query = {}) => ({ body, params, query });
 const { ownerOrderStatusSchema } = require('../src/validators/order-management.validators');
 
 test('delivery partner creation normalizes email and accepts optional phone', () => {
-  const result = createDeliveryBoySchema.safeParse({
-    body: { name: 'Delivery Partner', email: 'PARTNER@EXAMPLE.COM ' },
-  });
+  const result = createDeliveryBoySchema.safeParse(validRequest({ name: 'Delivery Partner', email: 'PARTNER@EXAMPLE.COM ' }));
   assert.equal(result.success, true);
   assert.equal(result.data.body.email, 'partner@example.com');
 });
 
 test('delivery partner creation rejects invalid email and short name', () => {
-  assert.equal(createDeliveryBoySchema.safeParse({ body: { name: 'A', email: 'bad' } }).success, false);
+  assert.equal(createDeliveryBoySchema.safeParse(validRequest({ name: 'A', email: 'bad' })).success, false);
 });
 
 test('admin delivery assignment requires valid shop order and delivery boy ids', () => {
@@ -38,9 +37,7 @@ test('delivery confirmation requires exactly six numeric digits', () => {
 
 
 test('delivery partner phone is optional and may be left blank', () => {
-  assert.equal(createDeliveryBoySchema.safeParse({
-    body: { name: 'Delivery Partner', email: 'partner@example.com', phone: '' },
-  }).success, true);
+  assert.equal(createDeliveryBoySchema.safeParse(validRequest({ name: 'Delivery Partner', email: 'partner@example.com', phone: '' })).success, true);
 });
 
 test('owner/admin order status validator does not permit direct delivered status', () => {
