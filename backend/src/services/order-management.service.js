@@ -261,5 +261,5 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
 module.exports = {
   transitions, deriveParentStatus, derivePaymentStatus,
   listOwnerOrders, updateOwnerOrderStatus, updateAdminOrderStatus,
-  markCodCollected, listAdminOrders, cancelCustomerShopOrder,
+  markCodCollected, listAdminOrders, cancelCustomerShopOrder, syncParent,
 };
