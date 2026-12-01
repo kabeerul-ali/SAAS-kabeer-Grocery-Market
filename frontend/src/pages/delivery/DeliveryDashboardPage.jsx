@@ -130,7 +130,7 @@ export default function DeliveryDashboardPage() {
       window.clearInterval(heartbeatId);
       locationWatchRef.current = null;
     };
-  }, [availability, tab, token]);
+  }, [availability, token]);
 
   useEffect(() => {
     if (availability !== 'available' || !('Notification' in window) || Notification.permission !== 'granted') return;
@@ -161,6 +161,9 @@ export default function DeliveryDashboardPage() {
         setLocationStatus('You are offline');
         setNotice('You will not receive new delivery offers.');
       } else {
+        if ('Notification' in window && Notification.permission === 'default') {
+          await Notification.requestPermission();
+        }
         const coords = await getCurrentPosition();
         await apiRequest('/delivery/presence', {
           method: 'PATCH', token,
@@ -170,9 +173,6 @@ export default function DeliveryDashboardPage() {
         setAvailability('available');
         setLocationStatus('Sharing live location securely');
         setNotice('You are online. Nearby shops can now send you delivery offers.');
-        if ('Notification' in window && Notification.permission === 'default') {
-          await Notification.requestPermission();
-        }
         await load('active');
       }
     } catch (requestError) {
