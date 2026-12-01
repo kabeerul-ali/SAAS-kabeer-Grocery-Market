@@ -4,6 +4,11 @@ const mongoose = require('mongoose');
 const connectDatabase = require('../config/database');
 const User = require('../models/user.model');
 
+const ALLOWED_DEMO_EMAILS = new Set([
+  'delivery_boy@gmail.com',
+  'delivery_boy2@gmail.com',
+]);
+
 async function seedDeliveryBoy() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Refusing to create a demo delivery account when NODE_ENV=production.');
@@ -16,12 +21,13 @@ async function seedDeliveryBoy() {
   const password = String(process.env.SEED_DELIVERY_BOY_PASSWORD || '');
   const name = String(process.env.SEED_DELIVERY_BOY_NAME || 'Demo Delivery Partner').trim();
 
-  if (email !== 'delivery_boy@gmail.com') {
-    throw new Error('For this demo seed, set SEED_DELIVERY_BOY_EMAIL=delivery_boy@gmail.com.');
+  if (!ALLOWED_DEMO_EMAILS.has(email)) {
+    throw new Error('For this demo seed, SEED_DELIVERY_BOY_EMAIL must be delivery_boy@gmail.com or delivery_boy2@gmail.com.');
   }
   if (password.length < 8 || password.length > 72) {
     throw new Error('SEED_DELIVERY_BOY_PASSWORD must contain 8 to 72 characters.');
   }
+  if (!name) throw new Error('SEED_DELIVERY_BOY_NAME is required.');
   if (!process.env.MONGODB_URI) throw new Error('Set MONGODB_URI in backend/.env first.');
 
   let databaseName = '';
@@ -30,8 +36,8 @@ async function seedDeliveryBoy() {
   } catch {
     throw new Error('MONGODB_URI must be a valid MongoDB connection URI.');
   }
-  if (/prod|production|live/i.test(databaseName)) {
-    throw new Error('Refusing to seed a database whose name appears to be production.');
+  if (!databaseName || /prod|production|live/i.test(databaseName)) {
+    throw new Error('Refusing to seed a database whose name is empty or appears to be production.');
   }
 
   await connectDatabase();
