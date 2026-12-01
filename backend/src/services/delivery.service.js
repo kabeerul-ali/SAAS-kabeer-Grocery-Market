@@ -175,7 +175,6 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
 
 const OFFER_TTL_MS = Math.max(30, Math.min(300, Number(process.env.DELIVERY_OFFER_TTL_SECONDS) || 90)) * 1000;
 const LOCATION_FRESH_MS = Math.max(60, Math.min(300, Number(process.env.DELIVERY_LOCATION_MAX_AGE_SECONDS) || 120)) * 1000;
-const MAX_NEARBY_PARTNERS = 50;
 
 function matchRadiusMeters() {
   const configured = Number(process.env.DELIVERY_MATCH_RADIUS_KM);
@@ -208,7 +207,7 @@ async function dispatchShopOrder(shopOrderId) {
     deliveryAvailability: 'available',
     lastLocationAt: { $gte: new Date(now.getTime() - LOCATION_FRESH_MS) },
     location: { $near: { $geometry: shopOrder.shop.location, $maxDistance: radius } },
-  }).select('_id location').limit(MAX_NEARBY_PARTNERS).lean();
+  }).select('_id location').lean();
 
   if (!partners.length) {
     await ShopOrder.updateOne({
@@ -220,15 +219,19 @@ async function dispatchShopOrder(shopOrderId) {
 
   const currentOfferValid = shopOrder.deliveryOfferStatus === 'open'
     && shopOrder.deliveryOfferExpiresAt > now;
-  const alreadyOffered = new Set((currentOfferValid ? shopOrder.deliveryOfferIds : []).map(String));
+  const alreadyOffered = new Set((currentOfferValid ? (shopOrder.deliveryOfferIds || []) : []).map(String));
   const freshPartners = partners.filter((partner) => !alreadyOffered.has(String(partner._id)));
   if (!freshPartners.length) return { offered: alreadyOffered.size };
 
   const offeredAt = currentOfferValid ? shopOrder.deliveryOfferedAt : now;
   const expiresAt = currentOfferValid ? shopOrder.deliveryOfferExpiresAt : new Date(now.getTime() + OFFER_TTL_MS);
-  const saved = await ShopOrder.updateOne({
+  const offerFilter = {
     _id: shopOrder._id, status: 'shipped', deliveryBoy: null,
-  }, {
+    ...(currentOfferValid
+      ? { deliveryOfferStatus: 'open', deliveryOfferExpiresAt: { $gt: now } }
+      : { $or: [{ deliveryOfferStatus: { $ne: 'open' } }, { deliveryOfferExpiresAt: { $lte: now } }, { deliveryOfferExpiresAt: null }] }),
+  };
+  const offerUpdate = {
     $set: {
       deliveryOfferStatus: 'open',
       deliveryOfferExpiresAt: expiresAt,
@@ -237,7 +240,8 @@ async function dispatchShopOrder(shopOrderId) {
       ...(!currentOfferValid ? { deliveryOfferIds: freshPartners.map((partner) => partner._id) } : {}),
     },
     ...(currentOfferValid ? { $addToSet: { deliveryOfferIds: { $each: freshPartners.map((partner) => partner._id) } } } : {}),
-  });
+  };
+  const saved = await ShopOrder.updateOne(offerFilter, offerUpdate);
   if (!saved.modifiedCount) return { offered: 0 };
 
   await notificationService.notifyUsers(freshPartners.map((partner) => {
@@ -339,7 +343,7 @@ async function acceptDeliveryOffer({ deliveryBoyId, shopOrderId, ipAddress }) {
       if (!shop?.location || liveDistance === null || liveDistance > shopOrder.deliveryOfferRadiusMeters) {
         throw new AppError('You have moved outside this shop\'s delivery area. Refresh your location for new offers.', 409);
       }
-      const otherPartnerIds = shopOrder.deliveryOfferIds.filter((id) => String(id) !== String(deliveryBoyId));
+      const otherPartnerIds = (shopOrder.deliveryOfferIds || []).filter((id) => String(id) !== String(deliveryBoyId));
       const otp = generateDeliveryOtp();
       shopOrder.deliveryBoy = partner._id;
       shopOrder.deliveryAssignedAt = now;
