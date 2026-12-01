@@ -25,7 +25,11 @@ export default function AdminDeliveryPanel() {
     finally { setLoading(false); }
   }, [search, status, token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => { if (active) return load(); });
+    return () => { active = false; };
+  }, [load]);
 
   async function create(event) {
     event.preventDefault(); setBusy('create'); setError(''); setNotice('');
