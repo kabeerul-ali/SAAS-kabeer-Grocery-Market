@@ -77,7 +77,7 @@ export default function DeliveryDashboardPage() {
   return (
     <main className="delivery-shell">
       <header className="delivery-topbar">
-        <a className="delivery-brand" href="/"><span className="delivery-brand-mark">f</span><span>Kabeer Grocery Market<small>DELIVERY PARTNER</small></span></a>
+        <a className="delivery-brand" href="/"><img className="delivery-brand-logo" src="/logo.png" alt="" /><span>Kabeer Grocery Market<small>DELIVERY PARTNER</small></span></a>
         <div className="delivery-account"><NotificationCenter token={token} /><span>{user?.name}</span><button type="button" onClick={logout}>Sign out</button></div>
       </header>
       <section className="delivery-content">
