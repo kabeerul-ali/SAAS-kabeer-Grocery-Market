@@ -117,3 +117,14 @@ Each phase must be verified before advancing. External integrations remain crede
 - Express trusts forwarded client IP headers only when the operator explicitly configures a bounded `TRUST_PROXY` hop count. This keeps IP-based rate limits from trusting arbitrary client-supplied forwarding headers.
 - Production deployment uses HTTPS, a MongoDB replica set or sharded cluster, managed secrets, restricted database/network access, backups with restore tests and the health endpoint for monitoring.
 - Frontend build artifacts are deployed as static files; the Express API is deployed separately. No platform-specific hosting dependency or new npm package is required.
+
+
+### Delivery partner and OTP-verified fulfillment (Phase 17)
+- Delivery partners are a fourth User role (delivery_boy) in the existing identity collection. They use the same JWT/bcrypt auth infrastructure, password reset OTP, tokenVersion invalidation and account active-state checks. Accounts are admin-provisioned; no public signup route is added.
+- A ShopOrder is assigned to one active delivery partner after the shop owner marks it shipped. Assignment is global across shops; no shop ownership restriction is applied to a delivery partner's assigned queue.
+- The ShopOrder stores delivery partner reference, assignment timestamp, HMAC-SHA256 OTP hash, 24-hour expiry, bounded attempt count and email delivery state. The raw OTP is transient and emailed only to the customer after the assignment transaction commits; it is never returned by a delivery API or stored in notifications/audit details.
+- Reassignment replaces the delivery partner and rotates the OTP, invalidating the previous code. Only the currently assigned partner can complete that exact ShopOrder.
+- OTP verification and deliveredAt write occur in a MongoDB transaction with AuditLog creation and parent Order status/payment recalculation. Owner/admin order-status transitions deliberately exclude delivered; the dedicated delivery endpoint is the only path that can set it.
+- COD collection remains independent and shop-owner controlled after delivery. A multi-shop parent order becomes delivered only when every non-cancelled ShopOrder is delivered.
+- Admin can provision, list and deactivate partner accounts. Partner dashboard shows assigned deliveries across shops, today's assigned/completed counts, delivery history, customer contact/address and OTP confirmation. Profile and current-password change are partner-scoped.
+- Uses existing SMTP and JWT settings; no new dependencies or environment variables. MongoDB replica-set/sharded transaction support is required.
