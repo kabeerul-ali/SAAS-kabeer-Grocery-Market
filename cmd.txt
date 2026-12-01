@@ -1336,26 +1336,29 @@ This phase adds a fourth account role, delivery_boy, and supersedes the earlier 
 - Delivery partners can update their own name and phone, change their password after current-password verification, view assigned deliveries and completed delivery history.
 - Admin can list, search, activate and deactivate delivery partner accounts. Deactivation invalidates existing sessions.
 
-## Cross-shop assignment and delivery lifecycle
-- Shop owner retains responsibility for accepting orders and marking confirmed orders as shipped / handed to delivery.
-- A shipped ShopOrder enters the administrator's delivery assignment queue. An administrator assigns or reassigns one active delivery partner; the same partner can deliver ShopOrders from any shop.
-- Assignment is stored on the ShopOrder, never on the parent order, because each vendor's child order is an independent delivery.
-- Assignment creates a random six-digit delivery OTP. Only an HMAC hash is stored; the raw OTP is emailed to the customer after the assignment transaction commits. The customer dashboard tells the customer where the code was sent but never returns the OTP to the delivery partner.
-- The OTP expires after 24 hours and permits at most five incorrect attempts. Reassignment invalidates the previous OTP and issues a new code. If SMTP delivery fails, admin can reassign the same partner to issue and send a fresh OTP.
-- Only the currently assigned, active delivery partner can verify the OTP for that ShopOrder. Successful verification marks only that ShopOrder delivered, records deliveredAt and an audit entry, clears OTP secrets and recalculates parent order status/payment state transactionally.
-- Shop owner and administrator status endpoints must never mark a ShopOrder delivered directly. The only delivery-completion operation is the authenticated delivery partner OTP verification endpoint.
-- COD collection remains a separate shop-owner action and is available only after the ShopOrder is delivered. Delivery verification does not itself mark COD collected.
+## Automatic nearby dispatch and first-accept lifecycle
+- Shop owner accepts the order and marks the ShopOrder shipped / ready for delivery. That committed transition automatically starts matching; no admin assignment is required.
+- Delivery partners use a Go online / Go offline control. While online, the browser shares GPS latitude/longitude only while the delivery dashboard is open and permission is granted. Location is sent when movement reaches 100 metres or 45 seconds pass; stale positions older than the configured freshness window are excluded.
+- MongoDB 2dsphere queries find every active, online delivery partner within DELIVERY_MATCH_RADIUS_KM of the shop. All currently nearby available partners receive a persisted in-app offer and a browser notification when permission is granted. The offer contains shop/distance/parcel summary, not customer address or phone.
+- Offers expire after DELIVERY_OFFER_TTL_SECONDS. When a partner comes online or moves, pending shipped orders in the nearby matching area are reconsidered, so orders with no partner online are not stranded.
+- The first partner to accept wins. A MongoDB transaction atomically claims the ShopOrder and changes that partner from available to busy. The accept operation also checks the partner's fresh GPS location against the shop radius. Concurrent accepts, expired offers and partners already busy are rejected. Other offered partners receive a closed notification and the offer disappears from their dashboard on refresh.
+- A delivery partner can claim only one active parcel at a time. After OTP-verified completion, the partner returns to available only while their location is still fresh; otherwise they go offline.
+- Assignment remains stored on the ShopOrder, never on the parent order, because each vendor's child order is an independent delivery. A single delivery partner may serve any marketplace shop.
+- Successful claim creates a random six-digit delivery OTP. Only an HMAC hash is stored; the raw OTP is emailed to the customer after the claim transaction commits. The OTP expires after 24 hours and permits at most five incorrect attempts.
+- Only the currently assigned, active delivery partner can verify the OTP. Successful verification marks only that ShopOrder delivered, records deliveredAt and an audit entry, clears OTP secrets and recalculates parent order status/payment state transactionally.
+- Shop owner and administrator status endpoints must never mark a ShopOrder delivered directly. COD collection remains a separate shop-owner action after delivery.
 
 ## APIs
-- Admin: GET/POST /api/admin/delivery-boys; existing PATCH /api/admin/users/:userId/status supports delivery_boy; POST /api/admin/orders/:shopOrderId/assign-delivery.
-- Delivery partner (delivery_boy Bearer token): GET /api/delivery/dashboard; GET /api/delivery/orders?status=active|completed|all; PATCH /api/delivery/orders/:shopOrderId/verify; PATCH /api/delivery/profile; PATCH /api/delivery/password.
+- Admin: GET/POST /api/admin/delivery-boys; existing PATCH /api/admin/users/:userId/status supports delivery_boy. Admin order monitor shows automatic offer/claim state; manual assignment is not part of the normal workflow.
+- Delivery partner (delivery_boy Bearer token): GET /api/delivery/dashboard (summary + offers + active deliveries); GET /api/delivery/orders?status=completed; PATCH /api/delivery/presence with { latitude, longitude, availability }; POST /api/delivery/offers/:shopOrderId/accept; PATCH /api/delivery/orders/:shopOrderId/verify; PATCH /api/delivery/profile; PATCH /api/delivery/password.
 - Shared auth: POST /api/auth/login, /forgot-password and /reset-password; GET /api/auth/me; POST /api/auth/logout.
 - Customer order tracking continues to use the existing customer-owned order APIs. Delivery OTP is sent to the customer's registered email, not exposed in API responses.
 
 ## Security, data and testing
-- ShopOrder adds deliveryBoy, deliveryAssignedAt, HMAC OTP hash, expiry, attempt counter and email delivery status fields with an index for partner/status queries.
-- No new npm dependencies or environment variables. Reuse JWT_SECRET, EMAIL_HOST, EMAIL_PORT, EMAIL_USER and EMAIL_PASS.
-- Verify account role isolation, inactive partner rejection, cross-shop assignment, assignment/reassignment, OTP expiry, wrong-code attempt limits, wrong partner rejection, concurrent OTP submissions, transactional parent status recalculation and the prohibition on owner/admin direct delivery completion.
+- User adds deliveryAvailability, GeoJSON live location and lastLocationAt with a 2dsphere index. ShopOrder adds offer recipient IDs, offer status/expiry/radius, assigned partner, assignment timestamp, HMAC OTP hash, expiry, attempt counter and email delivery status.
+- Optional configuration: DELIVERY_MATCH_RADIUS_KM (default 5), DELIVERY_OFFER_TTL_SECONDS (default 90), DELIVERY_LOCATION_MAX_AGE_SECONDS (default 120). No new npm dependencies or secrets. Reuse JWT_SECRET and existing EMAIL_* settings.
+- Location is private and only used for server-side matching; offer recipients see only the shop and distance until they win the claim. Never expose customer contact/address before assignment.
+- Verify role isolation, location validation/freshness, radius filtering, online/offline state, no duplicate offer spam, offer expiry/renewal, first-accept race, one active delivery per partner, loser notification, OTP expiry/attempt limits, wrong partner rejection, transactional parent recalculation and no direct owner/admin delivery completion.
 - MongoDB replica-set/sharded transactions are required for assignment/audit and delivery completion.
 
 ### Local delivery partner test fixture
