@@ -20,6 +20,12 @@ const sections = [
 export default function OwnerDashboardPage() {
   const { user, token, logout } = useAuth();
   const [activeSection, setActiveSection] = useState('overview');
+  const [visitedSections, setVisitedSections] = useState(['overview']);
+
+  function navigate(section) {
+    setActiveSection(section);
+    setVisitedSections((current) => current.includes(section) ? current : [...current, section]);
+  }
   const [dashboard, setDashboard] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [analyticsDays, setAnalyticsDays] = useState(30);
@@ -76,7 +82,7 @@ export default function OwnerDashboardPage() {
           </div>
           <nav className="owner-nav">
             {sections.map((section) => (
-              <button key={section.id} type="button" className={activeSection === section.id ? 'active' : ''} onClick={() => setActiveSection(section.id)} aria-current={activeSection === section.id ? 'page' : undefined}>
+              <button key={section.id} type="button" className={activeSection === section.id ? 'active' : ''} onClick={() => navigate(section.id)} aria-current={activeSection === section.id ? 'page' : undefined}>
                 <span className="owner-nav-icon" aria-hidden="true">{section.icon}</span>
                 <span><strong>{section.label}</strong><small>{section.description}</small></span>
                 {section.id === 'orders' && pendingOrders > 0 && <b className="owner-nav-count">{pendingOrders}</b>}
@@ -94,7 +100,7 @@ export default function OwnerDashboardPage() {
           {error && <div className="admin-alert error" role="alert">{error}</div>}
 
           {activeSection === 'overview' && (
-            <div className="owner-overview-page">
+            <div className="owner-section-view owner-overview-page" hidden={activeSection !== 'overview'}>
               <section className="owner-welcome-card">
                 <div><span>WELCOME BACK</span><h2>{user?.name?.split(' ')[0] || 'Partner'}, let's grow your store.</h2><p>Here is how your shop is performing. Keep products updated and fulfil new orders on time.</p></div>
                 <div className="owner-welcome-mark" aria-hidden="true">f</div>
@@ -105,7 +111,7 @@ export default function OwnerDashboardPage() {
                   <article><span>Low stock</span><strong>{dashboard?.products?.lowStock ?? '—'}</strong><small>5 units or less</small></article>
                   <article><span>Out of stock</span><strong>{dashboard?.products?.outOfStock ?? '—'}</strong><small>Needs replenishment</small></article>
                   <article><span>Total orders</span><strong>{dashboard?.orders?.total ?? '—'}</strong><small>All shop orders</small></article>
-                  <article className={pendingOrders ? 'owner-stat-attention' : ''}><span>New orders</span><strong>{pendingOrders || 0}</strong><small>Waiting for your action</small><button type="button" onClick={() => setActiveSection('orders')}>View orders →</button></article>
+                  <article className={pendingOrders ? 'owner-stat-attention' : ''}><span>New orders</span><strong>{pendingOrders || 0}</strong><small>Waiting for your action</small><button type="button" onClick={() => navigate('orders')}>View orders →</button></article>
                   <article><span>Delivered sales</span><strong>{money((dashboard?.orders?.deliveredSalesPaise || 0) / 100)}</strong><small>Successfully delivered</small></article>
                   <article><span>COD to collect</span><strong>{money((dashboard?.orders?.pendingCodPaise || 0) / 100)}</strong><small>Cash not yet recorded</small></article>
                 </div>
@@ -131,16 +137,16 @@ export default function OwnerDashboardPage() {
               </section>
               <section className="owner-quick-actions">
                 <div><span className="eyebrow">QUICK ACTIONS</span><h2>What would you like to do?</h2></div>
-                <button type="button" onClick={() => setActiveSection('products')}><span>＋</span><strong>Add or update products</strong><small>Manage your catalog and stock</small></button>
-                <button type="button" onClick={() => setActiveSection('orders')}><span>↗</span><strong>Manage shop orders</strong><small>Accept, fulfil and collect COD</small></button>
-                <button type="button" onClick={() => setActiveSection('settings')}><span>⚙</span><strong>Update shop profile</strong><small>Keep business details current</small></button>
+                <button type="button" onClick={() => navigate('products')}><span>＋</span><strong>Add or update products</strong><small>Manage your catalog and stock</small></button>
+                <button type="button" onClick={() => navigate('orders')}><span>↗</span><strong>Manage shop orders</strong><small>Accept, fulfil and collect COD</small></button>
+                <button type="button" onClick={() => navigate('settings')}><span>⚙</span><strong>Update shop profile</strong><small>Keep business details current</small></button>
               </section>
             </div>
           )}
-          {activeSection === 'products' && <OwnerProductsPage />}
-          {activeSection === 'orders' && <OwnerOrdersPanel />}
-          {activeSection === 'finances' && <OwnerQuotaPanel />}
-          {activeSection === 'settings' && <OwnerShopSettingsPanel />}
+          {visitedSections.includes('products') && <div className="owner-section-view" hidden={activeSection !== 'products'}><OwnerProductsPage /></div>}
+          {visitedSections.includes('orders') && <div className="owner-section-view" hidden={activeSection !== 'orders'}><OwnerOrdersPanel /></div>}
+          {visitedSections.includes('finances') && <div className="owner-section-view" hidden={activeSection !== 'finances'}><OwnerQuotaPanel /></div>}
+          {visitedSections.includes('settings') && <div className="owner-section-view" hidden={activeSection !== 'settings'}><OwnerShopSettingsPanel /></div>}
         </section>
       </div>
     </main>
