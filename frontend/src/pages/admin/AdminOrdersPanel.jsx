@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import '../owner/orders.css';
-import './delivery-assignment.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
 const labels = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Awaiting delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -10,8 +9,6 @@ const labels = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Awaiting 
 export default function AdminOrdersPanel() {
   const { token } = useAuth();
   const [orders, setOrders] = useState([]);
-  const [deliveryBoys, setDeliveryBoys] = useState([]);
-  const [selectedDeliveryBoys, setSelectedDeliveryBoys] = useState({});
   const [status, setStatus] = useState('all');
   const [paymentStatus, setPaymentStatus] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -26,12 +23,8 @@ export default function AdminOrdersPanel() {
       const params = new URLSearchParams();
       if (status !== 'all') params.set('status', status);
       if (paymentStatus !== 'all') params.set('paymentStatus', paymentStatus);
-      const [result, partners] = await Promise.all([
-        apiRequest(`/admin/orders?${params.toString()}`, { token }),
-        apiRequest('/admin/delivery-boys?status=active&limit=50', { token }),
-      ]);
+      const result = await apiRequest(`/admin/orders?${params.toString()}`, { token });
       setOrders(result.data.orders);
-      setDeliveryBoys(partners.data.deliveryBoys);
     } catch (requestError) { setError(requestError.message); }
     finally { setLoading(false); }
   }, [paymentStatus, status, token]);
@@ -45,14 +38,8 @@ export default function AdminOrdersPanel() {
         const params = new URLSearchParams();
         if (status !== 'all') params.set('status', status);
         if (paymentStatus !== 'all') params.set('paymentStatus', paymentStatus);
-        const [result, partners] = await Promise.all([
-          apiRequest(`/admin/orders?${params.toString()}`, { token }),
-          apiRequest('/admin/delivery-boys?status=active&limit=50', { token }),
-        ]);
-        if (current) {
-          setOrders(result.data.orders);
-          setDeliveryBoys(partners.data.deliveryBoys);
-        }
+        const result = await apiRequest(`/admin/orders?${params.toString()}`, { token });
+        if (current) setOrders(result.data.orders);
       } catch (requestError) {
         if (current) setError(requestError.message);
       } finally {
@@ -80,27 +67,6 @@ export default function AdminOrdersPanel() {
     finally { setBusyId(''); }
   }
 
-  async function assignDelivery(shopOrderId) {
-    const assignedOrder = orders.flatMap((order) => order.shopOrders || []).find((child) => child.id === shopOrderId);
-    const deliveryBoyId = selectedDeliveryBoys[shopOrderId] || assignedOrder?.deliveryBoy?.id;
-    if (!deliveryBoyId) {
-      setError('Choose an active delivery partner first.');
-      return;
-    }
-    setBusyId(shopOrderId); setError(''); setNotice('');
-    try {
-      const result = await apiRequest('/admin/orders/' + shopOrderId + '/assign-delivery', {
-        method: 'POST', token, body: { deliveryBoyId },
-      });
-      await load();
-      if (result.data.customerNotified) setNotice(result.message || 'Delivery partner assigned.');
-      else setError(result.message || 'Delivery partner assigned, but the customer OTP email failed.');
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusyId('');
-    }
-  }
 
   return (
     <section className="admin-panel owner-orders-panel">
@@ -120,7 +86,7 @@ export default function AdminOrdersPanel() {
               <div className="shop-order-badges"><span className={`order-status ${order.status}`}>{labels[order.status]}</span><span className={`order-payment ${order.paymentStatus}`}>{order.paymentStatus.replace('_', ' ')}</span></div>
             </div>
             <div className="shop-order-footer"><strong>{money(order.total)}</strong><span>{order.shopOrders.length} shop order(s)</span></div>
-            <div className="admin-order-shops">{order.shopOrders.map((child) => <div key={child.id}><strong>{child.shopName}</strong><span>{child.ownerName} · {child.ownerEmail}</span><span>{labels[child.status]}</span><span>{child.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span><b>{money(child.subtotal)}</b><div className="admin-order-actions">{(child.status === 'pending' ? [['confirmed','Accept'],['cancelled','Cancel']] : child.status === 'confirmed' ? [['shipped','Ready for delivery'],['cancelled','Cancel']] : []).map(([next,label]) => <button type="button" key={next} disabled={busyId === child.id} onClick={() => updateStatus(child.id,next)}>{busyId === child.id ? 'Wait…' : label}</button>)}</div>{child.status === 'shipped' && <div className="admin-delivery-assignment"><span>{child.deliveryBoy ? `Assigned to ${child.deliveryBoy.name}` : 'No delivery partner assigned'}</span><select aria-label={'Delivery partner for ' + child.shopName} value={selectedDeliveryBoys[child.id] ?? child.deliveryBoy?.id ?? ''} onChange={(event) => setSelectedDeliveryBoys((current) => ({ ...current, [child.id]: event.target.value }))}><option value="">Choose delivery partner</option>{deliveryBoys.map((person) => <option value={person.id} key={person.id}>{person.name} · {person.phone || person.email}</option>)}</select><button type="button" disabled={busyId === child.id || !(selectedDeliveryBoys[child.id] ?? child.deliveryBoy?.id)} onClick={() => assignDelivery(child.id)}>{busyId === child.id ? 'Please wait…' : child.deliveryBoy ? 'Reassign & resend OTP' : 'Assign delivery'}</button></div>}</div>)}</div>
+            <div className="admin-order-shops">{order.shopOrders.map((child) => <div key={child.id}><strong>{child.shopName}</strong><span>{child.ownerName} · {child.ownerEmail}</span><span>{labels[child.status]}</span><span>{child.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span><b>{money(child.subtotal)}</b><div className="admin-order-actions">{(child.status === 'pending' ? [['confirmed','Accept'],['cancelled','Cancel']] : child.status === 'confirmed' ? [['shipped','Ready for delivery'],['cancelled','Cancel']] : []).map(([next,label]) => <button type="button" key={next} disabled={busyId === child.id} onClick={() => updateStatus(child.id,next)}>{busyId === child.id ? 'Wait…' : label}</button>)}</div>{child.status === 'shipped' && <div className="admin-delivery-assignment"><span>{child.deliveryBoy ? `Accepted by ${child.deliveryBoy.name}` : child.deliveryOfferStatus === 'open' ? `Offer sent to ${child.deliveryOfferCount || 'nearby'} available partner(s) · waiting for first acceptance` : 'Waiting for a nearby delivery partner to come online'}</span></div>}</div>)}</div>
           </article>
         ))}</div>}
       {confirmCancel && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmCancel(null); }}>
