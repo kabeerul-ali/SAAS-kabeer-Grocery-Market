@@ -74,7 +74,7 @@ export default function AdminDeliveryPanel() {
         {loading ? <div className="admin-empty">Loading delivery partners…</div> : deliveryBoys.length === 0 ? <div className="admin-empty">No delivery partners found. Create the first account above.</div> :
           <div className="admin-record-list">{deliveryBoys.map((person) => <article key={person.id}>
             <div><strong>{person.name}</strong><small>{person.email} · {person.phone || 'No phone number'}</small><small>Joined {new Date(person.createdAt).toLocaleDateString('en-IN')}</small></div>
-            <span className={'admin-record-status ' + (person.isActive ? 'active' : 'disabled')}>{person.isActive ? 'Active' : 'Inactive'}</span>
+            <div className="admin-delivery-presence"><span className={'admin-record-status ' + (person.isActive ? 'active' : 'disabled')}>{person.isActive ? 'Active' : 'Inactive'}</span><small className={'delivery-presence-state ' + person.availability}>{person.availability === 'available' ? 'Online · available' : person.availability === 'busy' ? 'On delivery' : 'Offline'}</small></div>
             <div className="admin-record-actions"><button type="button" disabled={busy === person.id} onClick={() => setConfirm(person)}>{person.isActive ? 'Deactivate' : 'Activate'}</button></div>
           </article>)}</div>}
       </section>
