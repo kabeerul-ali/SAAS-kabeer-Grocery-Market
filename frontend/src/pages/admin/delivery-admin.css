@@ -20,3 +20,6 @@
   .admin-delivery-list .admin-panel-head,.admin-record-list article { border-color:#34443a; }
   .admin-record-list article>div:first-child strong { color:#e8f0ea; }
 }
+
+.admin-delivery-presence { display:grid; justify-items:start; gap:5px; }
+.admin-delivery-presence .delivery-presence-state { display:inline-flex; }
