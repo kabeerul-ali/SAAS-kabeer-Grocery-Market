@@ -1322,3 +1322,37 @@ The user's responsibility is to provide credentials and manually execute documen
 - Document production deployment, HTTPS, MongoDB replica-set, payment webhook, backups/restore, monitoring, admin provisioning and rollback procedures.
 - Never use demo seed scripts or development credentials in production. Rotate any credentials used during development before production release.
 - No new npm dependencies. Keep frontend-commands.txt, backend-commands.txt, .env.example, README.md and ARCHITECTURE.md synchronized.
+
+
+# PHASE 17 — DELIVERY PARTNER DASHBOARD AND OTP-VERIFIED FULFILLMENT
+
+This phase adds a fourth account role, delivery_boy, and supersedes the earlier rule that the shop owner alone completes delivery. A ShopOrder remains independently fulfilled per vendor; one delivery partner may serve orders from any approved marketplace shop.
+
+## Delivery partner accounts
+- Delivery partner accounts are provisioned only by an administrator; there is no public delivery-boy signup.
+- The account uses the existing User collection, bcrypt password hashing, JWT login, forgot-password email OTP, logout and tokenVersion invalidation.
+- On account creation, a random unusable temporary password is generated server-side. The partner receives an invitation email and sets a private password through the existing Forgot password / Reset password flow.
+- Delivery partners can update their own name and phone, change their password after current-password verification, view assigned deliveries and completed delivery history.
+- Admin can list, search, activate and deactivate delivery partner accounts. Deactivation invalidates existing sessions.
+
+## Cross-shop assignment and delivery lifecycle
+- Shop owner retains responsibility for accepting orders and marking confirmed orders as shipped / handed to delivery.
+- A shipped ShopOrder enters the administrator's delivery assignment queue. An administrator assigns or reassigns one active delivery partner; the same partner can deliver ShopOrders from any shop.
+- Assignment is stored on the ShopOrder, never on the parent order, because each vendor's child order is an independent delivery.
+- Assignment creates a random six-digit delivery OTP. Only an HMAC hash is stored; the raw OTP is emailed to the customer after the assignment transaction commits. The customer dashboard tells the customer where the code was sent but never returns the OTP to the delivery partner.
+- The OTP expires after 24 hours and permits at most five incorrect attempts. Reassignment invalidates the previous OTP and issues a new code. If SMTP delivery fails, admin can reassign the same partner to issue and send a fresh OTP.
+- Only the currently assigned, active delivery partner can verify the OTP for that ShopOrder. Successful verification marks only that ShopOrder delivered, records deliveredAt and an audit entry, clears OTP secrets and recalculates parent order status/payment state transactionally.
+- Shop owner and administrator status endpoints must never mark a ShopOrder delivered directly. The only delivery-completion operation is the authenticated delivery partner OTP verification endpoint.
+- COD collection remains a separate shop-owner action and is available only after the ShopOrder is delivered. Delivery verification does not itself mark COD collected.
+
+## APIs
+- Admin: GET/POST /api/admin/delivery-boys; existing PATCH /api/admin/users/:userId/status supports delivery_boy; POST /api/admin/orders/:shopOrderId/assign-delivery.
+- Delivery partner (delivery_boy Bearer token): GET /api/delivery/dashboard; GET /api/delivery/orders?status=active|completed|all; PATCH /api/delivery/orders/:shopOrderId/verify; PATCH /api/delivery/profile; PATCH /api/delivery/password.
+- Shared auth: POST /api/auth/login, /forgot-password and /reset-password; GET /api/auth/me; POST /api/auth/logout.
+- Customer order tracking continues to use the existing customer-owned order APIs. Delivery OTP is sent to the customer's registered email, not exposed in API responses.
+
+## Security, data and testing
+- ShopOrder adds deliveryBoy, deliveryAssignedAt, HMAC OTP hash, expiry, attempt counter and email delivery status fields with an index for partner/status queries.
+- No new npm dependencies or environment variables. Reuse JWT_SECRET, EMAIL_HOST, EMAIL_PORT, EMAIL_USER and EMAIL_PASS.
+- Verify account role isolation, inactive partner rejection, cross-shop assignment, assignment/reassignment, OTP expiry, wrong-code attempt limits, wrong partner rejection, concurrent OTP submissions, transactional parent status recalculation and the prohibition on owner/admin direct delivery completion.
+- MongoDB replica-set/sharded transactions are required for assignment/audit and delivery completion.
