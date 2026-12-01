@@ -234,8 +234,9 @@ async function dispatchShopOrder(shopOrderId) {
       deliveryOfferExpiresAt: expiresAt,
       deliveryOfferedAt: offeredAt,
       deliveryOfferRadiusMeters: radius,
+      ...(!currentOfferValid ? { deliveryOfferIds: freshPartners.map((partner) => partner._id) } : {}),
     },
-    $addToSet: { deliveryOfferIds: { $each: freshPartners.map((partner) => partner._id) } },
+    ...(currentOfferValid ? { $addToSet: { deliveryOfferIds: { $each: freshPartners.map((partner) => partner._id) } } } : {}),
   });
   if (!saved.modifiedCount) return { offered: 0 };
 
@@ -333,6 +334,11 @@ async function acceptDeliveryOffer({ deliveryBoyId, shopOrderId, ipAddress }) {
       }).session(session);
       if (!shopOrder) throw new AppError('Another delivery partner accepted first, or this offer has expired.', 409);
 
+      const shop = await Shop.findById(shopOrder.shop).session(session).select('location');
+      const liveDistance = distanceMeters(partner.location, shop?.location);
+      if (!shop?.location || liveDistance === null || liveDistance > shopOrder.deliveryOfferRadiusMeters) {
+        throw new AppError('You have moved outside this shop\'s delivery area. Refresh your location for new offers.', 409);
+      }
       const otherPartnerIds = shopOrder.deliveryOfferIds.filter((id) => String(id) !== String(deliveryBoyId));
       const otp = generateDeliveryOtp();
       shopOrder.deliveryBoy = partner._id;
@@ -576,7 +582,7 @@ async function changePassword(deliveryBoyId, data) {
 
 module.exports = {
   createDeliveryBoy, listDeliveryBoys, assignDeliveryBoy,
-  dispatchShopOrder, updatePresence, listDeliveryOffers, acceptDeliveryOffer,
+  dispatchShopOrder, updatePresence, listDeliveryOffers, acceptDeliveryOffer, distanceMeters, matchRadiusMeters,
   listAssignedDeliveries, getDashboard, verifyDelivery,
   updateProfile, changePassword,
 };
