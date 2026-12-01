@@ -48,7 +48,21 @@ export default function OwnerDashboardPage() {
     }
   }, [token]);
 
-  useEffect(() => { loadOverview(); }, [loadOverview]);
+  useEffect(() => {
+    let current = true;
+    async function fetchOverview() {
+      try {
+        const result = await apiRequest('/owner/shop', { token });
+        if (current) setDashboard(result.data);
+      } catch (requestError) {
+        if (current) setError(requestError.message);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    fetchOverview();
+    return () => { current = false; };
+  }, [token]);
 
   useEffect(() => {
     let current = true;
@@ -59,7 +73,6 @@ export default function OwnerDashboardPage() {
   }, [token, analyticsDays]);
 
   const shopName = dashboard?.shop?.name || dashboard?.name || 'Your shop';
-  const productCount = dashboard?.products?.active ?? 0;
   const pendingOrders = dashboard?.orders?.pending ?? 0;
   const currentSection = sections.find((section) => section.id === activeSection);
 
