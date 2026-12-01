@@ -97,8 +97,7 @@ export default function DeliveryDashboardPage() {
 
   useEffect(() => {
     if (availability !== 'available' || !navigator.geolocation) return undefined;
-    const watchId = navigator.geolocation.watchPosition(async (position) => {
-      const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+    const sendCoordinates = async (next) => {
       const previous = lastSentLocationRef.current;
       const moved = !previous || distanceBetween(previous, next) >= 100;
       const elapsed = !previous || Date.now() - previous.sentAt >= 45000;
@@ -113,12 +112,22 @@ export default function DeliveryDashboardPage() {
       } catch (requestError) {
         setLocationStatus(requestError.message || 'Could not update your location');
       }
-    }, () => setLocationStatus('Location access paused. Enable location to receive offers.'), {
-      enableHighAccuracy: true, maximumAge: 15000, timeout: 20000,
+    };
+    const onPosition = (position) => sendCoordinates({
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
     });
+    const watchId = navigator.geolocation.watchPosition(onPosition,
+      () => setLocationStatus('Location access paused. Enable location to receive offers.'),
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+    const heartbeatId = window.setInterval(async () => {
+      try { await sendCoordinates(await getCurrentPosition()); }
+      catch { setLocationStatus('Location access paused. Enable location to receive offers.'); }
+    }, 45000);
     locationWatchRef.current = watchId;
     return () => {
       navigator.geolocation.clearWatch(watchId);
+      window.clearInterval(heartbeatId);
       locationWatchRef.current = null;
     };
   }, [availability, tab, token]);
