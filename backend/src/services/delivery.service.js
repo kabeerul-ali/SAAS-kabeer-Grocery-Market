@@ -95,6 +95,23 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
         throw new AppError('A shop order must be marked shipped before assigning a delivery boy.', 409);
       }
       const previousDeliveryBoy = shopOrder.deliveryBoy ? String(shopOrder.deliveryBoy) : null;
+      const otherActiveAssignments = await ShopOrder.countDocuments({
+        _id: { $ne: shopOrder._id }, deliveryBoy: deliveryBoy._id, status: 'shipped',
+      }).session(session);
+      if (otherActiveAssignments > 0) {
+        throw new AppError('This delivery partner already has an active parcel.', 409);
+      }
+      await User.updateOne({
+        _id: deliveryBoy._id, role: 'delivery_boy', isActive: true,
+      }, { $set: { deliveryAvailability: 'busy' } }, { session });
+      if (previousDeliveryBoy && previousDeliveryBoy !== String(deliveryBoy._id)) {
+        const previousActiveAssignments = await ShopOrder.countDocuments({
+          _id: { $ne: shopOrder._id }, deliveryBoy: previousDeliveryBoy, status: 'shipped',
+        }).session(session);
+        if (!previousActiveAssignments) {
+          await User.updateOne({ _id: previousDeliveryBoy }, { $set: { deliveryAvailability: 'offline' } }, { session });
+        }
+      }
       const otp = generateDeliveryOtp();
       shopOrder.deliveryBoy = deliveryBoy._id;
       shopOrder.deliveryAssignedAt = new Date();
