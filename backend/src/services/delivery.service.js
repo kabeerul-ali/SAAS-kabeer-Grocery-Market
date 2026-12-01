@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const User = require('../models/user.model');
 const ShopOrder = require('../models/shop-order.model');
+const Shop = require('../models/shop.model');
 const AuditLog = require('../models/audit-log.model');
 const AppError = require('../utils/app-error');
 const { generateDeliveryOtp, hashDeliveryOtp, verifyDeliveryOtp } = require('../utils/delivery-otp');
@@ -171,6 +172,249 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
   };
 }
 
+
+const OFFER_TTL_MS = 90 * 1000;
+const LOCATION_FRESH_MS = 2 * 60 * 1000;
+const MAX_NEARBY_PARTNERS = 50;
+
+function matchRadiusMeters() {
+  const configured = Number(process.env.DELIVERY_MATCH_RADIUS_KM);
+  const km = Number.isFinite(configured) && configured > 0 ? Math.min(configured, 20) : 5;
+  return Math.round(km * 1000);
+}
+
+function distanceMeters(from, to) {
+  if (!from?.coordinates || !to?.coordinates) return null;
+  const [lng1, lat1] = from.coordinates;
+  const [lng2, lat2] = to.coordinates;
+  const radians = (degrees) => degrees * Math.PI / 180;
+  const dLat = radians(lat2 - lat1);
+  const dLng = radians(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+async function dispatchShopOrder(shopOrderId) {
+  const now = new Date();
+  const shopOrder = await ShopOrder.findOne({
+    _id: shopOrderId, status: 'shipped', deliveryBoy: null,
+  }).populate('shop', 'name address location').populate('order', 'orderNumber').lean();
+  if (!shopOrder?.shop?.location?.coordinates) return { offered: 0 };
+  const radius = matchRadiusMeters();
+  const partners = await User.find({
+    role: 'delivery_boy',
+    isActive: true,
+    deliveryAvailability: 'available',
+    lastLocationAt: { $gte: new Date(now.getTime() - LOCATION_FRESH_MS) },
+    location: { $near: { $geometry: shopOrder.shop.location, $maxDistance: radius } },
+  }).select('_id location').limit(MAX_NEARBY_PARTNERS).lean();
+
+  if (!partners.length) {
+    await ShopOrder.updateOne({
+      _id: shopOrder._id, status: 'shipped', deliveryBoy: null,
+      deliveryOfferStatus: { $ne: 'open' },
+    }, { $set: { deliveryOfferStatus: 'waiting' } });
+    return { offered: 0 };
+  }
+
+  const currentOfferValid = shopOrder.deliveryOfferStatus === 'open'
+    && shopOrder.deliveryOfferExpiresAt > now;
+  const alreadyOffered = new Set((currentOfferValid ? shopOrder.deliveryOfferIds : []).map(String));
+  const freshPartners = partners.filter((partner) => !alreadyOffered.has(String(partner._id)));
+  if (!freshPartners.length) return { offered: alreadyOffered.size };
+
+  const offeredAt = currentOfferValid ? shopOrder.deliveryOfferedAt : now;
+  const expiresAt = currentOfferValid ? shopOrder.deliveryOfferExpiresAt : new Date(now.getTime() + OFFER_TTL_MS);
+  const saved = await ShopOrder.updateOne({
+    _id: shopOrder._id, status: 'shipped', deliveryBoy: null,
+  }, {
+    $set: {
+      deliveryOfferStatus: 'open',
+      deliveryOfferExpiresAt: expiresAt,
+      deliveryOfferedAt: offeredAt,
+      deliveryOfferRadiusMeters: radius,
+    },
+    $addToSet: { deliveryOfferIds: { $each: freshPartners.map((partner) => partner._id) } },
+  });
+  if (!saved.modifiedCount) return { offered: 0 };
+
+  await notificationService.notifyUsers(freshPartners.map((partner) => {
+    const distance = distanceMeters(partner.location, shopOrder.shop.location);
+    const distanceLabel = distance < 1000 ? distance + ' m' : (distance / 1000).toFixed(1) + ' km';
+    return {
+      userId: partner._id,
+      type: 'delivery_offer',
+      title: 'Nearby delivery available',
+      message: shopOrder.shop.name + ' has a parcel ' + distanceLabel + ' away. Accept within 90 seconds to claim it.',
+      metadata: {
+        shopOrderId: String(shopOrder._id), shopName: shopOrder.shop.name,
+        distanceMeters: distance, orderNumber: shopOrder.order?.orderNumber || '', expiresAt,
+      },
+      dedupeKey: 'delivery-offer:' + String(shopOrder._id) + ':' + offeredAt.getTime() + ':' + String(partner._id),
+      sendEmail: false,
+    };
+  }));
+  return { offered: alreadyOffered.size + freshPartners.length };
+}
+
+async function dispatchPendingForPartner(location) {
+  if (!location?.coordinates) return;
+  const pending = await ShopOrder.find({
+    status: 'shipped', deliveryBoy: null,
+    deliveryOfferStatus: { $in: ['waiting', 'open', 'expired', 'none'] },
+  }).populate('shop', 'location').sort({ createdAt: 1 }).limit(50).lean();
+  const radius = matchRadiusMeters();
+  const nearby = pending.filter((order) => {
+    const distance = distanceMeters(location, order.shop?.location);
+    return distance !== null && distance <= radius;
+  });
+  await Promise.allSettled(nearby.map((order) => dispatchShopOrder(order._id)));
+}
+
+async function updatePresence(deliveryBoyId, { latitude, longitude, availability }) {
+  const activeCount = await ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'shipped' });
+  if (availability === 'available' && activeCount > 0) {
+    throw new AppError('Complete your current delivery before going available for another parcel.', 409);
+  }
+  const user = await User.findOneAndUpdate({
+    _id: deliveryBoyId, role: 'delivery_boy', isActive: true,
+  }, {
+    $set: {
+      deliveryAvailability: availability,
+      location: { type: 'Point', coordinates: [longitude, latitude] },
+      lastLocationAt: new Date(),
+    },
+  }, { new: true }).select('_id deliveryAvailability lastLocationAt').lean();
+  if (!user) throw new AppError('Active delivery partner account not found.', 404);
+  if (availability === 'available') {
+    dispatchPendingForPartner({ type: 'Point', coordinates: [longitude, latitude] })
+      .catch((error) => console.error('Nearby delivery matching failed:', error.message));
+  }
+  return { availability: user.deliveryAvailability, lastLocationAt: user.lastLocationAt, matchingRadiusMeters: matchRadiusMeters() };
+}
+
+async function listDeliveryOffers(deliveryBoyId) {
+  const now = new Date();
+  const user = await User.findById(deliveryBoyId).select('location').lean();
+  const offers = await ShopOrder.find({
+    status: 'shipped', deliveryBoy: null, deliveryOfferStatus: 'open',
+    deliveryOfferExpiresAt: { $gt: now }, deliveryOfferIds: deliveryBoyId,
+  }).populate('shop', 'name address location').populate('order', 'orderNumber')
+    .sort({ deliveryOfferedAt: -1 }).limit(20).lean();
+  return offers.map((order) => ({
+    id: String(order._id), orderNumber: order.order?.orderNumber || '',
+    shopName: order.shop?.name || 'Nearby shop', shopAddress: order.shop?.address || '',
+    distanceMeters: distanceMeters(user?.location, order.shop?.location),
+    itemCount: order.items.length, subtotal: order.subtotalPaise / 100,
+    expiresAt: order.deliveryOfferExpiresAt,
+  }));
+}
+
+async function acceptDeliveryOffer({ deliveryBoyId, shopOrderId, ipAddress }) {
+  const session = await mongoose.startSession();
+  let accepted;
+  let partner;
+  try {
+    await session.withTransaction(async () => {
+      const now = new Date();
+      partner = await User.findOneAndUpdate({
+        _id: deliveryBoyId, role: 'delivery_boy', isActive: true,
+        deliveryAvailability: 'available',
+        lastLocationAt: { $gte: new Date(now.getTime() - LOCATION_FRESH_MS) },
+      }, { $set: { deliveryAvailability: 'busy' } }, { new: true, session })
+        .select('_id name email location');
+      if (!partner) throw new AppError('You are no longer available. Turn on availability and refresh your location.', 409);
+
+      const shopOrder = await ShopOrder.findOne({
+        _id: shopOrderId, status: 'shipped', deliveryBoy: null,
+        deliveryOfferStatus: 'open', deliveryOfferExpiresAt: { $gt: now },
+        deliveryOfferIds: deliveryBoyId,
+      }).session(session);
+      if (!shopOrder) throw new AppError('Another delivery partner accepted first, or this offer has expired.', 409);
+
+      const otherPartnerIds = shopOrder.deliveryOfferIds.filter((id) => String(id) !== String(deliveryBoyId));
+      const otp = generateDeliveryOtp();
+      shopOrder.deliveryBoy = partner._id;
+      shopOrder.deliveryAssignedAt = now;
+      shopOrder.deliveryOtpHash = hashDeliveryOtp(shopOrder._id, otp);
+      shopOrder.deliveryOtpExpiresAt = new Date(now.getTime() + OTP_TTL_MS);
+      shopOrder.deliveryOtpAttempts = 0;
+      shopOrder.deliveryOtpEmailStatus = 'not_sent';
+      shopOrder.deliveryOfferStatus = 'accepted';
+      shopOrder.deliveryOfferIds = [];
+      shopOrder.deliveryOfferExpiresAt = null;
+      await shopOrder.save({ session });
+      await AuditLog.create([{
+        actor: partner._id, action: 'delivery.offer_accepted',
+        resourceType: 'ShopOrder', resourceId: shopOrder._id,
+        details: {
+          orderId: String(shopOrder.order), shopId: String(shopOrder.shop),
+          deliveryBoyId: String(partner._id), otherNotifiedPartnerCount: otherPartnerIds.length,
+        },
+        ipAddress,
+      }], { session });
+      accepted = {
+        id: String(shopOrder._id), orderId: String(shopOrder.order),
+        customerId: String(shopOrder.customer), otherPartnerIds, otp, assignedAt: now,
+      };
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  const customer = await User.findById(accepted.customerId).select('name email isActive').lean();
+  let emailSent = false;
+  if (customer?.isActive && customer.email) {
+    try {
+      await sendTransactionalEmail({
+        to: customer.email, name: customer.name,
+        subject: 'Your grocery order is out for delivery — verification code',
+        text: 'Your order is out for delivery. Share this one-time delivery code only after receiving your complete order: '
+          + accepted.otp + '. It expires in 24 hours. Never share it over a call or before the order reaches you.',
+      });
+      emailSent = true;
+    } catch (error) { console.error('Delivery OTP email failed:', error.message); }
+  }
+  await ShopOrder.updateOne({ _id: accepted.id, deliveryBoy: deliveryBoyId }, {
+    $set: { deliveryOtpEmailStatus: emailSent ? 'sent' : 'failed' },
+  });
+  const closedOffers = accepted.otherPartnerIds.map((userId) => ({
+    userId, type: 'delivery_offer_closed', title: 'Parcel already claimed',
+    message: 'Another delivery partner accepted this parcel first. This offer is no longer available.',
+    metadata: { shopOrderId: accepted.id },
+    dedupeKey: 'delivery-offer-closed:' + accepted.id + ':' + accepted.assignedAt.getTime() + ':' + String(userId),
+    sendEmail: false,
+  }));
+  await notificationService.notifyUsers([
+    ...closedOffers,
+    {
+      userId: accepted.customerId, type: 'delivery_assigned',
+      title: 'Your order is out for delivery',
+      message: emailSent
+        ? 'A delivery partner accepted your order. Your one-time verification code has been sent to your registered email.'
+        : 'A delivery partner accepted your order, but the verification email could not be sent. Please contact platform support before handover.',
+      metadata: { shopOrderId: accepted.id, orderId: accepted.orderId },
+      dedupeKey: 'delivery-assigned:' + accepted.id + ':' + accepted.assignedAt.getTime() + ':customer',
+      sendEmail: false,
+    },
+    {
+      userId: partner._id, type: 'delivery_assigned', title: 'You claimed this delivery',
+      message: 'The parcel is yours. Collect it from the shop and complete delivery using the customer OTP.',
+      metadata: { shopOrderId: accepted.id, orderId: accepted.orderId },
+      dedupeKey: 'delivery-assigned:' + accepted.id + ':' + accepted.assignedAt.getTime() + ':partner',
+      sendEmail: false,
+    },
+  ]);
+  return {
+    shopOrderId: accepted.id, assignedAt: accepted.assignedAt,
+    customerOtpEmailSent: emailSent,
+    message: emailSent
+      ? 'Parcel claimed successfully. Collect it from the shop and deliver it to the customer.'
+      : 'Parcel claimed, but customer OTP email failed. Contact support before handover.',
+  };
+}
+
 function presentDeliveryOrder(order) {
   return {
     id: String(order._id),
@@ -221,6 +465,9 @@ async function getDashboard(deliveryBoyId) {
   return {
     summary: { activeDeliveries: active, todayAssigned, completedToday, completedTotal },
     deliveries,
+    offers: await listDeliveryOffers(deliveryBoyId),
+    presence: await User.findById(deliveryBoyId).select('deliveryAvailability lastLocationAt').lean(),
+    matchingRadiusMeters: matchRadiusMeters(),
   };
 }
 
@@ -281,6 +528,12 @@ async function verifyDelivery({ deliveryBoyId, shopOrderId, otp, ipAddress }) {
     await session.endSession();
   }
 
+  const partnerPresence = await User.findById(deliveryBoyId).select('lastLocationAt').lean();
+  const nextAvailability = partnerPresence?.lastLocationAt
+    && Date.now() - new Date(partnerPresence.lastLocationAt).getTime() < LOCATION_FRESH_MS ? 'available' : 'offline';
+  await User.updateOne({ _id: deliveryBoyId, isActive: true, deliveryAvailability: 'busy' }, {
+    $set: { deliveryAvailability: nextAvailability },
+  });
   const amount = (completed.amountPaise / 100).toFixed(2);
   notificationService.notifyUsers([
     {
@@ -323,6 +576,7 @@ async function changePassword(deliveryBoyId, data) {
 
 module.exports = {
   createDeliveryBoy, listDeliveryBoys, assignDeliveryBoy,
+  dispatchShopOrder, updatePresence, listDeliveryOffers, acceptDeliveryOffer,
   listAssignedDeliveries, getDashboard, verifyDelivery,
   updateProfile, changePassword,
 };
