@@ -139,6 +139,11 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
   } finally {
     await session.endSession();
   }
+  if (nextStatus === 'shipped') {
+    const deliveryService = require('./delivery.service');
+    deliveryService.dispatchShopOrder(updatedOrder._id)
+      .catch((error) => console.error('Automatic nearby delivery dispatch failed:', error.message));
+  }
   const notificationOrder = await ShopOrder.findById(updatedOrder._id)
     .populate('order', 'orderNumber').populate('shop', 'name').select('customer owner order shop status').lean();
   if (notificationOrder) {
