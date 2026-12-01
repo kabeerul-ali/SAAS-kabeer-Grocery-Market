@@ -113,6 +113,7 @@ export default function OwnerShopSettingsPanel() {
       {editing && <div className="owner-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setEditing(false); }}>
         <section className="owner-modal owner-shop-modal" role="dialog" aria-modal="true" aria-labelledby="owner-shop-editor-title">
           <header className="owner-modal-header"><div><span className="eyebrow">BUSINESS PROFILE</span><h2 id="owner-shop-editor-title">Edit shop details</h2><p>Keep your public shop information and location accurate.</p></div><button type="button" className="owner-modal-close" onClick={() => setEditing(false)} aria-label="Close shop editor" disabled={busy}>×</button></header>
+          {error && <div className="admin-alert error" role="alert" style={{ margin: '16px 24px 0' }}>{error}</div>}
         <form className="owner-product-form owner-shop-edit-form" onSubmit={save}>
         <div className="owner-form-grid">
           <div><label htmlFor="owner-shop-name">Shop name</label><input id="owner-shop-name" name="name" value={form.name} onChange={update} minLength={2} maxLength={120} required /></div>
