@@ -45,4 +45,5 @@ shopOrderSchema.index({ shop: 1, createdAt: -1 });
 shopOrderSchema.index({ owner: 1, status: 1, createdAt: -1 });
 shopOrderSchema.index({ deliveryBoy: 1, status: 1, deliveryAssignedAt: -1 });
 shopOrderSchema.index({ status: 1, deliveryBoy: 1, deliveryOfferStatus: 1, createdAt: 1 });
+shopOrderSchema.index({ deliveryOfferIds: 1, status: 1, deliveryBoy: 1, deliveryOfferStatus: 1, deliveryOfferExpiresAt: 1 });
 module.exports = mongoose.model('ShopOrder', shopOrderSchema);
