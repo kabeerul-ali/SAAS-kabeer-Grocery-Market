@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const request = (body, params = z.object({}), query = z.object({})) => z.object({ body, params, query });
-const objectId = z.string().regex(/^[a-f\\d]{24}$/i, 'Invalid identifier');
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
 const email = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
 const pagination = {
   page: z.coerce.number().int().min(1).default(1),
@@ -26,7 +26,7 @@ const deliveryOrderListSchema = request(z.object({}).optional(), z.object({}), z
   status: z.enum(['active', 'completed', 'all']).default('active'),
 }));
 const verifyDeliverySchema = request(
-  z.object({ otp: z.string().regex(/^\\d{6}$/, 'Delivery OTP must contain 6 digits') }),
+  z.object({ otp: z.string().regex(/^\d{6}$/, 'Delivery OTP must contain 6 digits') }),
   z.object({ shopOrderId: objectId }),
 );
 const updateDeliveryProfileSchema = request(z.object({
