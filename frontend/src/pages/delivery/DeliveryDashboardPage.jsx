@@ -34,7 +34,12 @@ export default function DeliveryDashboardPage() {
     finally { setLoading(false); }
   }, [tab, token]);
 
-  useEffect(() => { load(tab); }, [load, tab]);
+  useEffect(() => {
+    if (tab === 'profile') return undefined;
+    let active = true;
+    Promise.resolve().then(() => { if (active) return load(tab); });
+    return () => { active = false; };
+  }, [load, tab]);
 
   async function confirmDelivery(order) {
     const otp = String(otpValues[order.id] || '').trim();
