@@ -184,3 +184,17 @@ npm run dev
 # Offers refresh every 10 seconds; notification badge/feed refresh every 15 seconds.
 # Browser pop-up notifications require browser notification permission.
 
+
+
+# Phase 21 — isolated delivery workflow verification (run Git commands from repository root):
+# git fetch origin
+# git switch --track -c mastercheck origin/mastercheck
+# If the local branch already exists: git switch mastercheck; git pull origin mastercheck
+# From frontend/:
+npm run lint
+npm run build
+npm run dev
+# Delivery dashboard uses one combined dashboard endpoint and refreshes every 15 seconds.
+# Verify offer cards show pickup address, customer destination address and partner-to-pickup distance.
+# Verify the notification bell shows pickup/destination details; no customer phone/contact is exposed pre-accept.
+# Accept one offer and verify it appears under that partner's active deliveries; another partner cannot claim it.
