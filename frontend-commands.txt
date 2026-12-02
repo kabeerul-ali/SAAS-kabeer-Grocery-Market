@@ -196,7 +196,14 @@ npm run dev
 npm run lint
 npm run build
 npm run dev
-# Delivery dashboard uses one combined dashboard endpoint and refreshes every 15 seconds; the open notification feed refreshes in one API request.
+# Delivery dashboard uses one combined dashboard endpoint and refreshes every 15 seconds; the open notification feed refreshes in one API request. Online partners can accept multiple orders without going busy.
 # Verify offer cards show pickup address, customer destination address and partner-to-pickup distance.
 # Verify the notification bell shows pickup/destination details; no customer phone/contact is exposed pre-accept.
 # Accept one offer and verify it appears under that partner's active deliveries; another partner cannot claim it.
+
+# Phase 22 UI checks:
+# - Accept two or more shop offers; verify availability remains Online and more offers can be accepted.
+# - Verify every accepted order appears separately in My deliveries.
+# - Verify Ask customer for OTP is shown per active order and OTP entry stays collapsed until clicked.
+# - Verify entering order A's customer OTP completes only A; order B stays active and has its own Ask OTP action.
+# - Check desktop/mobile layouts and the active order list with many assignments.
