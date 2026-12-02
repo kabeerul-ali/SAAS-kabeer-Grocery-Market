@@ -65,6 +65,10 @@ test('pending nearby orders are retried when a delivery partner comes online', a
     deliveryOfferExpiresAt: null,
     items: [{ productName: 'Rice' }],
     subtotalPaise: 12000,
+    deliveryAddress: {
+      line1: '22 Test Road', landmark: 'Near Park',
+      city: 'Faridabad', state: 'Haryana', postalCode: '121001',
+    },
   };
   const partner = { _id: 'partner-test', location };
   const query = (value) => ({
@@ -94,6 +98,8 @@ test('pending nearby orders are retried when a delivery partner comes online', a
     assert.equal(notifications[0].userId, partner._id);
     assert.equal(notifications[0].type, 'delivery_offer');
     assert.equal(notifications[0].metadata.shopOrderId, shopOrder._id);
+    assert.equal(notifications[0].metadata.deliveryAddress, '22 Test Road, Near Park, Faridabad, Haryana, 121001');
+    assert.match(notifications[0].message, /Deliver to: 22 Test Road/);
     assert.equal(notifications[0].sendEmail, false);
   } finally {
     Shop.find = originals.shopFind;
