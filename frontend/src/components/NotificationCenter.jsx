@@ -20,12 +20,9 @@ export default function NotificationCenter({ token }) {
     setBusy(true);
     setError('');
     try {
-      const [listResult, countResult] = await Promise.all([
-        apiRequest('/notifications?limit=10', { token }),
-        apiRequest('/notifications/unread-count', { token }),
-      ]);
+      const listResult = await apiRequest('/notifications?limit=10', { token });
       setItems(listResult.data.notifications || []);
-      setUnread(countResult.data.unreadCount || 0);
+      setUnread(listResult.data.unreadCount || 0);
     } catch (requestError) {
       setError(requestError.message || 'Could not load notifications.');
     } finally {
@@ -39,9 +36,12 @@ export default function NotificationCenter({ token }) {
 
     const refreshNotifications = async () => {
       try {
+        if (open) {
+          await load();
+          return;
+        }
         const result = await apiRequest('/notifications/unread-count', { token });
         if (active) setUnread(result.data.unreadCount || 0);
-        if (active && open) await load();
       } catch {
         // Keep the notification badge non-blocking when the API is unavailable.
       }
