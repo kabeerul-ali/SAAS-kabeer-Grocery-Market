@@ -222,3 +222,14 @@ npm run dev
 # Verify shop registration remains available from customer auth and the existing
 # email OTP -> Razorpay registration fee -> pending admin approval flow is unchanged.
 # Test desktop, tablet and mobile layouts, keyboard focus and light/dark themes.
+
+
+# Phase 24 branch setup (run Git commands from the repository root):
+# Check and preserve local work before switching branches.
+git status --short
+git fetch origin
+# First checkout:
+git switch --track -c feature/separate-customer-staff-login origin/feature/separate-customer-staff-login
+# If the local branch already exists:
+# git switch feature/separate-customer-staff-login
+# git pull origin feature/separate-customer-staff-login
