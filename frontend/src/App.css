@@ -119,3 +119,21 @@
   .form-message.success { color:#c7eed1; border-color:#416d4d; background:#203d2c; }
   .form-message.error { color:#ffc9c4; border-color:#70423e; background:#3a2422; }
 }
+
+
+/* Separate staff/admin portal entry on the customer authentication page. */
+.staff-entry-link {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin: 18px auto 0;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+}
+.staff-entry-link span { color: var(--muted); font-weight: 500; }
+.staff-entry-link:hover { color: var(--green-dark); text-decoration: underline; }
+.staff-entry-link:focus-visible { outline: 3px solid rgba(35,123,82,.28); outline-offset: 4px; border-radius: 4px; }
