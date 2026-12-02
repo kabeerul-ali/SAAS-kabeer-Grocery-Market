@@ -305,3 +305,14 @@ npm run dev
 npm test
 # Regression coverage confirms an online delivery partner is not blocked by active assigned orders.
 # The test double returns a chainable Mongoose-like query (.select().lean()); production logic is unchanged.
+
+
+# Phase 24 — separate customer and staff/admin authentication
+# Run backend checks from backend/:
+npm test
+npm run dev
+# Customer login: POST /api/auth/login (customer role only).
+# Staff login: POST /api/auth/staff/login (admin, shop_owner or delivery_boy only).
+# Both endpoints share the existing rate limit, login validation, password hashing,
+# active-account checks and JWT session format. Forgot/reset-password remains shared.
+# Verify cross-role login rejection and valid login for all four account roles.
