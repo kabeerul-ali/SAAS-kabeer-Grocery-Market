@@ -689,7 +689,7 @@ async function changePassword(deliveryBoyId, data) {
 
 module.exports = {
   createDeliveryBoy, listDeliveryBoys, assignDeliveryBoy,
-  dispatchShopOrder, updatePresence, listDeliveryOffers, acceptDeliveryOffer, distanceMeters, matchRadiusMeters,
+  dispatchShopOrder, dispatchPendingForPartner, updatePresence, listDeliveryOffers, acceptDeliveryOffer, distanceMeters, matchRadiusMeters,
   listAssignedDeliveries, getDashboard, verifyDelivery,
   updateProfile, changePassword,
 };
