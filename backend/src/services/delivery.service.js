@@ -493,7 +493,7 @@ async function acceptDeliveryOffer({ deliveryBoyId, shopOrderId, ipAddress }) {
     },
     {
       userId: partner._id, type: 'delivery_assigned', title: 'You claimed this delivery',
-      message: 'The parcel is yours. Collect it from the shop and complete delivery using the customer OTP.',
+      message: 'Parcel accepted. You can collect multiple shop orders; deliver each parcel to its customer and verify that order with its own OTP at handover.',
       metadata: { shopOrderId: accepted.id, orderId: accepted.orderId },
       dedupeKey: 'delivery-assigned:' + accepted.id + ':' + accepted.assignedAt.getTime() + ':partner',
       sendEmail: false,
@@ -503,8 +503,8 @@ async function acceptDeliveryOffer({ deliveryBoyId, shopOrderId, ipAddress }) {
     shopOrderId: accepted.id, assignedAt: accepted.assignedAt,
     customerOtpEmailSent: emailSent,
     message: emailSent
-      ? 'Parcel claimed successfully. Collect it from the shop and deliver it to the customer.'
-      : 'Parcel claimed, but customer OTP email failed. Contact support before handover.',
+      ? 'Parcel accepted. You can accept more shop orders, then deliver each one using its customer OTP.'
+      : 'Parcel accepted, but customer OTP email failed. Contact support before handover.',
   };
 }
 
@@ -543,7 +543,7 @@ async function listAssignedDeliveries(deliveryBoyId, { status = 'active' } = {})
     .populate('customer', 'name phone')
     .populate('order', 'orderNumber')
     .sort({ status: 1, deliveryAssignedAt: -1 })
-    .limit(100).lean();
+    .lean();
   return orders.map(presentDeliveryOrder);
 }
 
