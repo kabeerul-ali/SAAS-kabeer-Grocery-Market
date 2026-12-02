@@ -279,3 +279,12 @@ The guarded `npm run seed:delivery-boy` command can create or refresh either `de
 ## Shop owner workspace UX refresh
 
 The shop-owner workspace is organized into five focused sections: Overview, Products & stock, Orders, Finances and Shop settings. Desktop uses a persistent section sidebar; mobile uses a compact horizontally scrollable navigation rail. Product creation/editing and shop profile editing use accessible dialogs instead of long inline forms. Product search/status filters, inventory adjustment/history, order fulfilment, COD collection and quota reset continue to use the existing backend APIs. This is a frontend-only refinement; no backend routes, models, permissions or business rules are changed.
+
+### Automatic delivery offer reliability (Phase 20)
+
+- The owner's Ready for delivery action waits for its initial matching attempt and reports whether a nearby partner received an offer or the order is waiting for an eligible partner.
+- Pending shipped orders are retried when a partner comes online and during fresh online partner dashboard refreshes, covering transient dispatch failures without duplicate active offers.
+- The delivery dashboard refreshes offers every 10 seconds. The notification badge and open feed refresh every 15 seconds.
+- Native browser notifications still require permission and an open delivery dashboard; persisted in-app notifications remain available through the notification center.
+- Regression tests cover pending-order retry and the no-nearby-partner waiting state. Local npm test/lint/build results must be recorded after the user runs the commands.
+
