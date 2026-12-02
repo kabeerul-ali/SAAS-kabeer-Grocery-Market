@@ -1357,7 +1357,7 @@ This phase adds a fourth account role, delivery_boy, and supersedes the earlier 
 ## Security, data and testing
 - User adds deliveryAvailability, GeoJSON live location and lastLocationAt with a 2dsphere index. ShopOrder adds offer recipient IDs, offer status/expiry/radius, assigned partner, assignment timestamp, HMAC OTP hash, expiry, attempt counter and email delivery status.
 - Optional configuration: DELIVERY_MATCH_RADIUS_KM (default 5), DELIVERY_OFFER_TTL_SECONDS (default 90), DELIVERY_LOCATION_MAX_AGE_SECONDS (default 120). No new npm dependencies or secrets. Reuse JWT_SECRET and existing EMAIL_* settings.
-- Location is private and only used for server-side matching; offer recipients see only the shop and distance until they win the claim. Exact GPS coordinates are cleared when a partner goes offline, logs out, changes password or is deactivated. Never expose customer contact/address before assignment.
+- Location is private and only used for server-side matching. Eligible nearby partners with fresh active presence may see the pickup address, customer delivery destination address and their distance to the pickup before accepting an offer; never expose customer phone/contact details or exact GPS coordinates before assignment. Exact partner GPS coordinates are cleared when a partner goes offline, logs out, changes password or is deactivated.
 - Verify role isolation, location validation/freshness, radius filtering, online/offline state, no duplicate offer spam, offer expiry/renewal, first-accept race, one active delivery per partner, loser notification, OTP expiry/attempt limits, wrong partner rejection, transactional parent recalculation and no direct owner/admin delivery completion.
 - MongoDB replica-set/sharded transactions are required for assignment/audit and delivery completion.
 
@@ -1393,3 +1393,14 @@ SEED_DELIVERY_BOY_* values between runs to create/refresh each account separatel
 - Add regression tests for retrying pending orders when a partner comes online and for the no-eligible-partner waiting state.
 - Do not change order status rules, COD rules, OTP security, role authorization, radius/freshness settings or first-accept transaction semantics.
 
+
+
+# PHASE 21 — DELIVERY OFFER ADDRESS VISIBILITY AND LOW-TRAFFIC DASHBOARD
+
+- Keep the owner workflow: pending order may be accepted/confirmed or cancelled; confirmed order may be marked Ready for delivery (shipped) or cancelled. A cancelled order is terminal, restores reserved stock and reverses eligible quota consumption; a shipped order is not owner-cancellable.
+- When a confirmed shop order becomes shipped, notify only active delivery partners whose availability is available, GPS is fresh and location is within the configured matching radius.
+- Each eligible offer must show pickup/shop address, customer delivery destination address, partner-to-pickup distance, order value/items and offer expiry. Persist the same safe offer summary in the delivery_offer notification. Do not expose customer phone/contact or exact GPS coordinates before assignment.
+- When a partner accepts, atomically assign the ShopOrder to that partner, set the partner busy, close competing offers and show the order in that partner's assigned-deliveries dashboard. A partner must not accept a second active parcel.
+- Keep the delivery dashboard as the single API response for presence, summary, active deliveries and open offers. Aggregate summary counts in one database query and reuse the loaded presence record; do not trigger pending-order matching on every dashboard poll. Existing GPS heartbeat/availability update is the retry trigger.
+- Preserve COD collection, customer email OTP, OTP attempt/expiry limits, audit logging, parent order recalculation and role isolation. The destination address is disclosed pre-accept only to currently eligible nearby partners as explicitly approved for this phase.
+- Verify cancellation, ready-to-delivery dispatch, eligible partner filtering, pickup/destination/distance display, notification persistence, first-accept race, partner assignment and reduced dashboard query/API traffic.
