@@ -122,7 +122,7 @@ Each phase must be verified before advancing. External integrations remain crede
 ### Delivery partner and OTP-verified fulfillment (Phase 17)
 - Delivery partners are a fourth User role (delivery_boy) in the existing identity collection. They use the same JWT/bcrypt auth infrastructure, password reset OTP, tokenVersion invalidation and account active-state checks. Accounts are admin-provisioned; no public signup route is added.
 - Shop owners mark ready orders shipped; the service then queries all active delivery partners whose fresh GeoJSON location is within the configured radius. Partners explicitly go online/offline. Browser location updates are throttled by movement/time, and stale locations are never eligible.
-- Nearby partners receive persisted offers with a short expiry. First acceptance transactionally claims the ShopOrder and changes the partner from available to busy; the same transaction guards against two partners claiming one order or one partner claiming multiple active orders. Other offered partners receive a closed notification.
+- Nearby partners receive persisted offers with a short expiry. First acceptance transactionally claims that ShopOrder and guards against two partners claiming the same order. Partner availability remains independent from assigned-order count, so one online partner may claim multiple active ShopOrders. Other offered partners receive a closed notification.
 - User stores delivery availability, GeoJSON location and last-location timestamp with a 2dsphere index. Exact coordinates are cleared when a partner goes offline, logs out, changes password or is deactivated. ShopOrder stores offer recipient IDs, offer status/expiry/radius, assigned partner and assignment timestamp.
 - The ShopOrder stores HMAC-SHA256 OTP hash, 24-hour expiry, bounded attempt count and email delivery state. The raw OTP is transient and emailed only to the customer after the claim transaction commits; it is never returned by a delivery API or stored in notifications/audit details.
 - OTP verification and deliveredAt write occur in a MongoDB transaction with AuditLog creation and parent Order status/payment recalculation. Owner/admin order-status transitions deliberately exclude delivered; the dedicated delivery endpoint is the only path that can set it.
@@ -147,6 +147,13 @@ The owner dashboard is a frontend-only section workspace with Overview, Products
 ### Delivery offer address visibility and low-traffic dashboard (Phase 21)
 
 - Offer recipients are limited to active delivery accounts marked available with fresh GPS inside the configured shop radius. Offer cards and persisted delivery_offer notifications include the shop pickup address, customer destination address and partner-to-pickup distance; customer phone/contact and exact GPS remain private until atomic assignment.
-- Accepting the offer claims the ShopOrder in a transaction, marks the partner busy, clears competing offers and exposes the assigned delivery in that partner's dashboard. Existing one-active-delivery and OTP constraints remain.
+- Accepting the offer claims only that ShopOrder in a transaction, keeps the partner online/available, clears competing offers and exposes the assigned delivery in that partner's dashboard. A partner can hold multiple active ShopOrders.
 - The dashboard endpoint returns presence, aggregated summary counters, assigned deliveries and offers together. Summary counters use one facet aggregation and the already-read presence is reused. Pending dispatch retries happen on partner GPS/presence heartbeats, not every dashboard poll.
 - Owner order transitions remain pending → confirmed/cancelled and confirmed → shipped/cancelled. Shipped is the terminal owner-managed handoff state; delivery completion remains OTP-gated by the assigned partner.
+
+
+### Multi-order delivery and per-order OTP handover (Phase 22)
+
+- `deliveryAvailability` describes online/offline presence only; it is not a workload lock. Active ShopOrder count does not change availability or restrict offer dispatch/acceptance. Legacy `busy` users can return online using the presence endpoint.
+- Each ShopOrder remains independently assigned and has its own HMAC OTP. Delivery partners may collect multiple shop orders and deliver them separately. The UI exposes an Ask customer for OTP action on each active card; only after the customer receives the parcel does the partner enter that order's OTP. Verification updates only that ShopOrder and parent aggregation, leaving other assignments untouched.
+- The assigned-delivery query returns all active orders without a hard-coded 100-row cap. COD collection remains separate and owner-controlled after OTP delivery completion.
