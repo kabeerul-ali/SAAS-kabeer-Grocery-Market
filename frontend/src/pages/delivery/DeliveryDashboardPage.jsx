@@ -292,7 +292,12 @@ export default function DeliveryDashboardPage() {
                 {offers.length === 0 ? <div className="delivery-empty compact"><strong>No nearby parcels right now</strong><span>Stay online. New requests appear automatically when a nearby shop marks an order ready for delivery.</span></div> :
                   <div className="delivery-offer-list">{offers.map((offer) => (
                     <article className="delivery-offer-card" key={offer.id}>
-                      <div><span className="eyebrow">{offer.orderNumber || 'NEW SHOP PARCEL'}</span><h3>{offer.shopName}</h3><p>{distanceLabel(offer.distanceMeters)} · {offer.itemCount} item type(s)</p><small>{offer.shopAddress}</small></div>
+                      <div>
+                        <span className="eyebrow">{offer.orderNumber || 'NEW SHOP PARCEL'}</span><h3>{offer.shopName}</h3>
+                        <p>{distanceLabel(offer.distanceMeters)} from pickup · {offer.itemCount} item type(s)</p>
+                        <div className="delivery-address"><span>PICKUP ADDRESS</span><p>{offer.shopAddress || offer.shopName}</p></div>
+                        <div className="delivery-address"><span>DELIVERY DESTINATION</span><p>{offer.deliveryAddress || 'Destination address unavailable'}</p></div>
+                      </div>
                       <div className="delivery-offer-action"><strong>{money(offer.subtotal)}</strong><small>COD order value</small><button type="button" onClick={() => acceptOffer(offer)} disabled={busy === offer.id || availability !== 'available'}>{busy === offer.id ? 'Claiming…' : 'Accept delivery'}</button><small>Offer closes {dateTime(offer.expiresAt)}</small></div>
                     </article>
                   ))}</div>}
