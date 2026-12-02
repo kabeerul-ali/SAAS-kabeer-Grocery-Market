@@ -294,5 +294,5 @@ The shop-owner workspace is organized into five focused sections: Overview, Prod
 
 - Nearby active delivery partners receive an in-app offer containing the pickup address, customer delivery destination, distance from the partner to pickup, COD value, item count and expiry. Customer phone/contact details and exact GPS coordinates remain hidden until assignment.
 - Accepting an offer atomically assigns that shop order to the accepting partner, marks the partner busy and closes competing offers. The assigned parcel appears in that partner's dashboard.
-- The delivery dashboard remains a single API response for presence, counts, active deliveries and offers. Summary counts use one aggregation; matching retries run on partner GPS/presence heartbeats rather than every dashboard poll.
+- The delivery dashboard remains a single API response for presence, counts, active deliveries and offers, polled every 15 seconds. Summary counts use one aggregation; matching retries run on partner GPS/presence heartbeats rather than every dashboard poll. The open notification feed uses the unread count returned with the list, avoiding a duplicate count request.
 - Customer order flow remains owner-confirm/cancel, then owner Ready for delivery/cancel while confirmed. Once shipped, the order is routed to eligible nearby partners; cancellation is no longer allowed.
