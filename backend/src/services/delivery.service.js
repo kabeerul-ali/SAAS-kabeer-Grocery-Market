@@ -238,7 +238,8 @@ async function dispatchShopOrder(shopOrderId) {
   const shopOrder = await ShopOrder.findOne({
     _id: shopOrderId, status: 'shipped', deliveryBoy: null,
   }).populate('shop', 'name address location').populate('order', 'orderNumber').lean();
-  if (!shopOrder?.shop?.location?.coordinates) return { offered: 0 };
+  if (!shopOrder) return { offered: 0, reason: 'order_not_dispatchable' };
+  if (!shopOrder.shop?.location?.coordinates) return { offered: 0, reason: 'shop_location_missing' };
   const radius = matchRadiusMeters();
   const partners = await User.find({
     role: 'delivery_boy',
@@ -257,14 +258,14 @@ async function dispatchShopOrder(shopOrderId) {
         { deliveryOfferExpiresAt: null },
       ],
     }, { $set: { deliveryOfferStatus: 'waiting', deliveryOfferIds: [], deliveryOfferExpiresAt: null } });
-    return { offered: 0 };
+    return { offered: 0, reason: 'no_nearby_partners' };
   }
 
   const currentOfferValid = shopOrder.deliveryOfferStatus === 'open'
     && shopOrder.deliveryOfferExpiresAt > now;
   const alreadyOffered = new Set((currentOfferValid ? (shopOrder.deliveryOfferIds || []) : []).map(String));
   const freshPartners = partners.filter((partner) => !alreadyOffered.has(String(partner._id)));
-  if (!freshPartners.length) return { offered: alreadyOffered.size };
+  if (!freshPartners.length) return { offered: alreadyOffered.size, reason: 'partners_already_notified' };
 
   const offeredAt = currentOfferValid ? shopOrder.deliveryOfferedAt : now;
   const expiresAt = currentOfferValid ? shopOrder.deliveryOfferExpiresAt : new Date(now.getTime() + OFFER_TTL_MS);
@@ -285,9 +286,9 @@ async function dispatchShopOrder(shopOrderId) {
     ...(currentOfferValid ? { $addToSet: { deliveryOfferIds: { $each: freshPartners.map((partner) => partner._id) } } } : {}),
   };
   const saved = await ShopOrder.updateOne(offerFilter, offerUpdate);
-  if (!saved.modifiedCount) return { offered: 0 };
+  if (!saved.modifiedCount) return { offered: 0, reason: 'offer_changed_concurrently' };
 
-  await notificationService.notifyUsers(freshPartners.map((partner) => {
+  const notificationResults = await notificationService.notifyUsers(freshPartners.map((partner) => {
     const distance = distanceMeters(partner.location, shopOrder.shop.location);
     const distanceLabel = distance < 1000 ? distance + ' m' : (distance / 1000).toFixed(1) + ' km';
     return {
@@ -303,16 +304,23 @@ async function dispatchShopOrder(shopOrderId) {
       sendEmail: false,
     };
   }));
-  return { offered: alreadyOffered.size + freshPartners.length };
+  const notificationFailures = notificationResults.filter((result) => result.status === 'rejected');
+  notificationFailures.forEach((result) => console.error('Delivery offer notification persistence failed:', result.reason?.message || result.reason));
+  return {
+    offered: alreadyOffered.size + freshPartners.length,
+    newlyOffered: freshPartners.length,
+    notificationFailures: notificationFailures.length,
+    reason: notificationFailures.length ? 'notification_partial_failure' : 'offers_sent',
+  };
 }
 
 async function dispatchPendingForPartner(location) {
-  if (!location?.coordinates) return;
+  if (!location?.coordinates) return { nearbyShops: 0, pendingOrders: 0, offered: 0 };
   const radius = matchRadiusMeters();
   const nearbyShops = await Shop.find({
     location: { $near: { $geometry: location, $maxDistance: radius } },
   }).select('_id').lean();
-  if (!nearbyShops.length) return;
+  if (!nearbyShops.length) return { nearbyShops: 0, pendingOrders: 0, offered: 0 };
   const pending = await ShopOrder.find({
     shop: { $in: nearbyShops.map((shop) => shop._id) },
     status: 'shipped',
@@ -322,7 +330,11 @@ async function dispatchPendingForPartner(location) {
       { deliveryOfferStatus: { $exists: false } },
     ],
   }).sort({ createdAt: 1 }).lean();
-  await Promise.allSettled(pending.map((order) => dispatchShopOrder(order._id)));
+  const results = await Promise.allSettled(pending.map((order) => dispatchShopOrder(order._id)));
+  const offered = results.reduce((total, result) => total + (result.status === 'fulfilled' ? result.value.offered || 0 : 0), 0);
+  const failures = results.filter((result) => result.status === 'rejected');
+  failures.forEach((result) => console.error('Pending delivery match retry failed:', result.reason?.message || result.reason));
+  return { nearbyShops: nearbyShops.length, pendingOrders: pending.length, offered, failures: failures.length };
 }
 
 async function updatePresence(deliveryBoyId, { latitude, longitude, availability }) {
@@ -347,11 +359,21 @@ async function updatePresence(deliveryBoyId, { latitude, longitude, availability
     ...(availability === 'available' ? { deliveryAvailability: { $ne: 'busy' } } : {}),
   }, presenceUpdate, { new: true }).select('_id deliveryAvailability lastLocationAt').lean();
   if (!user) throw new AppError('Active delivery partner account not found.', 404);
+  let matching = { nearbyShops: 0, pendingOrders: 0, offered: 0, failures: 0 };
   if (availability === 'available') {
-    dispatchPendingForPartner({ type: 'Point', coordinates: [longitude, latitude] })
-      .catch((error) => console.error('Nearby delivery matching failed:', error.message));
+    try {
+      matching = await dispatchPendingForPartner({ type: 'Point', coordinates: [longitude, latitude] });
+    } catch (error) {
+      console.error('Nearby delivery matching failed:', error.message);
+      matching = { ...matching, failures: 1 };
+    }
   }
-  return { availability: user.deliveryAvailability, lastLocationAt: user.lastLocationAt, matchingRadiusMeters: matchRadiusMeters() };
+  return {
+    availability: user.deliveryAvailability,
+    lastLocationAt: user.lastLocationAt,
+    matchingRadiusMeters: matchRadiusMeters(),
+    matching,
+  };
 }
 
 async function listDeliveryOffers(deliveryBoyId) {
@@ -523,18 +545,38 @@ async function listAssignedDeliveries(deliveryBoyId, { status = 'active' } = {})
 
 async function getDashboard(deliveryBoyId) {
   const start = indiaDayStart();
-  const [active, completedToday, completedTotal, todayAssigned, deliveries] = await Promise.all([
+  const presence = await User.findById(deliveryBoyId)
+    .select('deliveryAvailability lastLocationAt location').lean();
+
+  // Retry pending nearby orders whenever an online partner refreshes their dashboard.
+  // This repairs transient failures between the owner marking an order ready and the
+  // partner's next GPS heartbeat without creating duplicate offers.
+  if (presence?.deliveryAvailability === 'available' && presence.lastLocationAt
+    && Date.now() - new Date(presence.lastLocationAt).getTime() < LOCATION_FRESH_MS
+    && presence.location?.coordinates) {
+    try {
+      await dispatchPendingForPartner(presence.location);
+    } catch (error) {
+      console.error('Delivery dashboard matching retry failed:', error.message);
+    }
+  }
+
+  const [active, completedToday, completedTotal, todayAssigned, deliveries, offers] = await Promise.all([
     ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'shipped' }),
     ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'delivered', deliveredAt: { $gte: start } }),
     ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'delivered' }),
     ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: { $in: ['shipped', 'delivered'] }, deliveryAssignedAt: { $gte: start } }),
     listAssignedDeliveries(deliveryBoyId, { status: 'active' }),
+    listDeliveryOffers(deliveryBoyId),
   ]);
   return {
     summary: { activeDeliveries: active, todayAssigned, completedToday, completedTotal },
     deliveries,
-    offers: await listDeliveryOffers(deliveryBoyId),
-    presence: await User.findById(deliveryBoyId).select('deliveryAvailability lastLocationAt').lean(),
+    offers,
+    presence: presence ? {
+      deliveryAvailability: presence.deliveryAvailability,
+      lastLocationAt: presence.lastLocationAt,
+    } : null,
     matchingRadiusMeters: matchRadiusMeters(),
   };
 }
