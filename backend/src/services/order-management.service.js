@@ -150,7 +150,7 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
       deliveryDispatch = await deliveryService.dispatchShopOrder(updatedOrder._id);
     } catch (error) {
       console.error('Automatic nearby delivery dispatch failed:', error.message);
-      deliveryDispatch = { offered: 0, reason: 'dispatch_failed', error: error.message };
+      deliveryDispatch = { offered: 0, reason: 'dispatch_failed' };
     }
   }
   const notificationOrder = await ShopOrder.findById(updatedOrder._id)
