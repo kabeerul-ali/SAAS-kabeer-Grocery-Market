@@ -1417,3 +1417,9 @@ SEED_DELIVERY_BOY_* values between runs to create/refresh each account separatel
 - Preserve COD collection as a separate owner-side action after delivery. Do not change owner cancellation/status transitions, stock/quota reversals, radius/freshness, first-accept race protection or role isolation.
 - Remove all one-active-delivery guards from automatic and emergency admin assignment paths. Legacy busy accounts must be able to go online again; a successful OTP on a legacy busy account restores available only when GPS is still fresh.
 - Verify: partner accepts two or more orders from same/different shops; still receives new offers; two different partners cannot claim same ShopOrder; Ask OTP is collapsed until requested; correct OTP completes only its own order; wrong/expired/over-attempt OTP is rejected; another partner cannot complete it; remaining orders stay active; online/offline and admin assignment continue to work.
+
+# Phase 23 — delivery presence test mock compatibility
+# Keep Mongoose query mocks chainable: User.findOneAndUpdate returns a Query,
+# so test doubles must return an object supporting .select().lean(), not an async Promise.
+# This is a test-only correction; do not change delivery presence business logic.
+# Verify from backend/: npm test
