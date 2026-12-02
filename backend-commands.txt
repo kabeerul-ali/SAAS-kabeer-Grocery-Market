@@ -316,3 +316,14 @@ npm run dev
 # Both endpoints share the existing rate limit, login validation, password hashing,
 # active-account checks and JWT session format. Forgot/reset-password remains shared.
 # Verify cross-role login rejection and valid login for all four account roles.
+
+
+# Phase 24 branch setup (run Git commands from the repository root):
+# Check and preserve local work before switching branches.
+git status --short
+git fetch origin
+# First checkout:
+git switch --track -c feature/separate-customer-staff-login origin/feature/separate-customer-staff-login
+# If the local branch already exists:
+# git switch feature/separate-customer-staff-login
+# git pull origin feature/separate-customer-staff-login
