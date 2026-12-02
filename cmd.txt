@@ -1423,3 +1423,26 @@ SEED_DELIVERY_BOY_* values between runs to create/refresh each account separatel
 # so test doubles must return an object supporting .select().lean(), not an async Promise.
 # This is a test-only correction; do not change delivery presence business logic.
 # Verify from backend/: npm test
+
+
+# PHASE 24 — CUSTOMER / STAFF / ADMIN LOGIN SEPARATION
+
+## Customer authentication page
+- The customer authentication page is exclusively for customer sign-in, customer OTP signup and customer password recovery.
+- Keep the public shop-owner registration entry available on the customer authentication page. Preserve the existing registration sequence exactly: registration details -> owner email OTP -> Razorpay registration payment -> pending administrator approval.
+- Add a clearly visible bottom-of-page entry labelled "Staff & Admin? Login to this marketplace" linking to /staff-login.
+- Customer login must never authenticate admin, shop_owner or delivery_boy accounts.
+
+## Staff and administrator authentication page
+- Add a dedicated /staff-login page for existing admin, shop_owner and delivery_boy accounts.
+- Do not provide public staff signup. Admin continues provisioning administrators/delivery partners and shop owners continue to be created only through the approved shop registration/payment flow.
+- Reuse existing forgot-password and reset-password OTP APIs.
+- On successful login, use the existing role-based application routing and dashboards; do not add duplicate dashboard routes or change permissions.
+- The backend must enforce login audiences independently of frontend visibility:
+  - POST /api/auth/login accepts only role=customer.
+  - POST /api/auth/staff/login accepts only role in admin, shop_owner, delivery_boy.
+  - A valid email/password for the wrong audience must return the same generic invalid-credentials response.
+  - Both endpoints share existing validation, sensitive-auth rate limiting, active-account checks, password verification and JWT/tokenVersion behavior.
+- Do not change user roles, account provisioning, shop approval, delivery workflows, password policy or database schema.
+- No new npm dependencies, environment variables or database migrations.
+- Verify all four valid role/audience combinations, cross-role rejection, disabled-account rejection, forgot/reset password from both pages, signup OTP, shop registration OTP/payment/approval, role dashboard routing, responsive layouts and accessibility.
