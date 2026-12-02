@@ -12,7 +12,7 @@ const notificationService = require('./notification.service');
 const transitions = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipped', 'cancelled'],
-  shipped: ['delivered'],
+  shipped: [],
   delivered: [],
   cancelled: [],
 };
@@ -51,7 +51,7 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
   const filter = { owner: ownerId };
   if (status) filter.status = status;
   const [orders, total] = await Promise.all([
-    ShopOrder.find(filter).populate('shop', 'name').populate('customer', 'name email phone').populate('order', 'orderNumber')
+    ShopOrder.find(filter).populate('shop', 'name').populate('customer', 'name email phone').populate('order', 'orderNumber').populate('deliveryBoy', 'name phone')
       .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     ShopOrder.countDocuments(filter),
   ]);
@@ -64,6 +64,9 @@ async function listOwnerOrders(ownerId, { status, page, limit }) {
       subtotal: order.subtotalPaise / 100, items: order.items,
       customer: order.customer ? { name: order.customer.name, email: order.customer.email, phone: order.customer.phone } : null,
       deliveryAddress: order.deliveryAddress, createdAt: order.createdAt,
+      deliveryBoy: order.deliveryBoy ? { id: String(order.deliveryBoy._id), name: order.deliveryBoy.name, phone: order.deliveryBoy.phone || null } : null,
+      deliveryOfferStatus: order.deliveryOfferStatus || 'none',
+      deliveryOfferCount: (order.deliveryOfferIds || []).length,
     })),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
   };
@@ -74,6 +77,7 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
   let updatedOrder;
   try {
     await session.withTransaction(async () => {
+      if (nextStatus === 'delivered') throw new AppError('Only the assigned delivery boy can complete delivery using the customer OTP.', 403);
       const filter = { _id: shopOrderId, ...(ownerId ? { owner: ownerId } : {}) };
       const shopOrder = await ShopOrder.findOne(filter).session(session);
       if (!shopOrder) throw new AppError('Order not found for this shop.', 404);
@@ -137,6 +141,18 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
   } finally {
     await session.endSession();
   }
+  let deliveryDispatch = null;
+  if (nextStatus === 'shipped') {
+    const deliveryService = require('./delivery.service');
+    try {
+      // Complete the first matching attempt before acknowledging the owner's action.
+      // A later partner dashboard refresh retries orders that had no eligible partner.
+      deliveryDispatch = await deliveryService.dispatchShopOrder(updatedOrder._id);
+    } catch (error) {
+      console.error('Automatic nearby delivery dispatch failed:', error.message);
+      deliveryDispatch = { offered: 0, reason: 'dispatch_failed' };
+    }
+  }
   const notificationOrder = await ShopOrder.findById(updatedOrder._id)
     .populate('order', 'orderNumber').populate('shop', 'name').select('customer owner order shop status').lean();
   if (notificationOrder) {
@@ -161,7 +177,7 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
     notificationService.notifyUsers(notificationEntries)
       .catch((error) => console.error('Order status notification failed:', error.message));
   }
-  return { id: String(updatedOrder._id), status: updatedOrder.status, cancelledAt: updatedOrder.cancelledAt || null };
+  return { id: String(updatedOrder._id), status: updatedOrder.status, cancelledAt: updatedOrder.cancelledAt || null, deliveryDispatch };
 }
 
 async function updateOwnerOrderStatus(ownerId, shopOrderId, nextStatus) {
@@ -230,7 +246,7 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
     Order.countDocuments(filter),
   ]);
   const ids = orders.map((order) => order._id);
-  const children = await ShopOrder.find({ order: { $in: ids } }).populate('shop', 'name')
+  const children = await ShopOrder.find({ order: { $in: ids } }).populate('shop', 'name').populate('deliveryBoy', 'name phone')
     .populate('owner', 'name email').sort({ createdAt: -1 }).lean();
   const grouped = new Map();
   for (const child of children) {
@@ -240,6 +256,9 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
       id: String(child._id), shopName: child.shop?.name || 'Unknown shop',
       ownerName: child.owner?.name || '', ownerEmail: child.owner?.email || '',
       status: child.status, paymentStatus: child.paymentStatus,
+      deliveryBoy: child.deliveryBoy ? { id: String(child.deliveryBoy._id), name: child.deliveryBoy.name, phone: child.deliveryBoy.phone || null } : null,
+      deliveryOfferStatus: child.deliveryOfferStatus || 'none',
+      deliveryOfferCount: (child.deliveryOfferIds || []).length,
       subtotal: child.subtotalPaise / 100,
     });
   }
@@ -258,5 +277,5 @@ async function listAdminOrders({ status, paymentStatus, page, limit }) {
 module.exports = {
   transitions, deriveParentStatus, derivePaymentStatus,
   listOwnerOrders, updateOwnerOrderStatus, updateAdminOrderStatus,
-  markCodCollected, listAdminOrders, cancelCustomerShopOrder,
+  markCodCollected, listAdminOrders, cancelCustomerShopOrder, syncParent,
 };

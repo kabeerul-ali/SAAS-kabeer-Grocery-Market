@@ -28,10 +28,11 @@ See cmd.txt for the complete approved product requirements and ARCHITECTURE.md f
 - Phase 14 — administrator dashboard implemented; user confirmed frontend lint/build, backend tests 69/69 and npm audit 0. Draft PR #11 remains stacked on prior phases.
 - Phase 15 — notifications and owner analytics implemented; user confirmed frontend lint/build, backend tests 73/73, npm audit 0 and browser workflows. Draft PR #12 remains stacked on Phase 14.
 - Phase 16 — final testing, security and deployment; in progress on `phase-16-final-hardening-deployment`.
+- Phase 17 — delivery partner dashboard and OTP-verified fulfillment implemented on `feature/delivery-boy-otp`; automated/local verification is pending user execution.
 
 ## Local setup
 
-1. Pull the latest repository changes from main.
+1. Pull the feature branch you are actively testing; do not merge into main without explicit approval.
 2. From backend/, run npm install.
 3. Copy backend/.env.example to backend/.env. Configure MongoDB, a unique random JWT secret (at least 32 characters), SMTP credentials and Razorpay test credentials.
 4. Start the API from backend/ with npm run dev.
@@ -255,3 +256,48 @@ Development seed payment fixtures (`metadata.seed: true`) are excluded from capt
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the production release checklist, environment configuration, MongoDB transaction requirements, HTTPS/CORS setup, payment webhooks, backups and post-deploy smoke tests.
 
 Production API startup validates the required database, JWT, HTTPS frontend origin, Razorpay, Cloudinary and SMTP configuration before opening the listener. Set `TRUST_PROXY=1` only when exactly one trusted reverse proxy sits in front of the API. Never deploy development seed data or commit real environment files.
+
+
+## Automatic nearby delivery partner matching (Phases 17–18)
+
+Delivery partner accounts are admin-provisioned and use the shared authentication system. Shop owners accept orders and mark each ShopOrder ready/shipped. The backend then finds all active delivery partners who are online and have a fresh GPS location within the configured radius of that shop. Every nearby available partner receives an in-app offer; browser notifications are shown when permission is granted. Partners see the shop and distance, not customer contact details, until they win the offer. GPS sharing and browser notifications require the delivery dashboard to remain open in a supported browser; this version does not claim background push delivery while the app is closed.
+
+The first eligible partner to accept each ShopOrder wins through a MongoDB transaction. A partner remains online and can accept multiple ShopOrders from the same or different shops; active order count does not block new offers. Other partners receive an offer-closed notification. Offers expire and are reconsidered when a nearby partner comes online or moves into range. Location updates are throttled to movement of 100 metres or 60 seconds; stale locations are excluded, and exact GPS coordinates are cleared when a partner goes offline or logs out. The dashboard uses one combined API request for live offers, assigned deliveries and summary counts, refreshed every 15 seconds while active.
+
+After a partner accepts each order, that customer receives a unique six-digit delivery OTP by email. The partner collects multiple shop parcels, then opens Ask customer for OTP at each customer's home and submits that order's code. Only the assigned partner can complete that specific ShopOrder; other assigned orders remain active. OTPs are HMAC-hashed, expire after 24 hours and allow at most five incorrect attempts. Owner/admin status endpoints cannot set a ShopOrder to delivered. COD collection remains separate and shop-owner controlled after delivery.
+
+Admin APIs: GET/POST /api/admin/delivery-boys; the admin order monitor shows automatic offer/claim state. An emergency admin reassignment endpoint remains available for support only. Delivery partner APIs: GET /api/delivery/dashboard, PATCH /api/delivery/presence, POST /api/delivery/offers/:shopOrderId/accept, GET /api/delivery/orders, PATCH /api/delivery/orders/:shopOrderId/verify, PATCH /api/delivery/profile and PATCH /api/delivery/password.
+
+Optional settings: DELIVERY_MATCH_RADIUS_KM=5, DELIVERY_OFFER_TTL_SECONDS=90 and DELIVERY_LOCATION_MAX_AGE_SECONDS=120. No new dependencies or secrets. Existing JWT and SMTP configuration must be set. MongoDB replica-set/sharded transactions are required. See cmd.txt and ARCHITECTURE.md for detailed business rules and verification scenarios.
+
+
+## Local delivery partner test accounts (development only)
+
+The guarded `npm run seed:delivery-boy` command can create or refresh either `delivery_boy@gmail.com` or `delivery_boy2@gmail.com`. Configure `SEED_DELIVERY_BOY_NAME`, `SEED_DELIVERY_BOY_EMAIL` and `SEED_DELIVERY_BOY_PASSWORD` in the untracked `backend/.env`, then run the command from `backend/`. Change the email/name/password values and run it again for the second account. The seed refuses production mode, production-looking database names and an existing email assigned to a different role. Refreshing an existing fixture invalidates its previous sessions. Never commit or deploy these demo credentials.
+
+
+## Shop owner workspace UX refresh
+
+The shop-owner workspace is organized into five focused sections: Overview, Products & stock, Orders, Finances and Shop settings. Desktop uses a persistent section sidebar; mobile uses a compact horizontally scrollable navigation rail. Product creation/editing and shop profile editing use accessible dialogs instead of long inline forms. Product search/status filters, inventory adjustment/history, order fulfilment, COD collection and quota reset continue to use the existing backend APIs. This is a frontend-only refinement; no backend routes, models, permissions or business rules are changed.
+
+### Automatic delivery offer reliability (Phase 20)
+
+- The owner's Ready for delivery action waits for its initial matching attempt and reports whether a nearby partner received an offer or the order is waiting for an eligible partner.
+- Pending shipped orders are retried when a partner comes online and during fresh online partner dashboard refreshes, covering transient dispatch failures without duplicate active offers.
+- The delivery dashboard refreshes offers every 10 seconds. The notification badge and open feed refresh every 15 seconds.
+- Native browser notifications still require permission and an open delivery dashboard; persisted in-app notifications remain available through the notification center.
+- Regression tests cover pending-order retry and the no-nearby-partner waiting state. Local npm test/lint/build results must be recorded after the user runs the commands.
+
+
+
+### Delivery offer destination details and low-traffic dashboard (Phase 21)
+
+- Nearby active delivery partners receive an in-app offer containing the pickup address, customer delivery destination, distance from the partner to pickup, COD value, item count and expiry. Customer phone/contact details and exact GPS coordinates remain hidden until assignment.
+- Accepting an offer atomically assigns only that shop order to the accepting partner and closes competing offers. The partner remains online and can accept any number of other orders; each appears separately in My Deliveries.
+- The delivery dashboard remains a single API response for presence, counts, active deliveries and offers, polled every 15 seconds. Summary counts use one aggregation; matching retries run on partner GPS/presence heartbeats rather than every dashboard poll. The open notification feed uses the unread count returned with the list, avoiding a duplicate count request.
+- Customer order flow remains owner-confirm/cancel, then owner Ready for delivery/cancel while confirmed. Once shipped, the order is routed to eligible nearby partners; cancellation is no longer allowed.
+
+
+### Multi-order delivery partner workflow (Phase 22)
+
+Delivery partners can accept multiple nearby ShopOrders without going busy after the first acceptance. They can collect several parcels from one or more shops, then deliver each parcel separately. Each active order card has an Ask customer for OTP action; after reaching that customer's home and handing over the complete order, the partner enters that order's unique emailed OTP. OTP verification completes only that ShopOrder and leaves the partner's other assigned orders active. Dashboard lists all active assignments without a fixed 100-order limit.

@@ -93,3 +93,29 @@
   .shop-form-grid textarea { color: var(--ink); border-color: #3b4b40; background: #1b2920; }
   .registration-fee { border-color: var(--line); background: #1b2920; }
 }
+
+/* Signup OTP step and accessible high-contrast form controls. */
+.auth-card { width:min(100%,460px); }
+.auth-form label { color:#203f2c; font-weight:750; }
+.auth-form input { border:1px solid #bdcfc1; color:#173b29; background:#fff; }
+.auth-form input:focus-visible { outline:3px solid rgba(35,123,82,.2); border-color:#176b3a; }
+.auth-form input[readonly] { color:#52685a; background:#edf4ef; }
+.auth-form input[name="otp"] { font-size:21px; font-weight:800; letter-spacing:.28em; text-align:center; }
+.submit-button { min-height:52px; background:#176b3a; }
+.submit-button:hover:not(:disabled) { background:#10552e; }
+.form-message.success { color:#14552f; background:#e4f4e8; border:1px solid #b8ddc2; }
+.form-message.error { color:#8c1d18; background:#fff0ef; border:1px solid #f1c5c1; }
+.back-link { min-height:38px; padding:7px 10px; }
+.auth-form button:focus-visible,.auth-card button:focus-visible { outline:3px solid rgba(35,123,82,.28); outline-offset:3px; }
+@media(max-width:820px) {
+  .auth-main { align-items:start; padding-top:clamp(30px,8vh,76px); }
+  .auth-card { width:min(100%,480px); margin:0 auto; }
+  .mobile-brand { margin-bottom:clamp(26px,6vh,48px); }
+}
+@media(prefers-color-scheme:dark) {
+  .auth-form label { color:#d6e5da; }
+  .auth-form input { color:#edf5ef; border-color:#506657; background:#1b2920; }
+  .auth-form input[readonly] { color:#c2d2c7; background:#26372b; }
+  .form-message.success { color:#c7eed1; border-color:#416d4d; background:#203d2c; }
+  .form-message.error { color:#ffc9c4; border-color:#70423e; background:#3a2422; }
+}

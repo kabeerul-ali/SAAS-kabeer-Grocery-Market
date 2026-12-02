@@ -1,5 +1,5 @@
 # Frontend commands
-# Pull the latest repository changes from the project root: git pull origin main
+# Pull the active feature branch from the project root; never merge it into main without approval.
 # Run all frontend commands from: frontend/
 
 npm install
@@ -88,3 +88,122 @@ npm run build
 # Deploy the generated dist/ directory to an HTTPS static hosting provider.
 # Configure VITE_API_BASE_URL at build time to the public HTTPS API base ending in /api.
 # Verify customer, owner and admin flows against the production API after deployment.
+
+# UI polish branch setup (run from the repository root)
+git fetch origin
+git switch --track -c ui-polish origin/ui-polish
+# If ui-polish already exists locally: git switch ui-polish && git pull origin ui-polish
+
+# UI polish — public marketplace mobile UX (run from frontend/)
+npm run lint
+npm run build
+npm run dev
+# Test at phone widths (360px, 390px, 430px): header shows logo, delivery location, cart and search icons only.
+# Search icon opens the search field directly below the sticky header; typing filters loaded products locally.
+# Category, shop and sort controls stay in one horizontal, swipeable row; selection filters/sorts in memory.
+# Verify changing search/category/shop/sort causes NO /products API request in browser Network tools.
+# Location selection should issue one /products catalog request; category options are derived from its result.
+# Test product action popup centred on screen with quantity minus/plus, Add to cart and Proceed to order.
+# Verify cart page controls, quantity changes, remove and COD checkout; footer Home / Cart / Profile navigation.
+# Profile opens the customer account when signed in; guests see a profile screen with Sign in / Create account.
+# Catalog API accepts the bounded limit=100 request; backend validation/test updated on ui-polish.
+# No new credentials, dependencies or environment variables.
+
+
+# Kabeer Grocery Market UI refinement (ui-polish)
+# Marketplace header uses frontend/public/logo.png; keep it in the public folder.
+# Delivery location coordinates and display name persist in LocalStorage and are reused after login/refresh.
+# Marketplace header remains visible at the top; only the product filter rail is sticky.
+# Customer/guest Profile opens as a full-page workspace with high-contrast green navigation and no marketplace bottom bar.
+
+# Latest marketplace refinement: keep header visible; sticky filter rail has translucent surface and shadow.
+# Header logo is circular; product cards show five stars with only the rounded earned rating filled.
+# Product View details remains a centered modal; customer order details/tracking opens a centered scrollable dialog.
+# Checkout Add new address and account Add/Edit address open centered dialogs with 5vh outer spacing and 90dvh scrollable content.
+# Verify address dialogs on narrow mobile screens, including keyboard scrolling and save/cancel.
+
+# Customer signup now requires email verification before account creation.
+# First submit name/email/phone/password to request a 6-digit email OTP; then enter OTP to create the account and sign in.
+# OTP expires after 10 minutes; use Resend verification code if needed.
+# Marketplace catalog uses responsive multi-column product cards; product card selection opens a full-screen detail view with a fixed action footer.
+# Verify desktop widths (1280/1440/1920), tablet (768/900) and mobile (360/390/430), light and dark OS themes.
+
+
+# Phase 17/18 — Automatic nearby delivery partner workspace (run frontend commands from frontend/)
+npm run lint
+npm run build
+npm run dev
+# Switch to feature/automatic-nearby-delivery from the repository root before running.
+# Admin: create a Delivery partner account in Administration > Delivery partners.
+# The partner receives an invitation email and uses Forgot password on the shared login page to set a password.
+# Shop owner marks a ShopOrder Ready for delivery; nearby online partners receive the offer automatically.
+# Partner goes online, grants location permission and receives offers from shops within the configured radius.
+# First successful Accept delivery wins atomically; all other partners see the offer disappear / close notification.
+# Location updates are throttled to movement >=100 m or 60 seconds; dashboard refresh combines offers and active deliveries in one API call every 30 seconds.
+# A delivery partner can receive deliveries from multiple shops in one dashboard.
+# Partner dashboard: review today's assignments, active deliveries and completed history; verify customer OTP.
+# Customer receives a 6-digit OTP email after a partner accepts. Delivery partner enters it after handing over the complete order.
+# Only successful OTP verification marks the ShopOrder delivered; COD collection remains separate for the shop owner.
+# Test desktop and mobile widths, online/offline controls, browser location permission, radius matching, offer expiry, concurrent first-accept race, inactive account rejection, wrong/expired OTP, 5-attempt limit and multi-shop orders.
+
+
+
+# Owner dashboard UX branch setup (run from repository root):
+git fetch origin
+# First checkout:
+git switch --track -c feature/owner-dashboard-ux origin/feature/owner-dashboard-ux
+# If already checked out:
+git switch feature/owner-dashboard-ux
+git pull origin feature/owner-dashboard-ux
+
+# Phase 19 — Shop owner workspace UX refresh (run from frontend/)
+npm run lint
+npm run build
+npm run dev
+# Owner workspace is divided into Overview, Products & stock, Orders, Finances and Shop settings.
+# Verify desktop sidebar and mobile horizontal navigation, active page states and order-count badge.
+# Product create/edit opens a centered accessible dialog; edit must not change opening stock.
+# Verify product search/status filters, stock adjustment, inventory history and deactivate confirmation.
+# Shop profile editing opens a dialog; order-acceptance toggle remains separate and respects backend locks.
+# Verify order status transitions, delivery partner messaging, COD confirmation and quota Razorpay flow.
+# Check 360px, 390px, 768px, 1024px and 1440px widths and light/dark OS themes.
+# This phase changes frontend presentation/navigation only; backend routes, models and business rules are unchanged.
+
+# Phase 20 — delivery offer notifications (run git commands from repository root):
+# git fetch origin
+# First checkout:
+# git switch --track -c fix/delivery-offer-dispatch-reliability origin/fix/delivery-offer-dispatch-reliability
+# If the local branch exists:
+# git switch fix/delivery-offer-dispatch-reliability
+# git pull origin fix/delivery-offer-dispatch-reliability
+# From frontend/:
+npm run lint
+npm run build
+npm run dev
+# Keep delivery partner dashboard open and Go online with location permission enabled.
+# Offers refresh every 10 seconds; notification badge/feed refresh every 15 seconds.
+# Browser pop-up notifications require browser notification permission.
+
+
+
+# Phase 21 — isolated delivery workflow verification (run Git commands from repository root):
+# git status --short
+# If output is non-empty, commit/stash your work before switching; do not discard it.
+# git fetch origin
+# First checkout: git switch --track -c mastercheck origin/mastercheck
+# If the local branch already exists: git switch mastercheck; git pull origin mastercheck
+# From frontend/:
+npm run lint
+npm run build
+npm run dev
+# Delivery dashboard uses one combined dashboard endpoint and refreshes every 15 seconds; the open notification feed refreshes in one API request. Online partners can accept multiple orders without going busy.
+# Verify offer cards show pickup address, customer destination address and partner-to-pickup distance.
+# Verify the notification bell shows pickup/destination details; no customer phone/contact is exposed pre-accept.
+# Accept one offer and verify it appears under that partner's active deliveries; another partner cannot claim it.
+
+# Phase 22 UI checks:
+# - Accept two or more shop offers; verify availability remains Online and more offers can be accepted.
+# - Verify every accepted order appears separately in My deliveries.
+# - Verify Ask customer for OTP is shown per active order and OTP entry stays collapsed until clicked.
+# - Verify entering order A's customer OTP completes only A; order B stays active and has its own Ask OTP action.
+# - Check desktop/mobile layouts and the active order list with many assignments.

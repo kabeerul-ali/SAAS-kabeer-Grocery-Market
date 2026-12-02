@@ -4,6 +4,7 @@ import ShopRegistrationPage from './pages/owner/ShopRegistrationPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import OwnerDashboardPage from './pages/owner/OwnerDashboardPage';
 import MarketplacePage from './pages/customer/MarketplacePage';
+import DeliveryDashboardPage from './pages/delivery/DeliveryDashboardPage';
 import { useAuth } from './context/useAuth';
 import './App.css';
 
@@ -36,6 +37,7 @@ export default function App() {
   if (loading) return <main className="loading-screen"><span className="brand-mark">f</span><p>Preparing your local marketplace…</p></main>;
   if (user?.role === 'admin') return <AdminDashboardPage />;
   if (user?.role === 'shop_owner') return <OwnerDashboardPage />;
+  if (user?.role === 'delivery_boy') return <DeliveryDashboardPage />;
   if (user?.role === 'customer') return <MarketplacePage onSignIn={() => setShowAuth(true)} onSignOut={logout} />;
   if (user) return <SessionView />;
   if (showShopRegistration) {

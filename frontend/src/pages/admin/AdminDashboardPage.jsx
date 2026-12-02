@@ -6,6 +6,7 @@ import AdminOrdersPanel from './AdminOrdersPanel';
 import AdminQuotaPanel from './AdminQuotaPanel';
 import AdminReviewsPanel from './AdminReviewsPanel';
 import AdminPlatformPanel from './AdminPlatformPanel';
+import AdminDeliveryPanel from './AdminDeliveryPanel';
 import NotificationCenter from '../../components/NotificationCenter';
 import './quota-admin.css';
 
@@ -156,10 +157,11 @@ export default function AdminDashboardPage() {
           {[
             ['overview','Overview'],['approvals','Shop approvals'],['shops','Shops'],['customers','Customers'],['owners','Owners'],
             ['products','Products'],['orders','Orders'],['payments','Payments'],['quotas','Quotas'],['reviews','Reviews'],
-            ['reports','Reports'],['settings','Settings'],['audit','Audit logs'],
+            ['reports','Reports'],['settings','Settings'],['audit','Audit logs'],['delivery','Delivery partners'],
           ].map(([key,label]) => <button key={key} type="button" className={activeSection === key ? 'active' : ''} aria-current={activeSection === key ? 'page' : undefined} onClick={() => setActiveSection(key)}>{label}</button>)}
         </nav>
         {activeSection === 'overview' && <AdminPlatformPanel section="overview" />}
+        {activeSection === 'delivery' && <AdminDeliveryPanel />}
         {['shops','customers','owners','products','payments','reports','settings','audit'].includes(activeSection) && <AdminPlatformPanel section={activeSection} />}
         {activeSection === 'approvals' && summary && <div className="admin-stats">
           <article><span>Total shops</span><strong>{number(summary.total)}</strong></article>

@@ -6,12 +6,18 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
   phone: { type: String, trim: true, maxlength: 20 },
   password: { type: String, required: true, select: false, minlength: 8 },
-  role: { type: String, enum: ['customer', 'shop_owner', 'admin'], default: 'customer', immutable: true, index: true },
+  role: { type: String, enum: ['customer', 'shop_owner', 'delivery_boy', 'admin'], default: 'customer', immutable: true, index: true },
   isActive: { type: Boolean, default: true, index: true },
   tokenVersion: { type: Number, default: 0, select: false },
   passwordResetOtpHash: { type: String, select: false },
   passwordResetOtpExpiresAt: { type: Date, select: false },
   passwordResetAttempts: { type: Number, default: 0, select: false },
+  deliveryAvailability: { type: String, enum: ['offline', 'available', 'busy'], default: 'offline', index: true },
+  location: {
+    type: { type: String, enum: ['Point'] },
+    coordinates: { type: [Number], default: undefined },
+  },
+  lastLocationAt: { type: Date, default: null, index: true },
 }, { timestamps: true, versionKey: false });
 
 userSchema.pre('save', async function hashPassword() {
@@ -35,5 +41,7 @@ userSchema.methods.toSafeObject = function toSafeObject() {
     isActive: this.isActive,
   };
 };
+
+userSchema.index({ location: '2dsphere' });
 
 module.exports = mongoose.model('User', userSchema);

@@ -1,7 +1,12 @@
 const authService = require('../services/auth.service');
 
-async function register(req, res) {
-  const result = await authService.registerCustomer(req.validated.body);
+async function requestRegistrationOtp(req, res) {
+  await authService.requestCustomerRegistrationOtp(req.validated.body);
+  res.status(200).json({ success: true, message: 'A verification code has been sent to your email.' });
+}
+
+async function verifyRegistrationOtp(req, res) {
+  const result = await authService.verifyCustomerRegistrationOtp(req.validated.body);
   res.status(201).json({ success: true, data: result });
 }
 
@@ -30,4 +35,4 @@ async function resetPassword(req, res) {
   res.status(200).json({ success: true, message: 'Password updated. Please sign in again.' });
 }
 
-module.exports = { register, login, me, logout, forgotPassword, resetPassword };
+module.exports = { requestRegistrationOtp, verifyRegistrationOtp, login, me, logout, forgotPassword, resetPassword };

@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "test": "node --test",
     "admin:create": "node src/scripts/create-admin.js",
-    "seed:faridabad": "node src/scripts/seed-faridabad.js"
+    "seed:faridabad": "node src/scripts/seed-faridabad.js",
+    "seed:delivery-boy": "node src/scripts/seed-delivery-boy.js --confirm-delivery-demo-seed"
   },
   "engines": {
     "node": ">=20.0.0"

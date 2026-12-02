@@ -31,13 +31,16 @@ const inventoryAdjustmentSchema = request(z.object({
   adjustment: z.coerce.number().finite().min(-1000000).max(1000000).refine((value) => value !== 0, 'Adjustment cannot be zero'),
   reason: z.string().trim().min(3).max(240),
 }), z.object({ productId: id }));
+
 const listProductsSchema = request(z.object({}).optional(), z.object({}), z.object({
   search: z.string().trim().max(100).optional(),
   category: id.optional(),
   shop: id.optional(),
   sort: z.enum(['newest', 'price_asc', 'price_desc', 'name']).default('newest'),
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(40).default(20),
+  // The public marketplace loads a bounded catalog once so search and filters stay client-side.
+  // Keep this capped to avoid unbounded product queries while supporting the 100-item UI request.
+  limit: z.coerce.number().int().min(1).max(100).default(20),
   lat: z.coerce.number().finite().min(-90).max(90).optional(),
   lng: z.coerce.number().finite().min(-180).max(180).optional(),
 }).refine((value) => (value.lat === undefined) === (value.lng === undefined), 'Latitude and longitude must be provided together'));

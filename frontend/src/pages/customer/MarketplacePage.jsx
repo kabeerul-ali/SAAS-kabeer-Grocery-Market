@@ -1,11 +1,34 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../../services/api";
 import "./marketplace.css";
 import { useCart } from "../../context/useCart";
 import { useAuth } from "../../context/useAuth";
 import ReviewSection from "./ReviewSection";
 import CustomerDashboardPanel from "./CustomerDashboardPanel";
-import NotificationCenter from "../../components/NotificationCenter";
+
+function MarketplaceIcon({ name, size = 21 }) {
+  const paths = {
+    pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
+    cart: <><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="21" r="1" /><circle cx="18" cy="21" r="1" /></>,
+    search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
+    home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1Z" /></>,
+    user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+    close: <><path d="m18 6-12 12M6 6l12 12" /></>,
+    plus: <path d="M12 5v14M5 12h14" />,
+    minus: <path d="M5 12h14" />,
+  };
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+
+const LOCATION_STORAGE_KEY = "grocery_marketplace_delivery_location";
+
+function readSavedLocation() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOCATION_STORAGE_KEY) || "null");
+    if (saved && Number.isFinite(Number(saved.lat)) && Number.isFinite(Number(saved.lng))) return saved;
+  } catch { /* Ignore malformed browser storage and ask for location again. */ }
+  return null;
+}
 
 const money = (value) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
@@ -25,6 +48,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const { user, token } = useAuth();
   const [cartOpen, setCartOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [guestProfileOpen, setGuestProfileOpen] = useState(false);
   const [cartActionError, setCartActionError] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [addresses, setAddresses] = useState([]);
@@ -44,23 +68,30 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [orderConfirmation, setOrderConfirmation] = useState(null);
-  const [coordinates, setCoordinates] = useState({ lat: "", lng: "" });
-  const [location, setLocation] = useState(null);
+  const [location, setLocation] = useState(readSavedLocation);
+  const [locationName, setLocationName] = useState(() => readSavedLocation()?.name || "");
+  const [locationPickerOpen, setLocationPickerOpen] = useState(() => !readSavedLocation());
+  const [locationQuery, setLocationQuery] = useState("");
+  const [locationResults, setLocationResults] = useState([]);
+  const [locationSearchBusy, setLocationSearchBusy] = useState(false);
+  const [pendingProduct, setPendingProduct] = useState(null);
+  const [pendingQuantity, setPendingQuantity] = useState(1);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [radiusKm, setRadiusKm] = useState(5);
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState("");
-  const [shops, setShops] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [shopFilter, setShopFilter] = useState("");
-  const [shopSearch, setShopSearch] = useState("");
-  const [selectedShop, setSelectedShop] = useState(null);
   const [sort, setSort] = useState("newest");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const restoredLocationLoad = useRef(false);
+  const geocodeQueue = useRef(Promise.resolve());
+  const lastGeocodeRequestAt = useRef(0);
 
   useEffect(() => {
     if (!checkoutOpen || !token) return undefined;
@@ -83,31 +114,28 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     };
   }, [checkoutOpen, token]);
 
-  const loadCatalog = useCallback(async (coords, filters = {}) => {
+  const loadCatalog = useCallback(async (coords) => {
     setLoading(true);
     setError("");
     try {
       const params = new URLSearchParams({
         lat: String(coords.lat),
         lng: String(coords.lng),
-        sort: filters.sort || "newest",
-        limit: "40",
+        limit: "100",
       });
-      if (filters.search?.trim()) params.set("search", filters.search.trim());
-      if (filters.category) params.set("category", filters.category);
-      if (filters.shop) params.set("shop", filters.shop);
-      const [nearbyResult, productResult] = await Promise.all([
-        apiRequest(
-          `/shops/nearby?lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}`,
-        ),
-        apiRequest(`/products?${params.toString()}`),
-      ]);
-      setShops(nearbyResult.data.shops);
-      setRadiusKm(nearbyResult.data.radiusKm);
-      setProducts(productResult.data.products);
+      const productResult = await apiRequest(`/products?${params.toString()}`);
+      const nextProducts = productResult.data.products || [];
+      setProducts(nextProducts);
+      const categoryMap = new Map();
+      nextProducts.forEach((product) => {
+        const item = product.category;
+        const id = item?._id || item?.id;
+        if (id && item?.name) categoryMap.set(String(id), { _id: String(id), name: item.name });
+      });
+      setCategories([...categoryMap.values()]);
+      setRadiusKm(5);
     } catch (requestError) {
       setError(requestError.message);
-      setShops([]);
       setProducts([]);
     } finally {
       setLoading(false);
@@ -115,34 +143,91 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   }, []);
 
   useEffect(() => {
-    apiRequest("/products/categories")
-      .then((result) => setCategories(result.data))
-      .catch((requestError) => setError(requestError.message));
-  }, []);
+    const saved = readSavedLocation();
+    if (saved && !restoredLocationLoad.current) {
+      restoredLocationLoad.current = true;
+      loadCatalog(saved);
+    }
+  }, [loadCatalog]);
 
-  function useCurrentLocation() {
+  function requestGeocoding(url) {
+    const request = geocodeQueue.current.then(async () => {
+      const delay = Math.max(0, 1100 - (Date.now() - lastGeocodeRequestAt.current));
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      lastGeocodeRequestAt.current = Date.now();
+      return fetch(url, { headers: { Accept: "application/json", "Accept-Language": "en" } });
+    });
+    geocodeQueue.current = request.catch(() => undefined);
+    return request;
+  }
+
+  function formatLocationName(result) {
+    const a = result.address || {};
+    const primary = a.suburb || a.neighbourhood || a.village || a.town || a.city || a.county || a.state;
+    const secondary = a.city || a.town || a.state_district || a.state;
+    return [primary, secondary].filter((v, i, all) => v && all.indexOf(v) === i).slice(0, 2).join(", ") || result.display_name?.split(",").slice(0, 2).join(",") || "Selected location";
+  }
+
+  async function searchLocations(event) {
+    event.preventDefault();
+    if (locationQuery.trim().length < 3) { setLocationError("Enter at least 3 characters to search."); return; }
+    setLocationError(""); setLocationSearchBusy(true); setLocationResults([]);
+    try {
+      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q=" + encodeURIComponent(locationQuery.trim());
+      const response = await requestGeocoding(url);
+      if (!response.ok) throw new Error("Location search is temporarily unavailable.");
+      const results = await response.json(); setLocationResults(results);
+      if (!results.length) setLocationError("No matching places found. Try another area or landmark.");
+    } catch (e) { setLocationError(e.message || "Could not search this location."); }
+    finally { setLocationSearchBusy(false); }
+  }
+
+  function chooseLocation(result) {
+    const next = { lat: Number(result.lat).toFixed(6), lng: Number(result.lon).toFixed(6) };
+    const name = formatLocationName(result);
+    const saved = { ...next, name };
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(saved));
+    setLocation(next); setLocationName(name);
+    setLocationPickerOpen(false); setLocationResults([]); setLocationError(""); loadCatalog(next);
+  }
+
+  async function useCurrentLocation() {
     setLocationError("");
     if (!navigator.geolocation) {
       setLocationError(
-        "Your browser does not support location. Enter coordinates manually instead.",
+        "Your browser does not support location. Search for your area instead.",
       );
       return;
     }
     setLocationBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const next = {
           lat: position.coords.latitude.toFixed(6),
           lng: position.coords.longitude.toFixed(6),
         };
-        setCoordinates(next);
+        const saved = { ...next, name: "Current location" };
+        localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(saved));
         setLocation(next);
+        setLocationName("Current location");
         setLocationBusy(false);
+        setLocationPickerOpen(false);
         loadCatalog(next);
+        try {
+          const reverseUrl = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=" + encodeURIComponent(next.lat) + "&lon=" + encodeURIComponent(next.lng);
+          const response = await requestGeocoding(reverseUrl);
+          if (response.ok) {
+            const name = formatLocationName(await response.json());
+            setLocationName(name);
+            localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify({ ...next, name }));
+          }
+        } catch {
+          // Keep the usable "Current location" label if reverse geocoding is unavailable.
+        }
       },
       () => {
         setLocationError(
-          "We could not access your location. Allow location permission or enter coordinates manually.",
+          "We could not access your location. Allow location permission or search for your area.",
         );
         setLocationBusy(false);
       },
@@ -150,52 +235,34 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     );
   }
 
-  function applyManualLocation(event) {
-    event.preventDefault();
-    const lat = Number(coordinates.lat);
-    const lng = Number(coordinates.lng);
-    if (
-      !Number.isFinite(lat) ||
-      lat < -90 ||
-      lat > 90 ||
-      !Number.isFinite(lng) ||
-      lng < -180 ||
-      lng > 180
-    ) {
-      setLocationError(
-        "Enter a valid latitude (−90 to 90) and longitude (−180 to 180).",
-      );
-      return;
-    }
-    setLocationError("");
-    const next = { lat, lng };
-    setLocation(next);
-    loadCatalog(next);
-  }
+  const availableShops = useMemo(() => {
+    const unique = new Map();
+    products.forEach((product) => {
+      const id = product.shopId || product.shop?._id || product.shop?.id;
+      const name = product.shopName || product.shop?.name;
+      if (id && name) unique.set(String(id), { id: String(id), name });
+    });
+    return [...unique.values()];
+  }, [products]);
 
-  const availableShops = useMemo(
-    () => shops.filter((shop) => shop.isAcceptingOrders),
-    [shops],
-  );
-  const visibleShops = useMemo(
-    () =>
-      shops.filter((shop) =>
-        `${shop.name} ${shop.address}`
-          .toLowerCase()
-          .includes(shopSearch.toLowerCase()),
-      ),
-    [shops, shopSearch],
-  );
-
-  async function viewShop(shop) {
-    try {
-      const result = await apiRequest(`/shops/${shop.id}`);
-      setSelectedShop(result.data);
-    } catch (requestError) {
-      setError(requestError.message);
-    }
-  }
-
+  const visibleProducts = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    const filtered = products.filter((product) => {
+      const productCategory = product.category?._id || product.category?.id || product.category;
+      const productShop = product.shopId || product.shop?._id || product.shop?.id;
+      const matchesCategory = !category || String(productCategory) === String(category);
+      const matchesShop = !shopFilter || String(productShop) === String(shopFilter);
+      const matchesSearch = !query || [product.name, product.description, product.shopName]
+        .some((value) => String(value || '').toLocaleLowerCase().includes(query));
+      return matchesCategory && matchesShop && matchesSearch;
+    });
+    return filtered.sort((a, b) => {
+      if (sort === "price_asc") return Number(a.price) - Number(b.price);
+      if (sort === "price_desc") return Number(b.price) - Number(a.price);
+      if (sort === "name") return String(a.name).localeCompare(String(b.name));
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+  }, [products, search, category, shopFilter, sort]);
   async function saveAddress(event) {
     event.preventDefault();
     setCheckoutError("");
@@ -256,249 +323,88 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   }
 
   function searchProducts(event) {
-    event.preventDefault();
-    if (location)
-      loadCatalog(location, { search, category, shop: shopFilter, sort });
+    event?.preventDefault?.();
+    setSearchOpen(true);
+  }
+
+  async function confirmQuickAdd(proceed) {
+    if (!pendingProduct) return;
+    try {
+      setCartActionError(""); await addItem(pendingProduct, pendingQuantity); setPendingProduct(null); setPendingQuantity(1);
+      if (proceed) { if (user) setCheckoutOpen(true); else setCartOpen(true); }
+    } catch (e) { setCartActionError(e.message); }
+  }
+
+
+  function LocationPickerContent() {
+    return (
+      <div className="market-location-card">
+        <button className="market-location-button" type="button" onClick={useCurrentLocation} disabled={locationBusy}>{locationBusy ? "Finding your location…" : "◎ Use my current location"}</button>
+        <div className="market-coordinate-divider"><span>or search your area</span></div>
+        <form className="market-location-search-form" onSubmit={searchLocations}>
+          <input value={locationQuery} onChange={(event) => setLocationQuery(event.target.value)} placeholder="Search city, sector, area or landmark" aria-label="Search delivery location" minLength={3} required />
+          <button type="submit" disabled={locationSearchBusy}>{locationSearchBusy ? "Searching…" : "Search"}</button>
+        </form>
+        {locationResults.length > 0 && <div className="market-location-results" role="listbox" aria-label="Location search results">{locationResults.map((result) => <button type="button" key={result.place_id} onClick={() => chooseLocation(result)}><strong>{formatLocationName(result)}</strong><small>{result.display_name}</small><span>{Number(result.lat).toFixed(5)}, {Number(result.lon).toFixed(5)}</span></button>)}</div>}
+        {locationError && <p className="market-error" role="alert">{locationError}</p>}
+        <p className="market-location-attribution">Location search by OpenStreetMap contributors.</p>
+      </div>
+    );
   }
 
   return (
-    <main className="market-shell">
+    <main className={`market-shell ${accountOpen || guestProfileOpen ? "account-view" : ""}`}>
       <header className="market-header">
-        <a className="market-brand" href="/">
-          <span className="brand-mark">f</span>
-          <span>freshlocal</span>
-        </a>
+        <a className="market-brand" href="/" aria-label="Kabeer Grocery Market home"><img src="/logo.png" alt="Kabeer Grocery Market" /></a>
+        <button type="button" className="market-header-location" onClick={() => setLocationPickerOpen(true)} aria-label="Change delivery location">
+          <MarketplaceIcon name="pin" size={18} /><span><small>DELIVER TO</small><strong>{locationName || "Choose location"}</strong></span>
+        </button>
         <div className="market-header-actions">
-          <span>Local shops. Fresh essentials.</span>
-          <button
-            type="button"
-            className="market-cart-trigger"
-            onClick={() => setCartOpen(true)}
-          >
-            Cart ({cart.itemCount || 0})
+          <button type="button" className="market-icon-button" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cart.itemCount || 0} items`}>
+            <MarketplaceIcon name="cart" /><span className="market-cart-count">{cart.itemCount || 0}</span>
           </button>
-          {user ? (
-            <>
-              <NotificationCenter token={token} />
-              <button type="button" onClick={() => setAccountOpen(true)}>
-                My account
-              </button>
-              <button type="button" onClick={onSignOut}>
-                Sign out
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={onSignIn}>
-              Sign in
-            </button>
-          )}
+          <button type="button" className={`market-icon-button ${searchOpen ? "active" : ""}`} onClick={() => setSearchOpen((open) => !open)} aria-label={searchOpen ? "Close search" : "Open product search"}>
+            <MarketplaceIcon name={searchOpen ? "close" : "search"} />
+          </button>
         </div>
       </header>
+      {searchOpen && location && (
+        <form className="market-search-drawer" onSubmit={searchProducts}>
+          <MarketplaceIcon name="search" size={19} />
+          <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products and shops" aria-label="Search products" />
+          {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search"><MarketplaceIcon name="close" size={17} /></button>}
+        </form>
+      )}
 
-      <section className="market-hero">
-        <div className="market-hero-copy">
-          <span className="eyebrow">YOUR NEIGHBOURHOOD MARKETPLACE</span>
-          <h1>
-            Good food, just
-            <br />
-            around the corner.
-          </h1>
-          <p>
-            Discover independent grocery shops and everyday essentials close to
-            home.
-          </p>
-        </div>
-        <div className="market-location-card">
-          <span className="market-card-label">START WITH YOUR LOCATION</span>
-          <h2>Find shops near you</h2>
-          <p>We show approved shops within the marketplace search radius.</p>
-          <button
-            className="market-location-button"
-            type="button"
-            onClick={useCurrentLocation}
-            disabled={locationBusy}
-          >
-            {locationBusy
-              ? "Finding your location…"
-              : "◎ Use my current location"}
-          </button>
-          <div className="market-coordinate-divider">
-            <span>or enter coordinates</span>
+      {!location && (
+        <section className="market-location-gate">
+          <div className="market-location-gate-copy">
+            <span className="eyebrow">FRESH GROCERIES, NEAR YOU</span>
+            <h1>Where should we deliver?</h1>
+            <p>Choose your area to discover grocery products available around you.</p>
           </div>
-          <form
-            className="market-coordinate-form"
-            onSubmit={applyManualLocation}
-          >
-            <label>
-              Latitude
-              <input
-                inputMode="decimal"
-                value={coordinates.lat}
-                onChange={(event) =>
-                  setCoordinates((current) => ({
-                    ...current,
-                    lat: event.target.value,
-                  }))
-                }
-                placeholder="28.6139"
-                required
-              />
-            </label>
-            <label>
-              Longitude
-              <input
-                inputMode="decimal"
-                value={coordinates.lng}
-                onChange={(event) =>
-                  setCoordinates((current) => ({
-                    ...current,
-                    lng: event.target.value,
-                  }))
-                }
-                placeholder="77.2090"
-                required
-              />
-            </label>
-            <button type="submit">Find nearby shops</button>
-          </form>
-          {locationError && (
-            <p className="market-error" role="alert">
-              {locationError}
-            </p>
-          )}
-        </div>
-      </section>
-
+          {LocationPickerContent()}
+        </section>
+      )}
       {location && (
         <>
-          <section className="market-section">
-            <div className="market-section-heading">
-              <div>
-                <span className="eyebrow">LOCAL STORES</span>
-                <h2>Shops near you</h2>
-                <p>
-                  {shops.length} approved shop(s) found in the configured search
-                  radius
-                </p>
-              </div>
-              <span className="market-radius">{radiusKm} km search radius</span>
-            </div>
-            {shops.length === 0 && !loading ? (
-              <div className="market-empty">
-                <strong>
-                  Sorry! No registered grocery shops available in your area.
-                </strong>
-                <p>Try another location to discover more local stores.</p>
-              </div>
-            ) : (
-              <>
-                <div className="market-shop-search">
-                  <input
-                    aria-label="Search nearby shops"
-                    placeholder="Search nearby shops…"
-                    value={shopSearch}
-                    onChange={(event) => setShopSearch(event.target.value)}
-                  />
-                </div>
-                {visibleShops.length === 0 ? (
-                  <div className="market-empty">
-                    No nearby shops match that search.
-                  </div>
-                ) : (
-                  <div className="market-shop-grid">
-                    {visibleShops.map((shop) => (
-                      <article className="market-shop-card" key={shop.id}>
-                        <div className="market-shop-icon">⌂</div>
-                        <div className="market-shop-card-main">
-                          <h3>{shop.name}</h3>
-                          <p>{shop.address}</p>
-                          <small>
-                            {shop.distanceKm} km away · ★{" "}
-                            {shop.ratingSummary?.reviewCount
-                              ? shop.ratingSummary.averageRating.toFixed(1) +
-                                " (" +
-                                shop.ratingSummary.reviewCount +
-                                ")"
-                              : "No ratings"}
-                          </small>
-                        </div>
-                        <span
-                          className={
-                            shop.isAcceptingOrders
-                              ? "market-shop-status open"
-                              : "market-shop-status closed"
-                          }
-                        >
-                          {shop.isAcceptingOrders
-                            ? "Accepting orders"
-                            : "Not accepting orders"}
-                        </span>
-                        <button
-                          type="button"
-                          className="market-detail-button"
-                          onClick={() => viewShop(shop)}
-                        >
-                          View shop
-                        </button>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-
-          <section className="market-section market-products-section">
-            <div className="market-section-heading">
-              <div>
-                <span className="eyebrow">SHOP LOCAL</span>
-                <h2>Products around you</h2>
-                <p>Available products from nearby shops accepting orders</p>
-              </div>
-            </div>
-            <form className="market-filters" onSubmit={searchProducts}>
-              <input
-                aria-label="Search products"
-                placeholder="Search groceries…"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              <select
-                aria-label="Filter by category"
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-              >
+          <section className={`market-filters-sticky ${searchOpen ? "search-open" : ""}`}>
+            <div className="market-filters" aria-label="Product filters">
+              <select aria-label="Filter by category" value={category} onChange={(event) => setCategory(event.target.value)}>
                 <option value="">All categories</option>
-                {categories.map((item) => (
-                  <option key={item._id} value={item._id}>
-                    {item.name}
-                  </option>
-                ))}
+                {categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
               </select>
-              <select
-                aria-label="Filter by shop"
-                value={shopFilter}
-                onChange={(event) => setShopFilter(event.target.value)}
-              >
-                <option value="">All nearby shops</option>
-                {availableShops.map((shop) => (
-                  <option key={shop.id} value={shop.id}>
-                    {shop.name}
-                  </option>
-                ))}
+              <select aria-label="Filter by shop" value={shopFilter} onChange={(event) => setShopFilter(event.target.value)}>
+                <option value="">All shops</option>
+                {availableShops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}
               </select>
-              <select
-                aria-label="Sort products"
-                value={sort}
-                onChange={(event) => setSort(event.target.value)}
-              >
-                <option value="newest">Newest</option>
-                <option value="price_asc">Price: low to high</option>
-                <option value="price_desc">Price: high to low</option>
-                <option value="name">Name</option>
+              <select aria-label="Sort products" value={sort} onChange={(event) => setSort(event.target.value)}>
+                <option value="newest">Latest</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option><option value="name">Name A–Z</option>
               </select>
-              <button type="submit">Search</button>
-            </form>
+            </div>
+            <div className="market-filter-meta"><strong>Products near {locationName}</strong><span>{radiusKm} km discovery radius</span></div>
+          </section>
+          <section className="market-section market-products-section">
             {error && (
               <div className="market-error" role="alert">
                 {error}
@@ -513,15 +419,15 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               <div className="market-empty">
                 Finding fresh products near you…
               </div>
-            ) : products.length === 0 ? (
+            ) : visibleProducts.length === 0 ? (
               <div className="market-empty">
                 No available products match this location and filter. Try
                 another category or shop.
               </div>
             ) : (
               <div className="market-product-grid">
-                {products.map((product) => (
-                  <article className="market-product-card" key={product.id}>
+                {visibleProducts.map((product) => (
+                  <article className="market-product-card" key={product.id} onClick={(event) => { if (!event.target.closest("button")) setSelectedProduct(product); }} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setSelectedProduct(product); } }} tabIndex={0}>
                     <button
                       className="market-product-image"
                       type="button"
@@ -539,19 +445,16 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                         {product.shopName || "Local shop"}
                       </span>
                       <h3>{product.name}</h3>
-                      <small className="market-rating-line">
-                        ★{" "}
-                        {product.ratingSummary?.reviewCount
-                          ? product.ratingSummary.averageRating.toFixed(1) +
-                            " (" +
-                            product.ratingSummary.reviewCount +
-                            ")"
-                          : "No product ratings"}{" "}
-                        · Shop ★{" "}
-                        {product.shopRatingSummary?.reviewCount
-                          ? product.shopRatingSummary.averageRating.toFixed(1)
-                          : "—"}
-                      </small>
+                      {product.ratingSummary?.reviewCount > 0 && (
+                        <span className="market-rating-line" aria-label={`Rated ${product.ratingSummary.averageRating.toFixed(1)} out of 5 from ${product.ratingSummary.reviewCount} reviews`}>
+                          <span className="market-rating-stars" aria-hidden="true">
+                            {Array.from({ length: 5 }, (_, index) => (
+                              <span className={index < Math.round(product.ratingSummary.averageRating) ? "filled" : ""} key={index}>★</span>
+                            ))}
+                          </span>
+                          <span className="market-rating-value">{product.ratingSummary.averageRating.toFixed(1)} ({product.ratingSummary.reviewCount})</span>
+                        </span>
+                      )}
                       <p>
                         {money(product.price)}{" "}
                         <small>
@@ -572,15 +475,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                         <button
                           type="button"
                           className="market-add-button"
-                          onClick={async () => {
-                            try {
-                              setCartActionError("");
-                              await addItem(product, 1);
-                              setCartOpen(true);
-                            } catch (e) {
-                              setCartActionError(e.message);
-                            }
-                          }}
+                          onClick={() => { setPendingProduct(product); setPendingQuantity(1); }}
                         >
                           Add to cart
                         </button>
@@ -594,62 +489,40 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         </>
       )}
 
-      {selectedShop && (
-        <div
-          className="market-modal-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelectedShop(null);
-          }}
-        >
-          <section
-            className="market-modal market-detail-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="market-shop-title"
-          >
-            <button
-              type="button"
-              className="market-modal-close"
-              onClick={() => setSelectedShop(null)}
-              aria-label="Close shop details"
-            >
-              ×
-            </button>
-            <span className="eyebrow">LOCAL SHOP PROFILE</span>
-            <h2 id="market-shop-title">{selectedShop.name}</h2>
-            <p>{selectedShop.address}</p>
-            {selectedShop.phone && (
-              <p>
-                Contact:{" "}
-                <a href={`tel:${selectedShop.phone}`}>{selectedShop.phone}</a>
-              </p>
-            )}
-            <strong>
-              {selectedShop.isAcceptingOrders
-                ? "Currently accepting orders"
-                : "Not accepting new orders right now"}
-            </strong>
-            <ReviewSection
-              type="shop"
-              targetId={selectedShop.id || selectedShop._id}
-            />
-            <button type="button" onClick={() => setSelectedShop(null)}>
-              Close
-            </button>
+      {pendingProduct && (
+        <div className="market-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingProduct(null); }}>
+          <section className="market-modal market-quick-add-modal" role="dialog" aria-modal="true" aria-labelledby="market-quick-add-title">
+            <button type="button" className="market-modal-close" onClick={() => setPendingProduct(null)} aria-label="Close product action"><MarketplaceIcon name="close" size={19} /></button>
+            <span className="eyebrow">READY TO ADD</span><h2 id="market-quick-add-title">{pendingProduct.name}</h2>
+            <p>{money(pendingProduct.price)} / {pendingProduct.unit === "other" ? pendingProduct.customUnit : pendingProduct.unit}</p>
+            <div className="market-quick-quantity">
+              <button type="button" onClick={() => setPendingQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity"><MarketplaceIcon name="minus" size={17} /></button>
+              <strong>{pendingQuantity}</strong>
+              <button type="button" onClick={() => setPendingQuantity((value) => value + 1)} aria-label="Increase quantity"><MarketplaceIcon name="plus" size={17} /></button>
+            </div>
+            <p className="market-quick-total">Total: <strong>{money(pendingProduct.price * pendingQuantity)}</strong></p>
+            <div className="market-quick-add-actions"><button type="button" className="market-add-button" onClick={() => confirmQuickAdd(false)}>Add to cart</button><button type="button" className="market-proceed-button" onClick={() => confirmQuickAdd(true)}>Proceed to order</button></div>
+          </section>
+        </div>
+      )}
+      {locationPickerOpen && location && (
+        <div className="market-modal-backdrop market-location-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLocationPickerOpen(false); }}>
+          <section className="market-modal market-location-modal" role="dialog" aria-modal="true" aria-labelledby="market-location-title">
+            <button type="button" className="market-modal-close" onClick={() => setLocationPickerOpen(false)} aria-label="Close location picker"><MarketplaceIcon name="close" size={19} /></button>
+            <span className="eyebrow">DELIVERY LOCATION</span><h2 id="market-location-title">Change your location</h2>{LocationPickerContent()}
           </section>
         </div>
       )}
       {selectedProduct && (
         <div
-          className="market-modal-backdrop"
+          className="market-modal-backdrop market-product-fullscreen-backdrop"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setSelectedProduct(null);
           }}
         >
           <section
-            className="market-modal market-detail-modal"
+            className="market-modal market-detail-modal market-product-fullscreen"
             role="dialog"
             aria-modal="true"
             aria-labelledby="market-product-title"
@@ -660,7 +533,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               onClick={() => setSelectedProduct(null)}
               aria-label="Close product details"
             >
-              ×
+              <MarketplaceIcon name="close" size={19} />
             </button>
             <img src={selectedProduct.image?.url} alt={selectedProduct.name} />
             <span className="market-product-shop">
@@ -681,9 +554,11 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               type="product"
               targetId={selectedProduct.id || selectedProduct._id}
             />
-            <button type="button" onClick={() => setSelectedProduct(null)}>
-              Close
-            </button>
+            <footer className="market-product-detail-footer">
+              <div><small>PRICE</small><strong>{money(selectedProduct.price)} / {selectedProduct.unit === "other" ? selectedProduct.customUnit : selectedProduct.unit}</strong></div>
+              <button type="button" className="market-detail-button" onClick={() => setSelectedProduct(null)}>Continue browsing</button>
+              <button type="button" className="market-add-button" onClick={() => { setPendingProduct(selectedProduct); setPendingQuantity(1); setSelectedProduct(null); }}>Add to cart</button>
+            </footer>
           </section>
         </div>
       )}
@@ -707,7 +582,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               onClick={() => setCartOpen(false)}
               aria-label="Close cart"
             >
-              ×
+              <MarketplaceIcon name="close" size={19} />
             </button>
             <span className="eyebrow">YOUR BASKET</span>
             <h2 id="market-cart-title">Shopping cart</h2>
@@ -759,7 +634,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                                 )
                               }
                             >
-                              −
+                              <MarketplaceIcon name="minus" size={15} />
                             </button>
                             <span>{item.quantity}</span>
                             <button
@@ -768,7 +643,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                                 updateItem(item.productId, item.quantity + 1)
                               }
                             >
-                              +
+                              <MarketplaceIcon name="plus" size={15} />
                             </button>
                           </>
                         )}
@@ -833,7 +708,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               onClick={() => setCheckoutOpen(false)}
               aria-label="Close checkout"
             >
-              ×
+              <MarketplaceIcon name="close" size={19} />
             </button>
             <span className="eyebrow">SECURE ORDER REVIEW</span>
             <h2 id="market-checkout-title">Delivery & payment</h2>
@@ -881,16 +756,13 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                 </span>
               </label>
             ))}
-            {!addressFormOpen ? (
-              <button
-                type="button"
-                className="market-detail-button"
-                onClick={() => setAddressFormOpen(true)}
-              >
-                + Add new address
-              </button>
-            ) : (
-              <form className="market-address-form" onSubmit={saveAddress}>
+            <button type="button" className="market-detail-button" onClick={() => setAddressFormOpen(true)}>+ Add new address</button>
+            {addressFormOpen && (
+              <div className="market-modal-backdrop market-address-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAddressFormOpen(false); }}>
+              <section className="market-modal market-address-modal" role="dialog" aria-modal="true" aria-labelledby="market-address-title">
+                <button type="button" className="market-modal-close" onClick={() => setAddressFormOpen(false)} aria-label="Close address form"><MarketplaceIcon name="close" size={19} /></button>
+                <span className="eyebrow">DELIVERY DETAILS</span><h2 id="market-address-title">Add a delivery address</h2>
+                <form className="market-address-form" onSubmit={saveAddress}>
                 <label>
                   Address label
                   <input
@@ -1029,7 +901,9 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                     Cancel
                   </button>
                 </div>
-              </form>
+                </form>
+              </section>
+              </div>
             )}
             <div className="market-cart-total">
               <span>Order total · COD</span>
@@ -1097,15 +971,34 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           </section>
         </div>
       )}
+      {guestProfileOpen && !user && (
+        <div className="market-modal-backdrop market-guest-profile-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setGuestProfileOpen(false); }}>
+          <section className="market-modal market-guest-profile" role="dialog" aria-modal="true" aria-labelledby="market-profile-title">
+            <button type="button" className="market-modal-close" onClick={() => setGuestProfileOpen(false)} aria-label="Close profile"><MarketplaceIcon name="close" size={19} /></button>
+            <span className="market-profile-logo"><img src="/logo.png" alt="Kabeer Grocery Market" /></span>
+            <h2 id="market-profile-title">Your profile</h2>
+            <p>Sign in or create an account to manage your orders, saved addresses and personal details.</p>
+            <button type="button" className="market-add-button" onClick={() => { setGuestProfileOpen(false); onSignIn?.(); }}>Sign in / Create account</button>
+          </section>
+          <footer className="market-profile-footer">© {new Date().getFullYear()} Kabeer Grocery Market · Fresh • Fast • Affordable</footer>
+        </div>
+      )}
       {accountOpen && user && (
   <CustomerDashboardPanel
     onClose={() => setAccountOpen(false)}
     onSignOut={onSignOut}
   />
 )}
-      <footer className="market-footer">
-        <span>freshlocal</span>
-        <span>Supporting independent neighbourhood shops</span>
+      <footer className="market-bottom-nav" aria-label="Main navigation">
+        <button type="button" className="active" onClick={() => { setCartOpen(false); setAccountOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+          <MarketplaceIcon name="home" /><span>Home</span>
+        </button>
+        <button type="button" onClick={() => setCartOpen(true)}>
+          <span className="market-bottom-cart-icon"><MarketplaceIcon name="cart" />{cart.itemCount > 0 && <i>{cart.itemCount}</i>}</span><span>Cart</span>
+        </button>
+        <button type="button" onClick={() => user ? setAccountOpen(true) : setGuestProfileOpen(true)}>
+          <MarketplaceIcon name="user" /><span>Profile</span>
+        </button>
       </footer>
     </main>
   );

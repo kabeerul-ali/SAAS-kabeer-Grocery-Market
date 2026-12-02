@@ -4,11 +4,11 @@ import { useAuth } from '../../context/useAuth';
 import './orders.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
-const labels = { pending: 'New', confirmed: 'Confirmed', shipped: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
+const labels = { pending: 'New', confirmed: 'Confirmed', shipped: 'Ready for delivery partner', delivered: 'Delivered', cancelled: 'Cancelled' };
 const actions = {
   pending: [['confirmed', 'Accept order'], ['cancelled', 'Cancel']],
-  confirmed: [['shipped', 'Mark shipped'], ['cancelled', 'Cancel']],
-  shipped: [['delivered', 'Mark delivered']],
+  confirmed: [['shipped', 'Ready for delivery'], ['cancelled', 'Cancel']],
+  shipped: [],
   delivered: [],
   cancelled: [],
 };
@@ -59,7 +59,20 @@ export default function OwnerOrdersPanel() {
       const result = await apiRequest(`/owner/orders/${order.id}/status`, {
         method: 'PATCH', token, body: { status: nextStatus },
       });
-      setNotice(result.message || 'Order updated.');
+      if (nextStatus === 'shipped') {
+        const dispatch = result.data?.deliveryDispatch;
+        if (dispatch?.reason === 'dispatch_failed') {
+          setNotice('Order is ready, but automatic delivery matching had a temporary error. It will retry when a delivery partner refreshes their dashboard.');
+        } else if (dispatch?.offered > 0) {
+          setNotice(`Order is ready. Delivery offer sent to ${dispatch.offered} nearby partner(s).`);
+        } else if (dispatch?.reason === 'no_nearby_partners') {
+          setNotice('Order is ready. No eligible delivery partner is nearby right now; matching will retry when one comes online.');
+        } else {
+          setNotice('Order is ready. Nearby delivery matching is active and will retry automatically.');
+        }
+      } else {
+        setNotice(result.message || 'Order updated.');
+      }
       await load();
     } catch (requestError) { setError(requestError.message); }
     finally { setBusy(''); }
@@ -131,7 +144,7 @@ export default function OwnerOrdersPanel() {
             </div>
             <div className="shop-order-items">{order.items.map((item, index) => <div key={`${item.product}-${index}`}><span>{item.productName} × {item.quantity} {item.unit === 'other' ? item.customUnit : item.unit}</span><strong>{money(item.lineTotalPaise / 100)}</strong></div>)}</div>
             <div className="shop-order-footer">
-              <div><strong>{money(order.subtotal)}</strong><small>Customer: {order.customer?.phone || order.customer?.email || 'Contact not available'}</small><small>Deliver to: {[order.deliveryAddress?.line1, order.deliveryAddress?.city, order.deliveryAddress?.postalCode].filter(Boolean).join(', ')}</small></div>
+              <div><strong>{money(order.subtotal)}</strong><small>Customer: {order.customer?.phone || order.customer?.email || 'Contact not available'}</small><small>Deliver to: {[order.deliveryAddress?.line1, order.deliveryAddress?.city, order.deliveryAddress?.postalCode].filter(Boolean).join(', ')}</small>{order.status === 'shipped' && <small>{order.deliveryBoy ? 'Delivery partner accepted: ' + order.deliveryBoy.name : order.deliveryOfferStatus === 'open' ? 'Nearby delivery partners have been notified. First person to accept gets this parcel.' : 'Waiting for a nearby delivery partner. Matching will start automatically when one comes online.'}</small>}</div>
               <div className="shop-order-actions">
                 {(actions[order.status] || []).map(([next, label]) => <button key={next} type="button" className={next === 'cancelled' ? 'danger' : 'primary'} disabled={busy === order.id} onClick={() => updateStatus(order, next)}>{busy === order.id ? 'Please wait…' : label}</button>)}
                 {order.status === 'delivered' && order.paymentStatus !== 'collected' && <button type="button" className="primary" disabled={busy === order.id} onClick={() => collectCod(order)}>{busy === order.id ? 'Please wait…' : 'Mark COD collected'}</button>}

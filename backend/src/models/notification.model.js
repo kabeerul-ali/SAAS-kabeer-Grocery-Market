@@ -6,8 +6,8 @@ const notificationSchema = new mongoose.Schema({
     type: String,
     enum: [
       'welcome', 'shop_registration_paid', 'shop_approved', 'shop_rejected',
-      'order_placed', 'order_status', 'order_cancelled', 'cod_collected',
-      'quota_exhausted', 'quota_reset',
+      'order_placed', 'order_status', 'order_cancelled', 'cod_collected', 'delivery_assigned',
+      'quota_exhausted', 'quota_reset', 'delivery_offer', 'delivery_offer_closed',
     ],
     required: true,
   },

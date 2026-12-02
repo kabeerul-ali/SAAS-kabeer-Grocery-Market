@@ -8,7 +8,7 @@ A modular monolith: one Express API and one MongoDB deployment, with clear domai
 - app/: router, providers and application bootstrap
 - components/: shared accessible UI components
 - layouts/: public, customer, owner and admin shells
-- pages/customer/, pages/owner/, pages/admin/: role-specific screens
+- pages/customer/, pages/owner/, pages/admin/, pages/delivery/: role-specific screens
 - services/: centralized API client and domain API modules
 - context/, hooks/: shared client state and reusable hooks
 - styles/: design tokens, light/dark themes and global CSS
@@ -117,3 +117,43 @@ Each phase must be verified before advancing. External integrations remain crede
 - Express trusts forwarded client IP headers only when the operator explicitly configures a bounded `TRUST_PROXY` hop count. This keeps IP-based rate limits from trusting arbitrary client-supplied forwarding headers.
 - Production deployment uses HTTPS, a MongoDB replica set or sharded cluster, managed secrets, restricted database/network access, backups with restore tests and the health endpoint for monitoring.
 - Frontend build artifacts are deployed as static files; the Express API is deployed separately. No platform-specific hosting dependency or new npm package is required.
+
+
+### Delivery partner and OTP-verified fulfillment (Phase 17)
+- Delivery partners are a fourth User role (delivery_boy) in the existing identity collection. They use the same JWT/bcrypt auth infrastructure, password reset OTP, tokenVersion invalidation and account active-state checks. Accounts are admin-provisioned; no public signup route is added.
+- Shop owners mark ready orders shipped; the service then queries all active delivery partners whose fresh GeoJSON location is within the configured radius. Partners explicitly go online/offline. Browser location updates are throttled by movement/time, and stale locations are never eligible.
+- Nearby partners receive persisted offers with a short expiry. First acceptance transactionally claims that ShopOrder and guards against two partners claiming the same order. Partner availability remains independent from assigned-order count, so one online partner may claim multiple active ShopOrders. Other offered partners receive a closed notification.
+- User stores delivery availability, GeoJSON location and last-location timestamp with a 2dsphere index. Exact coordinates are cleared when a partner goes offline, logs out, changes password or is deactivated. ShopOrder stores offer recipient IDs, offer status/expiry/radius, assigned partner and assignment timestamp.
+- The ShopOrder stores HMAC-SHA256 OTP hash, 24-hour expiry, bounded attempt count and email delivery state. The raw OTP is transient and emailed only to the customer after the claim transaction commits; it is never returned by a delivery API or stored in notifications/audit details.
+- OTP verification and deliveredAt write occur in a MongoDB transaction with AuditLog creation and parent Order status/payment recalculation. Owner/admin order-status transitions deliberately exclude delivered; the dedicated delivery endpoint is the only path that can set it.
+- COD collection remains independent and shop-owner controlled after delivery. A multi-shop parent order becomes delivered only when every non-cancelled ShopOrder is delivered.
+- Admin can provision, list and deactivate partner accounts; the admin order monitor displays offer and claim state but does not perform normal assignment. Partner dashboard combines active deliveries, nearby offers and stats in one API request; it polls at a modest interval and uses browser notifications while open when permitted. Background push while the dashboard is closed is not part of this version. Location writes are sent after 100 m movement or 60 seconds.
+- DELIVERY_MATCH_RADIUS_KM, DELIVERY_OFFER_TTL_SECONDS and DELIVERY_LOCATION_MAX_AGE_SECONDS are optional environment settings with safe defaults. No new dependencies or secrets. MongoDB replica-set/sharded transaction support is required.
+
+
+## Shop owner workspace presentation
+
+The owner dashboard is a frontend-only section workspace with Overview, Products & stock, Orders, Finances and Shop settings views. Product and shop-profile editing use dialogs; order, inventory, COD and quota actions retain their existing API contracts. Navigation and page-level mounting are client presentation concerns only. No backend module, route, schema, authorization rule or marketplace business calculation is altered by this refinement.
+
+### Automatic delivery offer reliability (Phase 20)
+
+- ShopOrder status remains shipped for the owner-facing Ready for delivery state. The owner status service awaits the first dispatchShopOrder attempt after the status transaction commits and returns structured matching metadata; a matching error never reverses the committed order transition.
+- Orders without an eligible nearby partner remain deliveryOfferStatus=waiting. When a partner comes online, the backend searches nearby shops and retries eligible shipped orders. The online delivery dashboard also triggers this retry while its stored location is fresh, so a transient failure is not dependent solely on a later GPS movement.
+- Offer creation remains guarded by ShopOrder status/assignment/expiry filters and per-partner deduplication. The first-accept transaction and OTP lifecycle are unchanged.
+- Delivery dashboard offer polling is 10 seconds; shared notification unread count/open feed refresh is 15 seconds. Native browser notifications remain permission- and foreground-dependent; no service worker/background push was introduced.
+
+
+
+### Delivery offer address visibility and low-traffic dashboard (Phase 21)
+
+- Offer recipients are limited to active delivery accounts marked available with fresh GPS inside the configured shop radius. Offer cards and persisted delivery_offer notifications include the shop pickup address, customer destination address and partner-to-pickup distance; customer phone/contact and exact GPS remain private until atomic assignment.
+- Accepting the offer claims only that ShopOrder in a transaction, keeps the partner online/available, clears competing offers and exposes the assigned delivery in that partner's dashboard. A partner can hold multiple active ShopOrders.
+- The dashboard endpoint returns presence, aggregated summary counters, assigned deliveries and offers together. Summary counters use one facet aggregation and the already-read presence is reused. Pending dispatch retries happen on partner GPS/presence heartbeats, not every dashboard poll.
+- Owner order transitions remain pending → confirmed/cancelled and confirmed → shipped/cancelled. Shipped is the terminal owner-managed handoff state; delivery completion remains OTP-gated by the assigned partner.
+
+
+### Multi-order delivery and per-order OTP handover (Phase 22)
+
+- `deliveryAvailability` describes online/offline presence only; it is not a workload lock. Active ShopOrder count does not change availability or restrict offer dispatch/acceptance. Legacy `busy` users can return online using the presence endpoint.
+- Each ShopOrder remains independently assigned and has its own HMAC OTP. Delivery partners may collect multiple shop orders and deliver them separately. The UI exposes an Ask customer for OTP action on each active card; only after the customer receives the parcel does the partner enter that order's OTP. Verification updates only that ShopOrder and parent aggregation, leaving other assignments untouched.
+- The assigned-delivery query returns all active orders without a hard-coded 100-row cap. COD collection remains separate and owner-controlled after OTP delivery completion.

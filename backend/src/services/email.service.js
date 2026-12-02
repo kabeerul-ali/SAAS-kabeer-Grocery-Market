@@ -18,6 +18,16 @@ function getTransporter() {
   return transporter;
 }
 
+async function sendCustomerRegistrationOtp(user, otp) {
+  const from = process.env.EMAIL_FROM || process.env.EMAIL_USER;
+  await getTransporter().sendMail({
+    from,
+    to: user.email,
+    subject: 'Verify your Kabeer Grocery Market account',
+    text: `Hello ${user.name}, your signup verification code is ${otp}. It expires in 10 minutes. Do not share this code with anyone.`,
+  });
+}
+
 async function sendPasswordResetOtp(user, otp) {
   const from = process.env.EMAIL_FROM || process.env.EMAIL_USER;
   await getTransporter().sendMail({
@@ -58,5 +68,5 @@ async function sendTransactionalEmail({ to, name = 'there', subject, text }) {
 }
 
 module.exports = {
-  sendPasswordResetOtp, sendShopVerificationOtp, sendShopApprovalNotice, sendTransactionalEmail,
+  sendCustomerRegistrationOtp, sendPasswordResetOtp, sendShopVerificationOtp, sendShopApprovalNotice, sendTransactionalEmail,
 };

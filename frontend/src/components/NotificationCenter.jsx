@@ -20,12 +20,9 @@ export default function NotificationCenter({ token }) {
     setBusy(true);
     setError('');
     try {
-      const [listResult, countResult] = await Promise.all([
-        apiRequest('/notifications?limit=10', { token }),
-        apiRequest('/notifications/unread-count', { token }),
-      ]);
+      const listResult = await apiRequest('/notifications?limit=10', { token });
       setItems(listResult.data.notifications || []);
-      setUnread(countResult.data.unreadCount || 0);
+      setUnread(listResult.data.unreadCount || 0);
     } catch (requestError) {
       setError(requestError.message || 'Could not load notifications.');
     } finally {
@@ -35,13 +32,28 @@ export default function NotificationCenter({ token }) {
 
   useEffect(() => {
     let active = true;
-    if (token) {
-      apiRequest('/notifications/unread-count', { token })
-        .then((result) => { if (active) setUnread(result.data.unreadCount || 0); })
-        .catch(() => { /* Keep the notification badge non-blocking when the API is unavailable. */ });
-    }
-    return () => { active = false; };
-  }, [token]);
+    if (!token) return () => { active = false; };
+
+    const refreshNotifications = async () => {
+      try {
+        if (open) {
+          await load();
+          return;
+        }
+        const result = await apiRequest('/notifications/unread-count', { token });
+        if (active) setUnread(result.data.unreadCount || 0);
+      } catch {
+        // Keep the notification badge non-blocking when the API is unavailable.
+      }
+    };
+
+    refreshNotifications();
+    const interval = window.setInterval(refreshNotifications, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [token, open, load]);
 
   async function markRead(item) {
     if (item.readAt) return;
@@ -67,11 +79,7 @@ export default function NotificationCenter({ token }) {
   if (!token) return null;
   return (
     <div className="notification-center">
-      <button className="notification-trigger" type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => {
-        const next = !open;
-        setOpen(next);
-        if (next) load();
-      }}>
+      <button className="notification-trigger" type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((current) => !current)}>
         <span aria-hidden="true">♢</span><span>Notifications</span>
         {unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}
       </button>

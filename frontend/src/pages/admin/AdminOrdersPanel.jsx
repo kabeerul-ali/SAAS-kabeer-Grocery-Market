@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import '../owner/orders.css';
+import './delivery-assignment.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
-const labels = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
+const labels = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Awaiting delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
 
 export default function AdminOrdersPanel() {
   const { token } = useAuth();
@@ -67,6 +68,7 @@ export default function AdminOrdersPanel() {
     finally { setBusyId(''); }
   }
 
+
   return (
     <section className="admin-panel owner-orders-panel">
       <div className="admin-panel-head"><div><h2>Order & COD monitor</h2><p>Platform-wide parent orders and each independent shop's fulfillment and cash collection.</p></div>
@@ -85,7 +87,7 @@ export default function AdminOrdersPanel() {
               <div className="shop-order-badges"><span className={`order-status ${order.status}`}>{labels[order.status]}</span><span className={`order-payment ${order.paymentStatus}`}>{order.paymentStatus.replace('_', ' ')}</span></div>
             </div>
             <div className="shop-order-footer"><strong>{money(order.total)}</strong><span>{order.shopOrders.length} shop order(s)</span></div>
-            <div className="admin-order-shops">{order.shopOrders.map((child) => <div key={child.id}><strong>{child.shopName}</strong><span>{child.ownerName} · {child.ownerEmail}</span><span>{labels[child.status]}</span><span>{child.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span><b>{money(child.subtotal)}</b><div className="admin-order-actions">{(child.status === 'pending' ? [['confirmed','Accept'],['cancelled','Cancel']] : child.status === 'confirmed' ? [['shipped','Ship'],['cancelled','Cancel']] : child.status === 'shipped' ? [['delivered','Deliver']] : []).map(([next,label]) => <button type="button" key={next} disabled={busyId === child.id} onClick={() => updateStatus(child.id,next)}>{busyId === child.id ? 'Wait…' : label}</button>)}</div></div>)}</div>
+            <div className="admin-order-shops">{order.shopOrders.map((child) => <div key={child.id}><strong>{child.shopName}</strong><span>{child.ownerName} · {child.ownerEmail}</span><span>{labels[child.status]}</span><span>{child.paymentStatus === 'collected' ? 'COD collected' : 'COD pending'}</span><b>{money(child.subtotal)}</b><div className="admin-order-actions">{(child.status === 'pending' ? [['confirmed','Accept'],['cancelled','Cancel']] : child.status === 'confirmed' ? [['shipped','Ready for delivery'],['cancelled','Cancel']] : []).map(([next,label]) => <button type="button" key={next} disabled={busyId === child.id} onClick={() => updateStatus(child.id,next)}>{busyId === child.id ? 'Wait…' : label}</button>)}</div>{child.status === 'shipped' && <div className="admin-delivery-assignment"><span>{child.deliveryBoy ? `Accepted by ${child.deliveryBoy.name}` : child.deliveryOfferStatus === 'open' ? `Offer sent to ${child.deliveryOfferCount || 'nearby'} available partner(s) · waiting for first acceptance` : 'Waiting for a nearby delivery partner to come online'}</span></div>}</div>)}</div>
           </article>
         ))}</div>}
       {confirmCancel && <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmCancel(null); }}>

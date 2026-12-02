@@ -13,7 +13,7 @@ const ownerOrderListSchema = request(
   }),
 );
 const ownerOrderStatusSchema = request(
-  z.object({ status: z.enum(['confirmed', 'shipped', 'delivered', 'cancelled']) }),
+  z.object({ status: z.enum(['confirmed', 'shipped', 'cancelled']) }),
   z.object({ shopOrderId: objectId }),
 );
 const ownerOrderIdSchema = request(

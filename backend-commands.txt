@@ -1,5 +1,5 @@
 # Backend commands
-# Pull the latest repository changes from the project root: git pull origin main
+# Pull the active feature branch from the project root; never merge it into main without approval.
 # Run all backend commands from: backend/
 
 npm install
@@ -14,7 +14,7 @@ npm start
 npm run admin:create
 
 # Health check: GET http://localhost:5000/api/health
-# Customer auth: POST /api/auth/register, POST /api/auth/login, GET /api/auth/me,
+# Customer signup OTP: POST /api/auth/register/request-otp, then POST /api/auth/register/verify-otp.\n# The customer account is created only after a valid email OTP. Code expires in 10 minutes.\n# Customer auth: POST /api/auth/login, GET /api/auth/me,
 # POST /api/auth/logout, POST /api/auth/forgot-password, POST /api/auth/reset-password
 
 # Shop owner registration
@@ -197,3 +197,101 @@ npm start
 # node .\\seed-demo-shops.js --confirm-demo-seed
 # Owner emails: managerkabeerulali@gmail.com, alifruitshop4u@gmail.com, alibhaikabirulali@gmail.com
 # Test password for all three: mmmmmmmmmmmm
+
+# UI polish catalog validation fix (run from backend/)
+# npm test
+# Public product listing accepts limit=1..100 for the marketplace's single catalog request.
+# Shop visibility still requires admin approval, active status, order acceptance and location within radius.
+
+# Customer email signup verification
+# SMTP credentials already configured in backend/.env (EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS).
+# POST /api/auth/register/request-otp JSON: { name, email, phone?, password }
+# POST /api/auth/register/verify-otp JSON: { email, otp }
+# OTP is hashed, expires after 10 minutes, and is limited to 5 verification attempts.
+# Run npm test after pulling; signup verification requires a reachable SMTP inbox.
+
+
+# Phase 17/18 — Automatic nearby delivery partner matching and OTP fulfillment
+# Git commands from repository root (do not merge into main):
+# git fetch origin
+# git switch --track -c feature/automatic-nearby-delivery origin/feature/automatic-nearby-delivery
+# If the local branch already exists: git switch feature/automatic-nearby-delivery && git pull origin feature/automatic-nearby-delivery
+# Run the following from backend/:
+npm test
+npm run dev
+# Existing JWT_SECRET and EMAIL_* settings are reused. No new dependencies or secrets.
+# Optional matching settings in backend/.env (defaults shown):
+# DELIVERY_MATCH_RADIUS_KM=5
+# DELIVERY_OFFER_TTL_SECONDS=90
+# DELIVERY_LOCATION_MAX_AGE_SECONDS=120
+# Admin (admin Bearer token):
+# GET  /api/admin/delivery-boys?status=all|active|inactive&page=1&limit=50
+# POST /api/admin/delivery-boys JSON: { "name":"Partner Name", "email":"partner@example.com", "phone":"9876543210" }
+# Shop owner marks a ShopOrder shipped; backend automatically broadcasts nearby offers.
+# Delivery partner (delivery_boy Bearer token):
+# GET   /api/delivery/dashboard  (summary, offers and active deliveries in one call)
+# PATCH /api/delivery/presence JSON: { "latitude":28.4, "longitude":77.3, "availability":"available"|"offline" }
+# POST  /api/delivery/offers/<shopOrderId>/accept (first successful accept atomically wins)
+# GET   /api/delivery/orders?status=completed
+# PATCH /api/delivery/orders/<shopOrderId>/verify JSON: { "otp":"123456" }
+# PATCH /api/delivery/profile JSON: { "name":"Partner Name", "phone":"9876543210" }
+# PATCH /api/delivery/password JSON: { "currentPassword":"...", "newPassword":"..." }
+# Admin provisions accounts; the invitation email asks the partner to use Forgot password to set a password.
+# Delivery OTP is emailed to the customer's registered address after assignment, expires in 24 hours,
+# and allows at most five incorrect attempts. Shop owner/admin cannot set delivered status directly.
+# Location is shared only while online; browser sends updates after 100 m or 60 seconds.
+# Offers expire after 90 seconds by default; location is considered stale after 120 seconds.
+# MongoDB replica-set/sharded cluster is required for atomic first-accept and OTP completion.
+
+# Local delivery partner test account (development only; run from backend/)
+# Add these values to backend/.env (never commit the real password):
+# SEED_DELIVERY_BOY_NAME=Demo Delivery Partner
+# SEED_DELIVERY_BOY_EMAIL=delivery_boy@gmail.com
+# SEED_DELIVERY_BOY_PASSWORD=<set-your-local-test-password>
+# The seed allows only delivery_boy@gmail.com or delivery_boy2@gmail.com.
+# To seed the second partner, set these values in backend/.env:
+# SEED_DELIVERY_BOY_NAME=Demo Delivery Partner 2
+# SEED_DELIVERY_BOY_EMAIL=delivery_boy2@gmail.com
+# SEED_DELIVERY_BOY_PASSWORD=<your-local-password-at-least-8-characters>
+# The seed refuses production mode/production-looking DB names and non-delivery roles.
+# It creates the account or refreshes its password and invalidates existing sessions.
+npm run seed:delivery-boy
+# Sign in through the normal login screen with the email/password configured above.
+# This demo password is intentionally local-only; replace it before any shared deployment.
+
+# Phase 20 — delivery offer reliability (run git commands from repository root):
+# git fetch origin
+# First checkout:
+# git switch --track -c fix/delivery-offer-dispatch-reliability origin/fix/delivery-offer-dispatch-reliability
+# If the local branch exists:
+# git switch fix/delivery-offer-dispatch-reliability
+# git pull origin fix/delivery-offer-dispatch-reliability
+# From backend/:
+npm test
+npm run dev
+# Verify owner PATCH /api/owner/orders/<shopOrderId>/status with { "status":"shipped" }.
+# Check delivery_offer notification, /api/delivery/dashboard offers, waiting/retry behavior,
+# location freshness, offer expiry and concurrent first-accept safety.
+
+
+
+# Phase 21 — isolated delivery workflow verification (run Git commands from repository root):
+# git status --short
+# If output is non-empty, commit/stash your work before switching; do not discard it.
+# git fetch origin
+# First checkout: git switch --track -c mastercheck origin/mastercheck
+# If the local branch already exists: git switch mastercheck; git pull origin mastercheck
+# From backend/:
+npm test
+npm run dev
+# Verify owner flow: pending -> confirmed or cancelled; confirmed -> shipped or cancelled.
+# Verify shipped orders create offers only for active/available partners with fresh GPS inside radius.
+# Verify failed notification recipients are retried on the next GPS heartbeat; successful recipients are not spammed.
+# Verify one partner can accept 2+ offers from separate ShopOrders and stays online; competing partners lose only the same ShopOrder offer.
+
+# Phase 22 multi-order delivery regression checks:
+# - Partner accepts multiple ShopOrders (including from different shops) without going busy/offline.
+# - Partner can still receive/accept fresh offers while other orders remain shipped/assigned.
+# - OTP for order A marks only A delivered; order B remains active and needs its own OTP.
+# - Try wrong OTP, expired OTP, 6th attempt, and a different delivery partner.
+# - Verify dashboard lists more than 100 active assignments without truncation.

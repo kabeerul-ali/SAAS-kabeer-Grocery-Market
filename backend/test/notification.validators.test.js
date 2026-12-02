@@ -28,7 +28,8 @@ test('notification model restricts event types and indexes idempotency keys', ()
   assert.deepEqual(schema.path('type').enumValues, [
     'welcome', 'shop_registration_paid', 'shop_approved', 'shop_rejected',
     'order_placed', 'order_status', 'order_cancelled', 'cod_collected',
-    'quota_exhausted', 'quota_reset',
+    'delivery_assigned', 'quota_exhausted', 'quota_reset',
+    'delivery_offer', 'delivery_offer_closed',
   ]);
   assert.equal(schema.path('dedupeKey').options.unique, true);
   assert.equal(schema.path('recipient').options.required, true);

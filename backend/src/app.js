@@ -22,6 +22,7 @@ const customerRoutes = require('./routes/customer.routes');
 const customerOrderRoutes = require('./routes/customer-order.routes');
 const ownerShopRoutes = require('./routes/owner-shop.routes');
 const notificationRoutes = require('./routes/notification.routes');
+const deliveryRoutes = require('./routes/delivery.routes');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -54,6 +55,7 @@ app.use('/api', rateLimit({
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/delivery', deliveryRoutes);
 app.use('/api/customer', customerRoutes);
 app.use('/api/orders', customerOrderRoutes);
 app.use('/api/cart', cartRoutes);

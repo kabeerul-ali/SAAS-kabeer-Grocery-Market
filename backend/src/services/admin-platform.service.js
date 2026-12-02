@@ -69,11 +69,16 @@ async function setUserStatus({ userId, isActive, actorId, ipAddress }) {
   let result;
   try {
     await session.withTransaction(async () => {
-      const user = await User.findOne({ _id: userId, role: { $in: ['customer', 'shop_owner'] } }).select('+tokenVersion').session(session);
-      if (!user) throw new AppError('Customer or shop owner not found.', 404);
+      const user = await User.findOne({ _id: userId, role: { $in: ['customer', 'shop_owner', 'delivery_boy'] } }).select('+tokenVersion').session(session);
+      if (!user) throw new AppError('Account not found or role cannot be managed here.', 404);
       if (user.isActive === isActive) { result = user.toSafeObject(); return; }
       user.isActive = isActive;
       user.tokenVersion += 1;
+      if (user.role === 'delivery_boy') {
+        user.deliveryAvailability = 'offline';
+        user.location = undefined;
+        user.lastLocationAt = null;
+      }
       await user.save({ session });
       let shop = null;
       if (user.role === 'shop_owner') {
@@ -172,6 +177,7 @@ function getPlatformSettings() {
       initialOrderQuotaRupees: number('SHOP_ORDER_QUOTA', 10000),
       quotaResetPercent: number('SHOP_QUOTA_RESET_PERCENT', 2),
       shopSearchRadiusKm: number('SHOP_SEARCH_RADIUS_KM', 5),
+      deliveryMatchRadiusKm: number('DELIVERY_MATCH_RADIUS_KM', 5),
     },
     note: 'These values are currently controlled by backend environment configuration. Changes require a server restart; database-backed audited settings are not enabled yet.',
   };
