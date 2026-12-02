@@ -83,7 +83,7 @@ export default function DeliveryDashboardPage() {
     let active = true;
     Promise.resolve().then(() => { if (active) load(tab); });
     if (tab !== 'completed') {
-      const interval = window.setInterval(() => { if (active) load(tab, true); }, 10000);
+      const interval = window.setInterval(() => { if (active) load(tab, true); }, 15000);
       return () => { active = false; window.clearInterval(interval); };
     }
     return () => { active = false; };
