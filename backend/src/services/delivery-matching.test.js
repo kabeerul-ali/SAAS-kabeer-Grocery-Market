@@ -70,7 +70,7 @@ test('pending nearby orders are retried when a delivery partner comes online', a
       city: 'Faridabad', state: 'Haryana', postalCode: '121001',
     },
   };
-  const partner = { _id: 'partner-test', location };
+  const partner = { _id: 'partner-test', location, activeAssignedOrders: 4 };
   const query = (value) => ({
     select() { return this; },
     populate() { return this; },
@@ -152,7 +152,7 @@ test('delivery dispatch reports when no nearby partner is eligible', async () =>
 
 
 
-test('delivery partners can stay online with existing active orders and receive additional offers', async () => {
+test('delivery partners can stay online with existing active orders without a workload lock', async () => {
   const User = require('../models/user.model');
   const Shop = require('../models/shop.model');
   const ShopOrder = require('../models/shop-order.model');
