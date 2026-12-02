@@ -1381,3 +1381,15 @@ SEED_DELIVERY_BOY_* values between runs to create/refresh each account separatel
 - Reuse existing frontend API methods and payloads. Do not change backend routes, controllers, models, validation, permissions, transactions or business rules for this UI phase.
 - Optimize page-level data loading so product/order/finance/settings screens load when opened; avoid duplicate owner overview requests.
 - Verify mobile/tablet/desktop layouts, keyboard dialog behavior, empty/loading/error states, both OS themes, lint and production build before declaring the UI phase complete.
+
+# PHASE 20 — AUTOMATIC DELIVERY OFFER RELIABILITY
+
+- When a shop owner transitions a ShopOrder to shipped / Ready for delivery, complete the initial nearby dispatch attempt before acknowledging the status update. Return dispatch outcome metadata without rolling back the already-committed order transition if matching infrastructure fails.
+- When no eligible delivery partner is nearby, persist the order in waiting state. Retry pending shipped orders whenever an eligible partner comes online and whenever their delivery dashboard refreshes while their GPS location remains fresh.
+- Keep matching idempotent: do not create duplicate active offers or duplicate notifications for the same partner/order offer window. Preserve the atomic first-accept transaction and offer expiry.
+- Surface owner-facing feedback distinguishing a sent offer, no nearby partner, and temporary dispatch failure.
+- Refresh delivery offers every 10 seconds while the partner dashboard is open. Refresh the shared in-app notification badge and an open notification feed every 15 seconds.
+- Persist delivery_offer notifications for eligible partners. Native browser notifications remain conditional on browser permission and an open delivery dashboard; do not claim background push support.
+- Add regression tests for retrying pending orders when a partner comes online and for the no-eligible-partner waiting state.
+- Do not change order status rules, COD rules, OTP security, role authorization, radius/freshness settings or first-accept transaction semantics.
+
