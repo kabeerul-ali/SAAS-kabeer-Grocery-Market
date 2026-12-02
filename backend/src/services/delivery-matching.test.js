@@ -39,3 +39,108 @@ test('delivery presence validation requires bounded GPS coordinates and an expli
     body: { latitude: 28.4, longitude: 77.3, availability: 'busy' }, params: {}, query: {},
   }));
 });
+
+test('pending nearby orders are retried when a delivery partner comes online', async () => {
+  const Shop = require('../models/shop.model');
+  const ShopOrder = require('../models/shop-order.model');
+  const User = require('../models/user.model');
+  const notificationService = require('./notification.service');
+  const deliveryService = require('./delivery.service');
+
+  const originals = {
+    shopFind: Shop.find,
+    shopOrderFind: ShopOrder.find,
+    shopOrderFindOne: ShopOrder.findOne,
+    shopOrderUpdateOne: ShopOrder.updateOne,
+    userFind: User.find,
+    notifyUsers: notificationService.notifyUsers,
+  };
+  const location = { type: 'Point', coordinates: [77.3, 28.4] };
+  const shopOrder = {
+    _id: 'shop-order-test',
+    shop: { _id: 'shop-test', name: 'Test Grocery', address: 'Test address', location },
+    order: { orderNumber: 'TEST-001' },
+    deliveryOfferStatus: 'waiting',
+    deliveryOfferIds: [],
+    deliveryOfferExpiresAt: null,
+    items: [{ productName: 'Rice' }],
+    subtotalPaise: 12000,
+  };
+  const partner = { _id: 'partner-test', location };
+  const query = (value) => ({
+    select() { return this; },
+    populate() { return this; },
+    sort() { return this; },
+    lean: async () => value,
+  });
+  let notifications = [];
+
+  Shop.find = () => query([{ _id: 'shop-test' }]);
+  ShopOrder.find = () => query([{ _id: 'shop-order-test' }]);
+  ShopOrder.findOne = () => query(shopOrder);
+  ShopOrder.updateOne = async () => ({ modifiedCount: 1 });
+  User.find = () => query([partner]);
+  notificationService.notifyUsers = async (entries) => {
+    notifications = entries;
+    return entries.map(() => ({ status: 'fulfilled', value: null }));
+  };
+
+  try {
+    const result = await deliveryService.dispatchPendingForPartner(location);
+    assert.deepEqual(result, {
+      nearbyShops: 1, pendingOrders: 1, offered: 1, failures: 0,
+    });
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].userId, partner._id);
+    assert.equal(notifications[0].type, 'delivery_offer');
+    assert.equal(notifications[0].metadata.shopOrderId, shopOrder._id);
+    assert.equal(notifications[0].sendEmail, false);
+  } finally {
+    Shop.find = originals.shopFind;
+    ShopOrder.find = originals.shopOrderFind;
+    ShopOrder.findOne = originals.shopOrderFindOne;
+    ShopOrder.updateOne = originals.shopOrderUpdateOne;
+    User.find = originals.userFind;
+    notificationService.notifyUsers = originals.notifyUsers;
+  }
+});
+
+test('delivery dispatch reports when no nearby partner is eligible', async () => {
+  const ShopOrder = require('../models/shop-order.model');
+  const User = require('../models/user.model');
+  const deliveryService = require('./delivery.service');
+  const originalFindOne = ShopOrder.findOne;
+  const originalUserFind = User.find;
+  const originalUpdateOne = ShopOrder.updateOne;
+  const location = { type: 'Point', coordinates: [77.3, 28.4] };
+  const shopOrder = {
+    _id: 'shop-order-waiting',
+    shop: { _id: 'shop-test', name: 'Test Grocery', address: 'Test address', location },
+    order: { orderNumber: 'TEST-002' },
+  };
+  const query = (value) => ({
+    populate() { return this; },
+    select() { return this; },
+    lean: async () => value,
+  });
+  let update;
+
+  ShopOrder.findOne = () => query(shopOrder);
+  User.find = () => query([]);
+  ShopOrder.updateOne = async (filter, change) => {
+    update = { filter, change };
+    return { modifiedCount: 1 };
+  };
+
+  try {
+    const result = await deliveryService.dispatchShopOrder(shopOrder._id);
+    assert.deepEqual(result, { offered: 0, reason: 'no_nearby_partners' });
+    assert.equal(update.change.$set.deliveryOfferStatus, 'waiting');
+    assert.deepEqual(update.change.$set.deliveryOfferIds, []);
+  } finally {
+    ShopOrder.findOne = originalFindOne;
+    User.find = originalUserFind;
+    ShopOrder.updateOne = originalUpdateOne;
+  }
+});
+
