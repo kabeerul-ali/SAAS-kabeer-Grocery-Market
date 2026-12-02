@@ -41,6 +41,7 @@ export default function DeliveryDashboardPage() {
   const [matchingRadius, setMatchingRadius] = useState(5000);
   const [locationStatus, setLocationStatus] = useState('Location is off');
   const [otpValues, setOtpValues] = useState({});
+  const [otpPromptOpen, setOtpPromptOpen] = useState({});
   const [profile, setProfile] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [password, setPassword] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [loading, setLoading] = useState(true);
@@ -68,7 +69,7 @@ export default function DeliveryDashboardPage() {
         setAvailability(nextAvailability);
         setMatchingRadius(result.data.matchingRadiusMeters || 5000);
         if (nextAvailability === 'available') setLocationStatus('Sharing live location securely');
-        else if (nextAvailability === 'busy') setLocationStatus('You have an active parcel');
+        else if (nextAvailability === 'busy') setLocationStatus('Tap Go online to receive more parcels; your existing deliveries stay assigned.');
         else setLocationStatus('Location is off');
       }
     } catch (requestError) {
@@ -189,7 +190,7 @@ export default function DeliveryDashboardPage() {
     try {
       const result = await apiRequest('/delivery/offers/' + offer.id + '/accept', { method: 'POST', token });
       setNotice(result.message || 'Delivery accepted.');
-      setAvailability('busy');
+      setAvailability('available');
       setOffers((current) => current.filter((item) => item.id !== offer.id));
       await load('active');
     } catch (requestError) {
@@ -208,6 +209,7 @@ export default function DeliveryDashboardPage() {
       const result = await apiRequest('/delivery/orders/' + order.id + '/verify', { method: 'PATCH', token, body: { otp } });
       setNotice(result.message || 'Delivery confirmed successfully.');
       setOtpValues((current) => ({ ...current, [order.id]: '' }));
+      setOtpPromptOpen((current) => ({ ...current, [order.id]: false }));
       await load('active');
     } catch (requestError) { setError(requestError.message); }
     finally { setBusy(''); }
@@ -246,11 +248,11 @@ export default function DeliveryDashboardPage() {
       </header>
       <section className="delivery-content">
         <div className="delivery-heading">
-          <div><span className="eyebrow">DELIVERY WORKSPACE</span><h1>Good day, {user?.name?.split(' ')[0] || 'Partner'}!</h1><p>Go online to receive nearby shop parcels. The first partner to accept gets the delivery.</p></div>
+          <div><span className="eyebrow">DELIVERY WORKSPACE</span><h1>Good day, {user?.name?.split(' ')[0] || 'Partner'}!</h1><p>Go online to receive nearby shop parcels. You can accept multiple shop parcels and deliver each one with its customer's OTP.</p></div>
           <div className="delivery-presence-actions">
-            <span className={'delivery-presence-state ' + availability}>{availability === 'available' ? '● Online' : availability === 'busy' ? '● On delivery' : '● Offline'}</span>
+            <span className={'delivery-presence-state ' + availability}>{availability === 'available' ? '● Online · accepting orders' : '● Offline'}</span>
             <button type="button" className="delivery-refresh" onClick={() => load(tab)} disabled={loading}>↻ Refresh</button>
-            {availability !== 'busy' && <button type="button" className="delivery-online-button" onClick={toggleAvailability} disabled={busy === 'presence'}>{busy === 'presence' ? 'Updating…' : availability === 'available' ? 'Go offline' : 'Go online'}</button>}
+            <button type="button" className="delivery-online-button" onClick={toggleAvailability} disabled={busy === 'presence'}>{busy === 'presence' ? 'Updating…' : availability === 'available' ? 'Go offline' : 'Go online'}</button>
           </div>
         </div>
         <p className="delivery-location-note">{locationStatus}{availability === 'available' ? ' · Matching radius ' + (matchingRadius / 1000).toFixed(1) + ' km' : ''}</p>
@@ -313,11 +315,17 @@ export default function DeliveryDashboardPage() {
                   <div className="delivery-address"><span>DELIVERY ADDRESS</span><p>{[order.deliveryAddress?.line1, order.deliveryAddress?.line2, order.deliveryAddress?.landmark, order.deliveryAddress?.city, order.deliveryAddress?.state, order.deliveryAddress?.postalCode].filter(Boolean).join(', ')}</p></div>
                   <div className="delivery-items"><span>ORDER ITEMS</span>{order.items.map((item, itemIndex) => <div key={item.productName + itemIndex}>{item.productName} × {item.quantity} {item.unit === 'other' ? item.customUnit : item.unit}</div>)}</div>
                   {order.status === 'delivered' ? <div className="delivery-completed-note">OTP verified · Delivered {dateTime(order.deliveredAt)}</div> :
-                    <form className="delivery-otp-form" onSubmit={(event) => { event.preventDefault(); confirmDelivery(order); }}>
-                      <div><strong>Confirm handover with customer OTP</strong><small>Ask the customer for the code sent to their registered email. Enter it only after the complete order is handed over.</small></div>
-                      <div className="delivery-otp-controls"><input aria-label={'Delivery OTP for ' + order.orderNumber} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" placeholder="6-digit OTP" value={otpValues[order.id] || ''} onChange={(event) => setOtpValues((current) => ({ ...current, [order.id]: event.target.value.replace(/\D/g, '').slice(0, 6) }))} required /><button type="submit" disabled={busy === order.id || (otpValues[order.id] || '').length !== 6}>{busy === order.id ? 'Verifying…' : 'Verify & mark delivered'}</button></div>
-                      <small className="delivery-otp-expiry">Code expires {dateTime(order.otpExpiresAt)} · 5 attempts maximum</small>
-                    </form>}
+                    <div className="delivery-otp-section">
+                      {!otpPromptOpen[order.id] ? (
+                        <button type="button" className="delivery-ask-otp-button" onClick={() => setOtpPromptOpen((current) => ({ ...current, [order.id]: true }))}>Ask customer for OTP</button>
+                      ) : (
+                        <form className="delivery-otp-form" onSubmit={(event) => { event.preventDefault(); confirmDelivery(order); }}>
+                          <div><strong>Confirm delivery at customer address</strong><small>Collect this order from the shop, reach the customer's home, hand over the complete parcel, then ask for the 6-digit code sent to the customer's registered email.</small></div>
+                          <div className="delivery-otp-controls"><input aria-label={'Delivery OTP for ' + order.orderNumber} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" placeholder="6-digit OTP" value={otpValues[order.id] || ''} onChange={(event) => setOtpValues((current) => ({ ...current, [order.id]: event.target.value.replace(/\D/g, '').slice(0, 6) }))} required /><button type="submit" disabled={busy === order.id || (otpValues[order.id] || '').length !== 6}>{busy === order.id ? 'Verifying…' : 'Verify & mark delivered'}</button><button type="button" className="delivery-otp-cancel" onClick={() => setOtpPromptOpen((current) => ({ ...current, [order.id]: false }))}>Close</button></div>
+                          <small className="delivery-otp-expiry">Code expires {dateTime(order.otpExpiresAt)} · 5 attempts maximum</small>
+                        </form>
+                      )}
+                    </div>}
                 </article>
               ))}</div>}
           </section>
