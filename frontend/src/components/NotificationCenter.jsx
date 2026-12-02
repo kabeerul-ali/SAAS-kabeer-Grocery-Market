@@ -79,11 +79,7 @@ export default function NotificationCenter({ token }) {
   if (!token) return null;
   return (
     <div className="notification-center">
-      <button className="notification-trigger" type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => {
-        const next = !open;
-        setOpen(next);
-        if (next) load();
-      }}>
+      <button className="notification-trigger" type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((current) => !current)}>
         <span aria-hidden="true">♢</span><span>Notifications</span>
         {unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}
       </button>
