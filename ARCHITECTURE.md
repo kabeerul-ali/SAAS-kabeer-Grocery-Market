@@ -142,3 +142,11 @@ The owner dashboard is a frontend-only section workspace with Overview, Products
 - Offer creation remains guarded by ShopOrder status/assignment/expiry filters and per-partner deduplication. The first-accept transaction and OTP lifecycle are unchanged.
 - Delivery dashboard offer polling is 10 seconds; shared notification unread count/open feed refresh is 15 seconds. Native browser notifications remain permission- and foreground-dependent; no service worker/background push was introduced.
 
+
+
+### Delivery offer address visibility and low-traffic dashboard (Phase 21)
+
+- Offer recipients are limited to active delivery accounts marked available with fresh GPS inside the configured shop radius. Offer cards and persisted delivery_offer notifications include the shop pickup address, customer destination address and partner-to-pickup distance; customer phone/contact and exact GPS remain private until atomic assignment.
+- Accepting the offer claims the ShopOrder in a transaction, marks the partner busy, clears competing offers and exposes the assigned delivery in that partner's dashboard. Existing one-active-delivery and OTP constraints remain.
+- The dashboard endpoint returns presence, aggregated summary counters, assigned deliveries and offers together. Summary counters use one facet aggregation and the already-read presence is reused. Pending dispatch retries happen on partner GPS/presence heartbeats, not every dashboard poll.
+- Owner order transitions remain pending → confirmed/cancelled and confirmed → shipped/cancelled. Shipped is the terminal owner-managed handoff state; delivery completion remains OTP-gated by the assigned partner.
