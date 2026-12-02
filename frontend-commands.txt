@@ -168,3 +168,19 @@ npm run dev
 # Verify order status transitions, delivery partner messaging, COD confirmation and quota Razorpay flow.
 # Check 360px, 390px, 768px, 1024px and 1440px widths and light/dark OS themes.
 # This phase changes frontend presentation/navigation only; backend routes, models and business rules are unchanged.
+
+# Phase 20 — delivery offer notifications (run git commands from repository root):
+# git fetch origin
+# First checkout:
+# git switch --track -c fix/delivery-offer-dispatch-reliability origin/fix/delivery-offer-dispatch-reliability
+# If the local branch exists:
+# git switch fix/delivery-offer-dispatch-reliability
+# git pull origin fix/delivery-offer-dispatch-reliability
+# From frontend/:
+npm run lint
+npm run build
+npm run dev
+# Keep delivery partner dashboard open and Go online with location permission enabled.
+# Offers refresh every 10 seconds; notification badge/feed refresh every 15 seconds.
+# Browser pop-up notifications require browser notification permission.
+
