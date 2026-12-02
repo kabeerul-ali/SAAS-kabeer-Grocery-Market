@@ -141,10 +141,17 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
   } finally {
     await session.endSession();
   }
+  let deliveryDispatch = null;
   if (nextStatus === 'shipped') {
     const deliveryService = require('./delivery.service');
-    deliveryService.dispatchShopOrder(updatedOrder._id)
-      .catch((error) => console.error('Automatic nearby delivery dispatch failed:', error.message));
+    try {
+      // Complete the first matching attempt before acknowledging the owner's action.
+      // A later partner dashboard refresh retries orders that had no eligible partner.
+      deliveryDispatch = await deliveryService.dispatchShopOrder(updatedOrder._id);
+    } catch (error) {
+      console.error('Automatic nearby delivery dispatch failed:', error.message);
+      deliveryDispatch = { offered: 0, reason: 'dispatch_failed', error: error.message };
+    }
   }
   const notificationOrder = await ShopOrder.findById(updatedOrder._id)
     .populate('order', 'orderNumber').populate('shop', 'name').select('customer owner order shop status').lean();
@@ -170,7 +177,7 @@ async function updateShopOrderStatus({ ownerId = null, actorId, shopOrderId, nex
     notificationService.notifyUsers(notificationEntries)
       .catch((error) => console.error('Order status notification failed:', error.message));
   }
-  return { id: String(updatedOrder._id), status: updatedOrder.status, cancelledAt: updatedOrder.cancelledAt || null };
+  return { id: String(updatedOrder._id), status: updatedOrder.status, cancelledAt: updatedOrder.cancelledAt || null, deliveryDispatch };
 }
 
 async function updateOwnerOrderStatus(ownerId, shopOrderId, nextStatus) {
