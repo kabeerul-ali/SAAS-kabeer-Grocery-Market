@@ -295,3 +295,13 @@ npm run dev
 # - OTP for order A marks only A delivered; order B remains active and needs its own OTP.
 # - Try wrong OTP, expired OTP, 6th attempt, and a different delivery partner.
 # - Verify dashboard lists more than 100 active assignments without truncation.
+
+# Phase 23 — delivery presence test mock correction
+# From repository root, after checking git status and preserving local changes:
+# git fetch origin
+# git switch --track -c fix/delivery-presence-test-mock origin/fix/delivery-presence-test-mock
+# If the branch already exists: git switch fix/delivery-presence-test-mock; git pull origin fix/delivery-presence-test-mock
+# From backend/:
+npm test
+# Regression coverage confirms an online delivery partner is not blocked by active assigned orders.
+# The test double returns a chainable Mongoose-like query (.select().lean()); production logic is unchanged.
