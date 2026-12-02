@@ -11,7 +11,12 @@ async function verifyRegistrationOtp(req, res) {
 }
 
 async function login(req, res) {
-  const result = await authService.login(req.validated.body);
+  const result = await authService.loginCustomer(req.validated.body);
+  res.status(200).json({ success: true, data: result });
+}
+
+async function staffLogin(req, res) {
+  const result = await authService.loginStaff(req.validated.body);
   res.status(200).json({ success: true, data: result });
 }
 
@@ -35,4 +40,4 @@ async function resetPassword(req, res) {
   res.status(200).json({ success: true, message: 'Password updated. Please sign in again.' });
 }
 
-module.exports = { requestRegistrationOtp, verifyRegistrationOtp, login, me, logout, forgotPassword, resetPassword };
+module.exports = { requestRegistrationOtp, verifyRegistrationOtp, login, staffLogin, me, logout, forgotPassword, resetPassword };
