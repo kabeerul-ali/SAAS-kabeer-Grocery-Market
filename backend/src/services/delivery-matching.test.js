@@ -150,3 +150,81 @@ test('delivery dispatch reports when no nearby partner is eligible', async () =>
   }
 });
 
+
+
+test('delivery partners can stay online with existing active orders and receive additional offers', async () => {
+  const User = require('../models/user.model');
+  const Shop = require('../models/shop.model');
+  const ShopOrder = require('../models/shop-order.model');
+  const deliveryService = require('./delivery.service');
+  const originals = {
+    findOneAndUpdate: User.findOneAndUpdate,
+    shopFind: Shop.find,
+    shopOrderCount: ShopOrder.countDocuments,
+  };
+  const location = { type: 'Point', coordinates: [77.3, 28.4] };
+  let updateFilter;
+  let updateDocument;
+  const userQuery = {
+    select() { return this; },
+    lean: async () => ({ _id: 'partner-multi', deliveryAvailability: 'available', lastLocationAt: new Date() }),
+  };
+  const emptyQuery = {
+    select() { return this; },
+    sort() { return this; },
+    lean: async () => [],
+  };
+  User.findOneAndUpdate = async (filter, update) => {
+    updateFilter = filter;
+    updateDocument = update;
+    return userQuery;
+  };
+  Shop.find = () => emptyQuery;
+  ShopOrder.countDocuments = async () => {
+    throw new Error('Active assigned-order count must not block online presence');
+  };
+
+  try {
+    const result = await deliveryService.updatePresence('partner-multi', {
+      latitude: 28.4, longitude: 77.3, availability: 'available',
+    });
+    assert.equal(result.availability, 'available');
+    assert.equal(updateDocument.$set.deliveryAvailability, 'available');
+    assert.equal(updateFilter.deliveryAvailability, undefined);
+  } finally {
+    User.findOneAndUpdate = originals.findOneAndUpdate;
+    Shop.find = originals.shopFind;
+    ShopOrder.countDocuments = originals.shopOrderCount;
+  }
+});
+
+test('delivery dashboard lists more than one hundred active assigned shop orders', async () => {
+  const ShopOrder = require('../models/shop-order.model');
+  const deliveryService = require('./delivery.service');
+  const originalFind = ShopOrder.find;
+  const orders = Array.from({ length: 105 }, (_, index) => ({
+    _id: 'shop-order-' + index,
+    order: { orderNumber: 'ORDER-' + index },
+    shop: { name: 'Shop ' + index, address: 'Pickup address' },
+    customer: { name: 'Customer ' + index, phone: '9000000000' },
+    deliveryAddress: { line1: 'Home ' + index, city: 'Faridabad' },
+    items: [{ productName: 'Rice', quantity: 1, unit: 'kg' }],
+    subtotalPaise: 10000,
+    deliveryAssignedAt: new Date(),
+    status: 'shipped',
+  }));
+  const query = {
+    select() { return this; },
+    populate() { return this; },
+    sort() { return this; },
+    lean: async () => orders,
+  };
+  ShopOrder.find = () => query;
+  try {
+    const deliveries = await deliveryService.listAssignedDeliveries('partner-multi', { status: 'active' });
+    assert.equal(deliveries.length, 105);
+    assert.equal(deliveries[104].id, 'shop-order-104');
+  } finally {
+    ShopOrder.find = originalFind;
+  }
+});
