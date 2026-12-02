@@ -47,6 +47,12 @@ export function AuthProvider({ children }) {
     return result.data.user;
   }, [saveSession]);
 
+  const loginStaff = useCallback(async (credentials) => {
+    const result = await apiRequest('/auth/staff/login', { method: 'POST', body: credentials });
+    saveSession(result.data);
+    return result.data.user;
+  }, [saveSession]);
+
   const requestRegistrationOtp = useCallback(async (details) => {
     return apiRequest('/auth/register/request-otp', { method: 'POST', body: details });
   }, []);
@@ -68,8 +74,8 @@ export function AuthProvider({ children }) {
   }, [token, clearSession]);
 
   const value = useMemo(() => ({
-    user, token, loading, login, requestRegistrationOtp, verifyRegistrationOtp, logout, updateUser,
-  }), [user, token, loading, login, requestRegistrationOtp, verifyRegistrationOtp, logout, updateUser]);
+    user, token, loading, login, loginStaff, requestRegistrationOtp, verifyRegistrationOtp, logout, updateUser,
+  }), [user, token, loading, login, loginStaff, requestRegistrationOtp, verifyRegistrationOtp, logout, updateUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
