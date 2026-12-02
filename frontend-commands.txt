@@ -207,3 +207,18 @@ npm run dev
 # - Verify Ask customer for OTP is shown per active order and OTP entry stays collapsed until clicked.
 # - Verify entering order A's customer OTP completes only A; order B stays active and has its own Ask OTP action.
 # - Check desktop/mobile layouts and the active order list with many assignments.
+
+
+# Phase 24 — separate customer and staff/admin authentication
+# Run frontend checks from frontend/:
+npm run lint
+npm run build
+npm run dev
+# Customer login/signup remains on the customer authentication page.
+# At the bottom of customer auth, use "Staff & Admin? Login to this marketplace"
+# to open /staff-login. Staff portal supports admin, shop owner and delivery partner accounts.
+# Verify customer accounts cannot sign in through /staff-login and staff accounts
+# cannot sign in through the customer login form. Test forgot-password from both pages.
+# Verify shop registration remains available from customer auth and the existing
+# email OTP -> Razorpay registration fee -> pending admin approval flow is unchanged.
+# Test desktop, tablet and mobile layouts, keyboard focus and light/dark themes.
