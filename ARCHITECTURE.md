@@ -134,3 +134,11 @@ Each phase must be verified before advancing. External integrations remain crede
 ## Shop owner workspace presentation
 
 The owner dashboard is a frontend-only section workspace with Overview, Products & stock, Orders, Finances and Shop settings views. Product and shop-profile editing use dialogs; order, inventory, COD and quota actions retain their existing API contracts. Navigation and page-level mounting are client presentation concerns only. No backend module, route, schema, authorization rule or marketplace business calculation is altered by this refinement.
+
+### Automatic delivery offer reliability (Phase 20)
+
+- ShopOrder status remains shipped for the owner-facing Ready for delivery state. The owner status service awaits the first dispatchShopOrder attempt after the status transaction commits and returns structured matching metadata; a matching error never reverses the committed order transition.
+- Orders without an eligible nearby partner remain deliveryOfferStatus=waiting. When a partner comes online, the backend searches nearby shops and retries eligible shipped orders. The online delivery dashboard also triggers this retry while its stored location is fresh, so a transient failure is not dependent solely on a later GPS movement.
+- Offer creation remains guarded by ShopOrder status/assignment/expiry filters and per-partner deduplication. The first-accept transaction and OTP lifecycle are unchanged.
+- Delivery dashboard offer polling is 10 seconds; shared notification unread count/open feed refresh is 15 seconds. Native browser notifications remain permission- and foreground-dependent; no service worker/background push was introduced.
+
