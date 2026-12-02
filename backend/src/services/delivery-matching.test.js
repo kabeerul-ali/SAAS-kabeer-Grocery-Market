@@ -174,7 +174,9 @@ test('delivery partners can stay online with existing active orders without a wo
     sort() { return this; },
     lean: async () => [],
   };
-  User.findOneAndUpdate = async (filter, update) => {
+  // Mongoose returns a chainable Query here, not a Promise; keep the mock's
+  // shape aligned so production's .select().lean() chain is exercised.
+  User.findOneAndUpdate = (filter, update) => {
     updateFilter = filter;
     updateDocument = update;
     return userQuery;
