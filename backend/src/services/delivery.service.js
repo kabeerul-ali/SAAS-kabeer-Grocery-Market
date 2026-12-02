@@ -99,28 +99,15 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
         throw new AppError('A shop order must be marked shipped before assigning a delivery boy.', 409);
       }
       const previousDeliveryBoy = shopOrder.deliveryBoy ? String(shopOrder.deliveryBoy) : null;
-      const otherActiveAssignments = await ShopOrder.countDocuments({
-        _id: { $ne: shopOrder._id }, deliveryBoy: deliveryBoy._id, status: 'shipped',
-      }).session(session);
-      if (otherActiveAssignments > 0) {
-        throw new AppError('This delivery partner already has an active parcel.', 409);
-      }
       const activePartner = await User.findOne({
         _id: deliveryBoy._id, role: 'delivery_boy', isActive: true,
-      }).session(session);
+      }).session(session).select('_id');
       if (!activePartner) throw new AppError('Delivery partner account is no longer active.', 409);
-      activePartner.deliveryAvailability = 'busy';
-      await activePartner.save({ session });
+      // A delivery partner may carry multiple assigned ShopOrders at the same time.
+      // Keep their online/offline presence independent from their active order count.
       if (previousDeliveryBoy && previousDeliveryBoy !== String(deliveryBoy._id)) {
-        const previousActiveAssignments = await ShopOrder.countDocuments({
-          _id: { $ne: shopOrder._id }, deliveryBoy: previousDeliveryBoy, status: 'shipped',
-        }).session(session);
-        if (!previousActiveAssignments) {
-          await User.updateOne({ _id: previousDeliveryBoy }, {
-            $set: { deliveryAvailability: 'offline', lastLocationAt: null },
-            $unset: { location: 1 },
-          }, { session });
-        }
+        // Releasing one order must not force the previous partner offline; they may
+        // still be online and eligible for new nearby offers.
       }
       const otp = generateDeliveryOtp();
       shopOrder.deliveryBoy = deliveryBoy._id;
@@ -361,10 +348,8 @@ async function dispatchPendingForPartner(location) {
 }
 
 async function updatePresence(deliveryBoyId, { latitude, longitude, availability }) {
-  const activeCount = await ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'shipped' });
-  if (availability === 'available' && activeCount > 0) {
-    throw new AppError('Complete your current delivery before going available for another parcel.', 409);
-  }
+  // Active assigned parcels do not prevent a partner from staying online or
+  // accepting additional nearby shop orders.
   const presenceUpdate = availability === 'available'
     ? { $set: {
       deliveryAvailability: 'available',
@@ -379,7 +364,6 @@ async function updatePresence(deliveryBoyId, { latitude, longitude, availability
     _id: deliveryBoyId,
     role: 'delivery_boy',
     isActive: true,
-    ...(availability === 'available' ? { deliveryAvailability: { $ne: 'busy' } } : {}),
   }, presenceUpdate, { new: true }).select('_id deliveryAvailability lastLocationAt').lean();
   if (!user) throw new AppError('Active delivery partner account not found.', 404);
   let matching = { nearbyShops: 0, pendingOrders: 0, offered: 0, failures: 0 };
@@ -427,12 +411,11 @@ async function acceptDeliveryOffer({ deliveryBoyId, shopOrderId, ipAddress }) {
   try {
     await session.withTransaction(async () => {
       const now = new Date();
-      partner = await User.findOneAndUpdate({
+      partner = await User.findOne({
         _id: deliveryBoyId, role: 'delivery_boy', isActive: true,
         deliveryAvailability: 'available',
         lastLocationAt: { $gte: new Date(now.getTime() - LOCATION_FRESH_MS) },
-      }, { $set: { deliveryAvailability: 'busy' } }, { new: true, session })
-        .select('_id name email location');
+      }).session(session).select('_id name email location');
       if (!partner) throw new AppError('You are no longer available. Turn on availability and refresh your location.', 409);
 
       const shopOrder = await ShopOrder.findOne({
@@ -667,12 +650,18 @@ async function verifyDelivery({ deliveryBoyId, shopOrderId, otp, ipAddress }) {
     await session.endSession();
   }
 
-  const partnerPresence = await User.findById(deliveryBoyId).select('lastLocationAt').lean();
-  const nextAvailability = partnerPresence?.lastLocationAt
-    && Date.now() - new Date(partnerPresence.lastLocationAt).getTime() < LOCATION_FRESH_MS ? 'available' : 'offline';
-  await User.updateOne({ _id: deliveryBoyId, isActive: true, deliveryAvailability: 'busy' }, {
-    $set: { deliveryAvailability: nextAvailability },
-  });
+  const partnerPresence = await User.findById(deliveryBoyId)
+    .select('lastLocationAt deliveryAvailability').lean();
+  // Repair legacy "busy" accounts after an OTP delivery; if other orders remain,
+  // they stay assigned and the partner can continue receiving offers while online.
+  if (partnerPresence?.deliveryAvailability === 'busy') {
+    const nextAvailability = partnerPresence.lastLocationAt
+      && Date.now() - new Date(partnerPresence.lastLocationAt).getTime() < LOCATION_FRESH_MS
+      ? 'available' : 'offline';
+    await User.updateOne({ _id: deliveryBoyId, isActive: true, deliveryAvailability: 'busy' }, {
+      $set: { deliveryAvailability: nextAvailability },
+    });
+  }
   const amount = (completed.amountPaise / 100).toFixed(2);
   notificationService.notifyUsers([
     {
