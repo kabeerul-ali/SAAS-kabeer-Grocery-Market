@@ -35,13 +35,25 @@ export default function NotificationCenter({ token }) {
 
   useEffect(() => {
     let active = true;
-    if (token) {
-      apiRequest('/notifications/unread-count', { token })
-        .then((result) => { if (active) setUnread(result.data.unreadCount || 0); })
-        .catch(() => { /* Keep the notification badge non-blocking when the API is unavailable. */ });
-    }
-    return () => { active = false; };
-  }, [token]);
+    if (!token) return () => { active = false; };
+
+    const refreshNotifications = async () => {
+      try {
+        const result = await apiRequest('/notifications/unread-count', { token });
+        if (active) setUnread(result.data.unreadCount || 0);
+        if (active && open) await load();
+      } catch {
+        // Keep the notification badge non-blocking when the API is unavailable.
+      }
+    };
+
+    refreshNotifications();
+    const interval = window.setInterval(refreshNotifications, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [token, open, load]);
 
   async function markRead(item) {
     if (item.readAt) return;
