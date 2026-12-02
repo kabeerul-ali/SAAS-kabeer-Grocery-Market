@@ -83,13 +83,29 @@ async function verifyCustomerRegistrationOtp({ email, otp }) {
   return { user: user.toSafeObject(), token: createAccessToken(user) };
 }
 
-async function login(input) {
+const STAFF_LOGIN_ROLES = new Set(['admin', 'shop_owner', 'delivery_boy']);
+
+function isAllowedLoginRole(role, audience) {
+  if (audience === 'customer') return role === 'customer';
+  if (audience === 'staff') return STAFF_LOGIN_ROLES.has(role);
+  return false;
+}
+
+async function loginWithAudience(input, audience) {
   const user = await User.findOne({ email: input.email }).select('+password +tokenVersion');
-  if (!user || !(await user.comparePassword(input.password))) {
+  if (!user || !(await user.comparePassword(input.password)) || !isAllowedLoginRole(user.role, audience)) {
     throw new AppError('Invalid email or password', 401);
   }
   if (!user.isActive) throw new AppError('This account has been disabled', 403);
   return { user: user.toSafeObject(), token: createAccessToken(user) };
+}
+
+async function loginCustomer(input) {
+  return loginWithAudience(input, 'customer');
+}
+
+async function loginStaff(input) {
+  return loginWithAudience(input, 'staff');
 }
 
 async function getCurrentUser(userId) {
@@ -149,4 +165,8 @@ async function resetPassword({ email, otp, newPassword }) {
   await user.save();
 }
 
-module.exports = { requestCustomerRegistrationOtp, verifyCustomerRegistrationOtp, login, getCurrentUser, logout, requestPasswordReset, resetPassword };
+module.exports = {
+  requestCustomerRegistrationOtp, verifyCustomerRegistrationOtp,
+  loginCustomer, loginStaff, isAllowedLoginRole,
+  getCurrentUser, logout, requestPasswordReset, resetPassword,
+};
