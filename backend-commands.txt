@@ -287,4 +287,11 @@ npm run dev
 # Verify owner flow: pending -> confirmed or cancelled; confirmed -> shipped or cancelled.
 # Verify shipped orders create offers only for active/available partners with fresh GPS inside radius.
 # Verify failed notification recipients are retried on the next GPS heartbeat; successful recipients are not spammed.
-# Verify accepting an offer assigns it to one partner, marks them busy and closes all competing offers.
+# Verify one partner can accept 2+ offers from separate ShopOrders and stays online; competing partners lose only the same ShopOrder offer.
+
+# Phase 22 multi-order delivery regression checks:
+# - Partner accepts multiple ShopOrders (including from different shops) without going busy/offline.
+# - Partner can still receive/accept fresh offers while other orders remain shipped/assigned.
+# - OTP for order A marks only A delivered; order B remains active and needs its own OTP.
+# - Try wrong OTP, expired OTP, 6th attempt, and a different delivery partner.
+# - Verify dashboard lists more than 100 active assignments without truncation.
