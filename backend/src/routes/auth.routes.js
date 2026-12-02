@@ -20,6 +20,7 @@ const sensitiveAuthLimit = rateLimit({
 router.post('/register/request-otp', sensitiveAuthLimit, validate(registrationOtpRequestSchema), asyncHandler(controller.requestRegistrationOtp));
 router.post('/register/verify-otp', sensitiveAuthLimit, validate(verifyRegistrationOtpSchema), asyncHandler(controller.verifyRegistrationOtp));
 router.post('/login', sensitiveAuthLimit, validate(loginSchema), asyncHandler(controller.login));
+router.post('/staff/login', sensitiveAuthLimit, validate(loginSchema), asyncHandler(controller.staffLogin));
 router.post('/forgot-password', sensitiveAuthLimit, validate(forgotPasswordSchema), asyncHandler(controller.forgotPassword));
 router.post('/reset-password', sensitiveAuthLimit, validate(resetPasswordSchema), asyncHandler(controller.resetPassword));
 router.get('/me', authenticate, asyncHandler(controller.me));
