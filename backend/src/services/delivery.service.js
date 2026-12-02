@@ -216,7 +216,7 @@ function formatAddress(address = {}) {
   return [
     address.line1, address.line2, address.landmark,
     address.city, address.state, address.postalCode,
-  ].filter(Boolean).join(', ');
+  ].filter(Boolean).join(', ').slice(0, 350);
 }
 
 function distanceMeters(from, to) {
@@ -302,7 +302,7 @@ async function dispatchShopOrder(shopOrderId) {
       userId: partner._id,
       type: 'delivery_offer',
       title: 'Nearby delivery available',
-      message: 'Pickup: ' + (shopOrder.shop.address || shopOrder.shop.name)
+      message: 'Pickup: ' + String(shopOrder.shop.address || shopOrder.shop.name).slice(0, 350)
         + ' | Deliver to: ' + (formatAddress(shopOrder.deliveryAddress) || 'Address available in delivery dashboard')
         + ' | You are ' + distanceLabel + ' from pickup. Accept within '
         + Math.round(OFFER_TTL_MS / 1000) + ' seconds to claim it.',
@@ -319,6 +319,16 @@ async function dispatchShopOrder(shopOrderId) {
   }));
   const notificationFailures = notificationResults.filter((result) => result.status === 'rejected');
   notificationFailures.forEach((result) => console.error('Delivery offer notification persistence failed:', result.reason?.message || result.reason));
+  if (notificationFailures.length) {
+    const failedPartnerIds = notificationResults.flatMap((result, index) => (
+      result.status === 'rejected' ? [freshPartners[index]._id] : []
+    ));
+    // Release only failed recipients so the next GPS heartbeat can retry their
+    // persisted notification without disturbing successful recipients or a claim.
+    await ShopOrder.updateOne({
+      _id: shopOrder._id, status: 'shipped', deliveryBoy: null, deliveryOfferStatus: 'open',
+    }, { $pullAll: { deliveryOfferIds: failedPartnerIds } });
+  }
   return {
     offered: alreadyOffered.size + freshPartners.length,
     newlyOffered: freshPartners.length,
