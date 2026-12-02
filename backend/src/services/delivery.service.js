@@ -212,6 +212,13 @@ function matchRadiusMeters() {
   return Math.round(km * 1000);
 }
 
+function formatAddress(address = {}) {
+  return [
+    address.line1, address.line2, address.landmark,
+    address.city, address.state, address.postalCode,
+  ].filter(Boolean).join(', ');
+}
+
 function distanceMeters(from, to) {
   if (!Array.isArray(from?.coordinates) || !Array.isArray(to?.coordinates)
     || from.coordinates.length < 2 || to.coordinates.length < 2) return null;
@@ -295,10 +302,16 @@ async function dispatchShopOrder(shopOrderId) {
       userId: partner._id,
       type: 'delivery_offer',
       title: 'Nearby delivery available',
-      message: shopOrder.shop.name + ' has a parcel ' + distanceLabel + ' away. Accept within ' + Math.round(OFFER_TTL_MS / 1000) + ' seconds to claim it.',
+      message: 'Pickup: ' + (shopOrder.shop.address || shopOrder.shop.name)
+        + ' | Deliver to: ' + (formatAddress(shopOrder.deliveryAddress) || 'Address available in delivery dashboard')
+        + ' | You are ' + distanceLabel + ' from pickup. Accept within '
+        + Math.round(OFFER_TTL_MS / 1000) + ' seconds to claim it.',
       metadata: {
         shopOrderId: String(shopOrder._id), shopName: shopOrder.shop.name,
-        distanceMeters: distance, orderNumber: shopOrder.order?.orderNumber || '', expiresAt,
+        shopAddress: shopOrder.shop.address || '',
+        deliveryAddress: formatAddress(shopOrder.deliveryAddress),
+        distanceMeters: distance, distanceType: 'partner_to_pickup',
+        orderNumber: shopOrder.order?.orderNumber || '', expiresAt,
       },
       dedupeKey: 'delivery-offer:' + String(shopOrder._id) + ':' + offeredAt.getTime() + ':' + String(partner._id),
       sendEmail: false,
@@ -376,9 +389,10 @@ async function updatePresence(deliveryBoyId, { latitude, longitude, availability
   };
 }
 
-async function listDeliveryOffers(deliveryBoyId) {
+async function listDeliveryOffers(deliveryBoyId, knownPresence = null) {
   const now = new Date();
-  const user = await User.findById(deliveryBoyId).select('location deliveryAvailability lastLocationAt').lean();
+  const user = knownPresence || await User.findById(deliveryBoyId)
+    .select('location deliveryAvailability lastLocationAt').lean();
   if (!user || user.deliveryAvailability !== 'available' || !user.lastLocationAt
     || Date.now() - new Date(user.lastLocationAt).getTime() >= LOCATION_FRESH_MS) return [];
   const offers = await ShopOrder.find({
@@ -389,7 +403,8 @@ async function listDeliveryOffers(deliveryBoyId) {
   return offers.map((order) => ({
     id: String(order._id), orderNumber: order.order?.orderNumber || '',
     shopName: order.shop?.name || 'Nearby shop', shopAddress: order.shop?.address || '',
-    distanceMeters: distanceMeters(user?.location, order.shop?.location),
+    deliveryAddress: formatAddress(order.deliveryAddress),
+    distanceMeters: distanceMeters(user.location, order.shop?.location),
     itemCount: order.items.length, subtotal: order.subtotalPaise / 100,
     expiresAt: order.deliveryOfferExpiresAt,
   }));
@@ -548,29 +563,33 @@ async function getDashboard(deliveryBoyId) {
   const presence = await User.findById(deliveryBoyId)
     .select('deliveryAvailability lastLocationAt location').lean();
 
-  // Retry pending nearby orders whenever an online partner refreshes their dashboard.
-  // This repairs transient failures between the owner marking an order ready and the
-  // partner's next GPS heartbeat without creating duplicate offers.
-  if (presence?.deliveryAvailability === 'available' && presence.lastLocationAt
-    && Date.now() - new Date(presence.lastLocationAt).getTime() < LOCATION_FRESH_MS
-    && presence.location?.coordinates) {
-    try {
-      await dispatchPendingForPartner(presence.location);
-    } catch (error) {
-      console.error('Delivery dashboard matching retry failed:', error.message);
-    }
-  }
-
-  const [active, completedToday, completedTotal, todayAssigned, deliveries, offers] = await Promise.all([
-    ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'shipped' }),
-    ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'delivered', deliveredAt: { $gte: start } }),
-    ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: 'delivered' }),
-    ShopOrder.countDocuments({ deliveryBoy: deliveryBoyId, status: { $in: ['shipped', 'delivered'] }, deliveryAssignedAt: { $gte: start } }),
+  // A single dashboard request returns counters, assigned deliveries and offers.
+  // Pending matching is retried by the partner's existing GPS heartbeat, not every
+  // dashboard poll, keeping read traffic low while preserving automatic recovery.
+  const [stats = {}, deliveries, offers] = await Promise.all([
+    ShopOrder.aggregate([
+      { $match: { deliveryBoy: new mongoose.Types.ObjectId(deliveryBoyId) } },
+      { $facet: {
+        active: [{ $match: { status: 'shipped' } }, { $count: 'count' }],
+        completedToday: [{ $match: { status: 'delivered', deliveredAt: { $gte: start } } }, { $count: 'count' }],
+        completedTotal: [{ $match: { status: 'delivered' } }, { $count: 'count' }],
+        todayAssigned: [
+          { $match: { status: { $in: ['shipped', 'delivered'] }, deliveryAssignedAt: { $gte: start } } },
+          { $count: 'count' },
+        ],
+      } },
+    ]).then((rows) => rows[0] || {}),
     listAssignedDeliveries(deliveryBoyId, { status: 'active' }),
-    listDeliveryOffers(deliveryBoyId),
+    listDeliveryOffers(deliveryBoyId, presence),
   ]);
+  const count = (items) => items?.[0]?.count || 0;
   return {
-    summary: { activeDeliveries: active, todayAssigned, completedToday, completedTotal },
+    summary: {
+      activeDeliveries: count(stats.active),
+      todayAssigned: count(stats.todayAssigned),
+      completedToday: count(stats.completedToday),
+      completedTotal: count(stats.completedTotal),
+    },
     deliveries,
     offers,
     presence: presence ? {
