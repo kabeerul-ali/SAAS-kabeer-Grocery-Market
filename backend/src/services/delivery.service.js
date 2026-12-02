@@ -105,10 +105,6 @@ async function assignDeliveryBoy({ actorId, shopOrderId, deliveryBoyId, ipAddres
       if (!activePartner) throw new AppError('Delivery partner account is no longer active.', 409);
       // A delivery partner may carry multiple assigned ShopOrders at the same time.
       // Keep their online/offline presence independent from their active order count.
-      if (previousDeliveryBoy && previousDeliveryBoy !== String(deliveryBoy._id)) {
-        // Releasing one order must not force the previous partner offline; they may
-        // still be online and eligible for new nearby offers.
-      }
       const otp = generateDeliveryOtp();
       shopOrder.deliveryBoy = deliveryBoy._id;
       shopOrder.deliveryAssignedAt = new Date();
