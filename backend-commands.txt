@@ -273,3 +273,16 @@ npm run dev
 # Check delivery_offer notification, /api/delivery/dashboard offers, waiting/retry behavior,
 # location freshness, offer expiry and concurrent first-accept safety.
 
+
+
+# Phase 21 — isolated delivery workflow verification (run Git commands from repository root):
+# git fetch origin
+# git switch --track -c mastercheck origin/mastercheck
+# If the local branch already exists: git switch mastercheck; git pull origin mastercheck
+# From backend/:
+npm test
+npm run dev
+# Verify owner flow: pending -> confirmed or cancelled; confirmed -> shipped or cancelled.
+# Verify shipped orders create offers only for active/available partners with fresh GPS inside radius.
+# Verify failed notification recipients are retried on the next GPS heartbeat; successful recipients are not spammed.
+# Verify accepting an offer assigns it to one partner, marks them busy and closes all competing offers.
