@@ -110,3 +110,7 @@
   .delivery-offer-card { background:#1b2c21; border-color:#365642; }
   .delivery-offer-card p { color:#a8dfb9; }
 }
+
+.delivery-ask-otp-button { margin-top:14px; border:1px solid var(--delivery-green); border-radius:9px; padding:11px 16px; background:var(--delivery-soft); color:var(--delivery-green-dark); font-weight:800; cursor:pointer; }
+.delivery-otp-controls .delivery-otp-cancel { border:1px solid var(--delivery-border); background:transparent; color:var(--delivery-muted); }
+@media(prefers-color-scheme:dark) { .delivery-ask-otp-button { background:#1e3b29; color:#bde2c8; border-color:#426d50; } .delivery-otp-controls .delivery-otp-cancel { border-color:#3b4b40; color:#c5d2c8; } }
