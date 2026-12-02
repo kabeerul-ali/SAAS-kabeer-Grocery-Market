@@ -59,7 +59,20 @@ export default function OwnerOrdersPanel() {
       const result = await apiRequest(`/owner/orders/${order.id}/status`, {
         method: 'PATCH', token, body: { status: nextStatus },
       });
-      setNotice(result.message || 'Order updated.');
+      if (nextStatus === 'shipped') {
+        const dispatch = result.data?.deliveryDispatch;
+        if (dispatch?.reason === 'dispatch_failed') {
+          setNotice('Order is ready, but automatic delivery matching had a temporary error. It will retry when a delivery partner refreshes their dashboard.');
+        } else if (dispatch?.offered > 0) {
+          setNotice(`Order is ready. Delivery offer sent to ${dispatch.offered} nearby partner(s).`);
+        } else if (dispatch?.reason === 'no_nearby_partners') {
+          setNotice('Order is ready. No eligible delivery partner is nearby right now; matching will retry when one comes online.');
+        } else {
+          setNotice('Order is ready. Nearby delivery matching is active and will retry automatically.');
+        }
+      } else {
+        setNotice(result.message || 'Order updated.');
+      }
       await load();
     } catch (requestError) { setError(requestError.message); }
     finally { setBusy(''); }
