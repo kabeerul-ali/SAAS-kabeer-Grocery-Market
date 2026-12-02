@@ -258,3 +258,18 @@ npm run dev
 npm run seed:delivery-boy
 # Sign in through the normal login screen with the email/password configured above.
 # This demo password is intentionally local-only; replace it before any shared deployment.
+
+# Phase 20 — delivery offer reliability (run git commands from repository root):
+# git fetch origin
+# First checkout:
+# git switch --track -c fix/delivery-offer-dispatch-reliability origin/fix/delivery-offer-dispatch-reliability
+# If the local branch exists:
+# git switch fix/delivery-offer-dispatch-reliability
+# git pull origin fix/delivery-offer-dispatch-reliability
+# From backend/:
+npm test
+npm run dev
+# Verify owner PATCH /api/owner/orders/<shopOrderId>/status with { "status":"shipped" }.
+# Check delivery_offer notification, /api/delivery/dashboard offers, waiting/retry behavior,
+# location freshness, offer expiry and concurrent first-accept safety.
+
