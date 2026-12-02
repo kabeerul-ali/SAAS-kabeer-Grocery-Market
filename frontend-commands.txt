@@ -187,8 +187,10 @@ npm run dev
 
 
 # Phase 21 — isolated delivery workflow verification (run Git commands from repository root):
+# git status --short
+# If output is non-empty, commit/stash your work before switching; do not discard it.
 # git fetch origin
-# git switch --track -c mastercheck origin/mastercheck
+# First checkout: git switch --track -c mastercheck origin/mastercheck
 # If the local branch already exists: git switch mastercheck; git pull origin mastercheck
 # From frontend/:
 npm run lint
