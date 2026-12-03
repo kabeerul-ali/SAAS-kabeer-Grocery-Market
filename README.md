@@ -303,3 +303,10 @@ The shop-owner workspace is organized into five focused sections: Overview, Prod
 ### Multi-order delivery partner workflow (Phase 22)
 
 Delivery partners can accept multiple nearby ShopOrders without going busy after the first acceptance. They can collect several parcels from one or more shops, then deliver each parcel separately. Each active order card has an Ask customer for OTP action; after reaching that customer's home and handing over the complete order, the partner enters that order's unique emailed OTP. OTP verification completes only that ShopOrder and leaves the partner's other assigned orders active. Dashboard lists all active assignments without a fixed 100-order limit.
+
+
+### Customer cart, checkout and order lifecycle (Phase 25)
+
+The cart UI is a full-screen responsive shopping workspace with product images, quantity management, a persistent subtotal/footer and an in-cart Continue shopping action. Product-level Proceed to order sends only that product and selected quantity through the existing COD checkout service; it does not mutate the cart. Both checkout paths require server-side verification of the last four digits of the customer's saved phone (or delivery phone when no profile phone is set).
+
+Repeat orders for the same customer and shop append to an existing ShopOrder only while its delivery address matches and the parent plus every child ShopOrder remain pending. The backend updates line-level price snapshots, child subtotals, parent totals and idempotency keys in the same MongoDB transaction as stock and quota ledger changes. Any progressed child or mismatched address creates a separate parent order. The customer account is a full-page responsive workspace with individual shop-order summaries, item images, order tracking, profile presentation and a consistent footer.
