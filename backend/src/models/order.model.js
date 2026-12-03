@@ -19,6 +19,6 @@ const orderSchema = new mongoose.Schema({
 }, { timestamps: true, versionKey: false });
 
 orderSchema.index({ customer: 1, idempotencyKey: 1 }, { unique: true });
-orderSchema.index({ customer: 1, checkoutIdempotencyKeys: 1 }, { unique: true, sparse: true });
+orderSchema.index({ customer: 1, checkoutIdempotencyKeys: 1 }, { unique: true, partialFilterExpression: { checkoutIdempotencyKeys: { $exists: true } } });
 orderSchema.index({ customer: 1, createdAt: -1 });
 module.exports = mongoose.model('Order', orderSchema);
