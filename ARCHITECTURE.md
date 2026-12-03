@@ -157,3 +157,10 @@ The owner dashboard is a frontend-only section workspace with Overview, Products
 - `deliveryAvailability` describes online/offline presence only; it is not a workload lock. Active ShopOrder count does not change availability or restrict offer dispatch/acceptance. Legacy `busy` users can return online using the presence endpoint.
 - Each ShopOrder remains independently assigned and has its own HMAC OTP. Delivery partners may collect multiple shop orders and deliver them separately. The UI exposes an Ask customer for OTP action on each active card; only after the customer receives the parcel does the partner enter that order's OTP. Verification updates only that ShopOrder and parent aggregation, leaving other assignments untouched.
 - The assigned-delivery query returns all active orders without a hard-coded 100-row cap. COD collection remains separate and owner-controlled after OTP delivery completion.
+
+
+### Customer checkout confirmation and order grouping (Phase 25)
+
+Checkout requests require a server-verified four-digit phone confirmation. The backend compares it with the customer's saved profile phone, falling back to the selected saved delivery-address phone when the profile phone is not configured. Individual product checkout accepts an optional validated items array and does not clear or modify the customer's persistent cart.
+
+A repeat checkout by the same customer may append new line snapshots to a matching same-shop ShopOrder only when the delivery address matches and the parent plus every child ShopOrder remain pending. The parent totals and ShopOrder count are updated transactionally. A progressed order, changed address or ambiguous multiple parent match creates a separate parent order. Appended checkout idempotency keys are persisted separately from the original order key.
