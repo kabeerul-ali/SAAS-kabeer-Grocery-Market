@@ -3,7 +3,7 @@ Working directory: android/
 
 1. Open android/ in Android Studio and allow Gradle sync.
 2. Tests: .\gradlew.bat test
-3. Debug APK: .\gradlew.bat assembleDebug -PAPI_BASE_URL=https://YOUR-RENDER-BACKEND.onrender.com/api
-4. Release APK: .\gradlew.bat assembleRelease -PAPI_BASE_URL=https://YOUR-RENDER-BACKEND.onrender.com/api
+3. Debug APK: .\gradlew.bat assembleDebug -PAPI_BASE_URL=https://saas-kabeer-grocery-market-1.onrender.com/api
+4. Release APK: .\gradlew.bat assembleRelease -PAPI_BASE_URL=https://saas-kabeer-grocery-market-1.onrender.com/api
 
-Replace the placeholder with the real HTTPS Render API URL. Never commit signing keys or credentials.
+The production Render API URL is configured below; override only for another environment. Never commit signing keys or credentials.
