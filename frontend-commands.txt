@@ -245,3 +245,14 @@ npm run dev
 # Verify Home -> product -> Proceed to order checks out only that product/quantity and leaves the cart unchanged.
 # Verify customer Orders tab shows each parent order and each independent shop order, item images and status.
 # Verify Profile page, shared footer, and desktop/tablet/mobile layouts in light/dark themes.
+
+
+# Phase 25 branch checkout (run Git commands from the repository root):
+# First preserve local changes; do not discard them before switching branches.
+git status --short
+git fetch origin
+# First checkout:
+git switch --track -c feature/customer-cart-orders-profile-refresh origin/feature/customer-cart-orders-profile-refresh
+# If the local branch already exists:
+# git switch feature/customer-cart-orders-profile-refresh
+# git pull origin feature/customer-cart-orders-profile-refresh
