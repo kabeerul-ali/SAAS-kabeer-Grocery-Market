@@ -6,6 +6,8 @@ import android.location.LocationManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -86,6 +88,10 @@ private fun label(value: String) = value.replace('_', ' ').replaceFirstChar { it
 private fun GroceryApp(api: ApiClient) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants.values.any { it }) setDeliveryPresence(context, api, true, scope, { setError(it) }, { notice = it })
+        else setError("Location permission is needed to receive nearby delivery offers.")
+    }
     val guestPrefs = remember { context.getSharedPreferences("kaber_guest_cart", Context.MODE_PRIVATE) }
     var user by remember { mutableStateOf<JSONObject?>(null) }
     var boot by remember { mutableStateOf(api.token != null) }
@@ -334,7 +340,12 @@ private fun GroceryApp(api: ApiClient) {
                 role == "shop_owner" && page == "Finance" -> DashboardPage("Quota & finances", dashboard)
                 role == "shop_owner" && page == "Profile" -> AccountPage(user!!, {}, { logout() }) { _, _ -> }
                 role == "delivery_boy" && page in listOf("Offers", "Deliveries") -> DeliveryPage(dashboard, page == "Offers",
-                    { online -> setDeliveryPresence(context, api, online, scope, { setError(it) }, { notice = it }) },
+                    { online ->
+                        if (online && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                        } else setDeliveryPresence(context, api, online, scope, { setError(it) }, { notice = it })
+                    },
                     { id -> scope.launch { runCatching { api.request("/delivery/offers/" + id + "/accept", "POST", JSONObject()); refreshPage(); notice = "Delivery accepted." }.onFailure { setError(it.message) } } },
                     { id -> deliveryOrderId = id; showOtpDialog = true })
                 role == "delivery_boy" && page == "History" -> RecordPage("Completed deliveries", rows)
