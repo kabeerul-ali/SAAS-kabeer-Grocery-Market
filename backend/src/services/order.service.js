@@ -139,6 +139,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
         if (!canAppendToPendingOrder(order, progressed ? [{ status: 'confirmed' }] : [])) order = null;
       }
       let newShopOrderCount = 0;
+      const existingShopOrderCount = order?.shopOrderCount || 0;
       if (order) {
         order.checkoutIdempotencyKeys = [...(order.checkoutIdempotencyKeys || []), idempotencyKey];
       } else {
@@ -207,7 +208,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
       }
       order.subtotalPaise += subtotalPaise;
       order.totalPaise += subtotalPaise;
-      order.shopOrderCount += newShopOrderCount;
+      order.shopOrderCount = existingShopOrderCount + newShopOrderCount;
       await order.save({ session });
       if (!individualItems?.length) await Cart.updateOne({ customer: customerId }, { $set: { items: [] } }, { session });
     });
