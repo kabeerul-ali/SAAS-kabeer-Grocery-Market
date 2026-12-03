@@ -4,6 +4,7 @@ const orderSchema = new mongoose.Schema({
   orderNumber: { type: String, required: true, unique: true, index: true },
   customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   idempotencyKey: { type: String, required: true },
+  checkoutIdempotencyKeys: { type: [String], default: [] },
   deliveryAddress: {
     label: String, recipientName: String, phone: String, line1: String,
     line2: String, landmark: String, city: String, state: String, postalCode: String,
@@ -18,5 +19,6 @@ const orderSchema = new mongoose.Schema({
 }, { timestamps: true, versionKey: false });
 
 orderSchema.index({ customer: 1, idempotencyKey: 1 }, { unique: true });
+orderSchema.index({ customer: 1, checkoutIdempotencyKeys: 1 }, { unique: true, sparse: true });
 orderSchema.index({ customer: 1, createdAt: -1 });
 module.exports = mongoose.model('Order', orderSchema);
