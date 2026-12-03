@@ -19,6 +19,15 @@ const addressSnapshot = (address) => ({
   city: address.city, state: address.state, postalCode: address.postalCode,
 });
 
+function matchesPhoneLast4(phone, candidate) {
+  const digits = String(phone || '').replace(/\\D/g, '');
+  return /^\\d{10}$/.test(digits) && /^\\d{4}$/.test(String(candidate || '')) && digits.slice(-4) === String(candidate);
+}
+
+function canAppendToPendingOrder(order, shopOrders) {
+  return Boolean(order && order.status === 'pending' && shopOrders.every((entry) => entry.status === 'pending'));
+}
+
 function presentOrder(order, shopOrders = []) {
   const value = order.toObject ? order.toObject() : order;
   return {
@@ -63,7 +72,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
       if (!address) throw new AppError('Select a valid delivery address from your account.', 400);
       const customer = await User.findById(customerId).select('phone').session(session).lean();
       const verifiedPhone = String(customer?.phone || address.phone || '').replace(/\\D/g, '');
-      if (!/^\\d{10}$/.test(verifiedPhone) || !/^\\d{4}$/.test(String(phoneLast4 || '')) || verifiedPhone.slice(-4) !== String(phoneLast4)) {
+      if (!matchesPhoneLast4(verifiedPhone, phoneLast4)) {
         throw new AppError('The last four digits do not match your registered or selected delivery phone number.', 403);
       }
       const cart = individualItems?.length ? null : await Cart.findOne({ customer: customerId }).session(session).lean();
@@ -122,7 +131,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
         : null;
       if (order) {
         const progressed = await ShopOrder.countDocuments({ order: order._id, status: { $ne: 'pending' } }).session(session);
-        if (progressed) order = null;
+        if (!canAppendToPendingOrder(order, progressed ? [{ status: 'confirmed' }] : [])) order = null;
       }
       let newShopOrderCount = 0;
       if (order) {
@@ -261,4 +270,4 @@ async function getCustomerOrder(customerId, orderId) {
   return presentOrder(order, children);
 }
 
-module.exports = { checkout, listCustomerOrders, getCustomerOrder };
+module.exports = { checkout, listCustomerOrders, getCustomerOrder, matchesPhoneLast4, canAppendToPendingOrder };
