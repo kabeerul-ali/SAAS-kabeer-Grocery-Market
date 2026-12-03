@@ -20,8 +20,8 @@ const addressSnapshot = (address) => ({
 });
 
 function matchesPhoneLast4(phone, candidate) {
-  const digits = String(phone || '').replace(/\\D/g, '');
-  return /^\\d{10}$/.test(digits) && /^\\d{4}$/.test(String(candidate || '')) && digits.slice(-4) === String(candidate);
+  const digits = String(phone || '').replace(/\D/g, '');
+  return /^\d{10}$/.test(digits) && /^\d{4}$/.test(String(candidate || '')) && digits.slice(-4) === String(candidate);
 }
 
 function canAppendToPendingOrder(order, shopOrders) {
@@ -71,7 +71,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
       const address = await Address.findOne({ _id: addressId, customer: customerId }).session(session).lean();
       if (!address) throw new AppError('Select a valid delivery address from your account.', 400);
       const customer = await User.findById(customerId).select('phone').session(session).lean();
-      const verifiedPhone = String(customer?.phone || address.phone || '').replace(/\\D/g, '');
+      const verifiedPhone = String(customer?.phone || address.phone || '').replace(/\D/g, '');
       if (!matchesPhoneLast4(verifiedPhone, phoneLast4)) {
         throw new AppError('The last four digits do not match your registered or selected delivery phone number.', 403);
       }
