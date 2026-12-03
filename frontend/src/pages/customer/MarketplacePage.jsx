@@ -685,12 +685,13 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                     </article>
                   ))}
                 </div>
+                <footer className="market-cart-footer">
                 <div className="market-cart-total">
                   <span>Current subtotal</span>
                   <strong>{money(cart.subtotal)}</strong>
                 </div>
                 <p className="market-cart-note">Prices and stock are refreshed from the server and checked again before the order is accepted.</p>
-                <button type="button" className="market-cart-continue" onClick={() => setCartOpen(false)}>← Continue shopping</button>
+                <div className="market-cart-footer-actions"><button type="button" className="market-cart-continue" onClick={() => setCartOpen(false)}>← Continue shopping</button>
                 {user ? (
                   <button
                     type="button"
@@ -715,6 +716,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                     Sign in to checkout
                   </button>
                 )}
+                </div>
+                </footer>
               </>
             )}
           </section>
