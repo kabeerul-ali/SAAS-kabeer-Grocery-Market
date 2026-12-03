@@ -91,7 +91,6 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
-  useEffect(() => { if (!searchOpen) setSearch(''); }, [searchOpen]);
 
   const restoredLocationLoad = useRef(false);
   const geocodeQueue = useRef(Promise.resolve());
@@ -389,7 +388,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           <button type="button" className="market-icon-button" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cart.itemCount || 0} items`}>
             <MarketplaceIcon name="cart" /><span className="market-cart-count">{cart.itemCount || 0}</span>
           </button>
-          <button type="button" className={`market-icon-button ${searchOpen ? "active" : ""}`} onClick={() => setSearchOpen((open) => !open)} aria-label={searchOpen ? "Close search" : "Open product search"}>
+          <button type="button" className={`market-icon-button ${searchOpen ? "active" : ""}`} onClick={() => { if (searchOpen) setSearch(""); setSearchOpen((open) => !open); }} aria-label={searchOpen ? "Close search" : "Open product search"}>
             <MarketplaceIcon name={searchOpen ? "close" : "search"} />
           </button>
         </div>
