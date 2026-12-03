@@ -56,7 +56,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
   let alreadyProcessed = false;
   try {
     await session.withTransaction(async () => {
-      const prior = await Order.findOne({ customer: customerId, idempotencyKey }).session(session);
+      const prior = await Order.findOne({ customer: customerId, $or: [{ idempotencyKey }, { checkoutIdempotencyKeys: idempotencyKey }] }).session(session);
       if (prior) { createdOrderId = prior._id; alreadyProcessed = true; return; }
 
       const address = await Address.findOne({ _id: addressId, customer: customerId }).session(session).lean();
