@@ -1446,3 +1446,32 @@ SEED_DELIVERY_BOY_* values between runs to create/refresh each account separatel
 - Do not change user roles, account provisioning, shop approval, delivery workflows, password policy or database schema.
 - No new npm dependencies, environment variables or database migrations.
 - Verify all four valid role/audience combinations, cross-role rejection, disabled-account rejection, forgot/reset password from both pages, signup OTP, shop registration OTP/payment/approval, role dashboard routing, responsive layouts and accessibility.
+
+
+# PHASE 25 — CUSTOMER CART, INDIVIDUAL CHECKOUT, ORDERS AND PROFILE
+
+## Search and cart experience
+- Closing/hiding the product search drawer clears the search value.
+- Present the cart as a dedicated full-screen shopping workspace, not a cramped popover.
+- Cart rows show product images, shop, unit price, quantity controls, availability and line details.
+- Keep the subtotal and checkout action in a persistent bottom summary/footer. Provide Continue shopping directly inside the cart.
+- Preserve server-authoritative prices, stock validation, guest cart persistence, customer cart persistence and multi-shop COD checkout.
+
+## Individual product checkout
+- The product detail / quick action Proceed to order must purchase only the selected product and selected quantity. It must not add that item to the existing cart or include unrelated cart products.
+- Individual checkout must use the existing customer address, COD, stock, quota, inventory movement, transaction and notification rules.
+- Guest checkout continues through the existing sign-in flow and preserves the guest cart.
+
+## Order grouping rule (explicit)
+- When the same customer places another order from the same shop, append the new product lines to that customer's existing ShopOrder only when its status is still pending, its delivery address matches, and the parent order plus every child ShopOrder are still pending.
+- If any child has progressed, the address differs, or multiple candidate parent orders make a safe merge ambiguous, create a separate parent order instead.
+- Keep historical product price snapshots per line. Recalculate parent totals and child subtotals, preserve stock/quota ledger movements, and keep checkout idempotency across appended checkouts.
+- Never append to confirmed, shipped, delivered or cancelled orders.
+
+## Order confirmation and account pages
+- Before either cart checkout or individual checkout is submitted, require the customer to type the last four digits of their registered mobile number. If no profile phone exists, verify against the selected saved delivery phone. Compare on the backend; never trust frontend validation.
+- Build the cart and customer account/orders experience for desktop, tablet and mobile.
+- Orders show parent orders and each independent ShopOrder, including product images, shop status, COD state, tracking and eligible pending-only cancellation.
+- Improve Profile presentation and reuse the marketplace's consistent footer. Keep account data and all customer operations scoped to the authenticated customer.
+- No new dependencies or environment variables.
+- Verify mobile/desktop, themes, search reset, cart persistence, single-item checkout, typed phone rejection/acceptance, pending-order append and non-pending separation, idempotency, stock/quota consistency, and full backend/frontend checks.

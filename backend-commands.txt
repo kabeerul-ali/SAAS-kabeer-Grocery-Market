@@ -327,3 +327,28 @@ git switch --track -c feature/separate-customer-staff-login origin/feature/separ
 # If the local branch already exists:
 # git switch feature/separate-customer-staff-login
 # git pull origin feature/separate-customer-staff-login
+
+
+# Phase 25 — checkout confirmation and pending shop-order append
+# Run from backend/:
+npm test
+npm run dev
+# POST /api/orders/checkout now requires phoneLast4 (last four digits of the registered
+# customer phone, or selected delivery-address phone when profile phone is not set).
+# Optional items: [{ productId, shopId, quantity }] performs an individual-item checkout
+# without consuming or clearing the persistent cart. Omit items for the normal cart checkout.
+# Same customer + same shop + same delivery address: a new checkout appends to the existing
+# ShopOrder only while the parent order and every child ShopOrder are still pending.
+# Once any child order has progressed, a new checkout creates a separate parent order.
+# Recheck COD checkout, stock/quota atomicity, replayed idempotency keys and MongoDB replica-set transactions.
+
+
+# Phase 25 branch checkout (run Git commands from the repository root):
+# First preserve local changes; do not discard them before switching branches.
+git status --short
+git fetch origin
+# First checkout:
+git switch --track -c feature/customer-cart-orders-profile-refresh origin/feature/customer-cart-orders-profile-refresh
+# If the local branch already exists:
+# git switch feature/customer-cart-orders-profile-refresh
+# git pull origin feature/customer-cart-orders-profile-refresh

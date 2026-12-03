@@ -20,6 +20,10 @@ const checkoutSchema = request(z.object({
   addressId: id,
   idempotencyKey: z.string().trim().min(16).max(100).regex(/^[a-zA-Z0-9_-]+$/),
   paymentMethod: z.literal('cod'),
+  phoneLast4: z.string().regex(/^\d{4}$/, 'Enter the last four digits of your phone number'),
+  items: z.array(z.object({
+    productId: id, shopId: id, quantity: z.number().positive().max(1000),
+  })).min(1).max(50).optional(),
 }));
 const orderIdSchema = request(z.object({}).optional(), z.object({ orderId: id }));
 

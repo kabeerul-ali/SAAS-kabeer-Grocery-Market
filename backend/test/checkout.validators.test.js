@@ -20,9 +20,11 @@ test('address update validates address identifier and partial fields', () => {
   assert.equal(updateAddressSchema.safeParse(validRequest({ label: 'Office' }, { addressId: 'bad' })).success, false);
   assert.equal(addressIdSchema.safeParse(validRequest({}, { addressId: id })).success, true);
 });
-test('COD checkout requires address, idempotency key and COD method', () => {
-  const body = { addressId: id, idempotencyKey: 'checkout_request_123456', paymentMethod: 'cod' };
+test('COD checkout requires address, idempotency key, COD method and phone confirmation', () => {
+  const body = { addressId: id, idempotencyKey: 'checkout_request_123456', paymentMethod: 'cod', phoneLast4: '3210' };
   assert.equal(checkoutSchema.safeParse(validRequest(body)).success, true);
+  assert.equal(checkoutSchema.safeParse(validRequest({ ...body, phoneLast4: undefined })).success, false);
+  assert.equal(checkoutSchema.safeParse(validRequest({ ...body, phoneLast4: '123' })).success, false);
   assert.equal(checkoutSchema.safeParse(validRequest({ ...body, paymentMethod: 'razorpay' })).success, false);
   assert.equal(checkoutSchema.safeParse(validRequest({ ...body, idempotencyKey: 'short' })).success, false);
 });
