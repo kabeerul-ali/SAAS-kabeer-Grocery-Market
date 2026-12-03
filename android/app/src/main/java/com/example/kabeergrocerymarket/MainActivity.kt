@@ -341,6 +341,9 @@ private fun GroceryApp(api: ApiClient) {
     }
 
     BackHandler(page in listOf("Cart", "Checkout", "Addresses")) { navigate(if (role == "customer") "Home" else tabs.first()) }
+    BackHandler(page !in tabs && page !in listOf("Home", "Cart", "Checkout", "Addresses")) {
+        navigate(if (role == "admin" && page == "Products") "Reports" else tabs.first())
+    }
     Scaffold(
         containerColor = Page,
         topBar = {
