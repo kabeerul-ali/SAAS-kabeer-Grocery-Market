@@ -102,7 +102,7 @@ private fun JSONObject.listData(): List<JSONObject> {
     val value = opt("data")
     if (value is JSONArray) return (0 until value.length()).mapNotNull { value.optJSONObject(it) }
     if (value is JSONObject) {
-        for (key in listOf("items", "orders", "products", "shops", "users", "deliveryBoys", "payments", "logs")) {
+        for (key in listOf("items", "orders", "products", "shops", "users", "deliveryBoys", "payments", "logs", "notifications")) {
             val a = value.optJSONArray(key)
             if (a != null) return (0 until a.length()).mapNotNull { a.optJSONObject(it) }
         }
@@ -146,6 +146,8 @@ private fun GroceryApp(api: ApiClient) {
     var selectedAddress by remember { mutableStateOf("") }
     var last4 by remember { mutableStateOf("") }
     var roleFilter by remember { mutableStateOf("customer") }
+    var notifications by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var unreadCount by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -208,6 +210,11 @@ private fun GroceryApp(api: ApiClient) {
         loadCart()
     }
     suspend fun refreshPage() {
+        if (page == "Notifications") {
+            notifications = api.request("/notifications?limit=50").listData()
+            unreadCount = api.request("/notifications/unread-count").payload().optInt("unreadCount")
+            return
+        }
         when (user?.s("role")) {
             "customer" -> when (page) {
                 "Home", "Categories" -> loadCatalog()
@@ -334,6 +341,11 @@ private fun GroceryApp(api: ApiClient) {
                             } else setError("Turn on device location and try again.")
                         }
                     }) { Icon(Icons.Outlined.MyLocation, "Set delivery location", tint = Green) }
+                    if (user != null) IconButton(onClick = { navigate("Notifications") }) {
+                        BadgedBox(badge = { if (unreadCount > 0) Badge { Text(unreadCount.toString()) } }) {
+                            Icon(Icons.Outlined.NotificationsNone, "Notifications", tint = Green)
+                        }
+                    }
                     if (role == "customer" || role == "guest") IconButton(onClick = { navigate("Cart") }) {
                         val count = cartItems.sumOf { it.optInt("quantity") } + guestMap().values.sum()
                         BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) { Icon(Icons.Outlined.ShoppingBag, "Basket", tint = Green) }
@@ -475,6 +487,9 @@ private fun GroceryApp(api: ApiClient) {
                     scope.launch { runCatching { api.request("/admin/users/" + id + "/status", "PATCH", JSONObject().put("isActive", active)); refreshPage(); notice = "Account status updated." }.onFailure { setError(it.message) } }
                 }
                 role == "admin" && page == "Reports" -> DashboardPage("Marketplace reports", dashboard)
+                page == "Notifications" -> NotificationPage(notifications, unreadCount,
+                    { id -> scope.launch { runCatching { api.request("/notifications/" + id + "/read", "PATCH", JSONObject()); refreshPage() }.onFailure { setError(it.message) } } },
+                    { scope.launch { runCatching { api.request("/notifications/read-all", "PATCH", JSONObject()); refreshPage(); notice = "All notifications marked as read." }.onFailure { setError(it.message) } } })
                 else -> EmptyState("This section is not available for this account.")
             }
         }
@@ -993,6 +1008,32 @@ private fun AdminOrdersPage(rows: List<JSONObject>, update: (String, String) -> 
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationPage(items: List<JSONObject>, unread: Int, markRead: (String) -> Unit, markAll: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column { Text("Notifications", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold); Text(unread.toString() + " unread", color = Muted, fontSize = 10.sp) }
+                if (unread > 0) TextButton(onClick = markAll) { Text("Mark all read") }
+            }
+        }
+        if (items.isEmpty()) item { EmptyState("You're all caught up. New order and account updates will appear here.") }
+        items(items, key = { it.s("id", it.s("_id")) }) { item ->
+            Row(Modifier.fillMaxWidth().background(if (item.optBoolean("isRead")) Color.White else Mint, RoundedCornerShape(13.dp)).clickable {
+                if (!item.optBoolean("isRead")) markRead(item.s("id", item.s("_id")))
+            }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Notifications, null, tint = Green)
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(item.s("title", "Marketplace update"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(item.s("message"), color = Muted, fontSize = 10.sp)
+                    Text(label(item.s("type")), color = Green, fontSize = 9.sp)
+                }
+                if (!item.optBoolean("isRead")) Box(Modifier.size(8.dp).clip(CircleShape).background(Green))
             }
         }
     }
