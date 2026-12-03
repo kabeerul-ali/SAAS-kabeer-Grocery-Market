@@ -435,7 +435,7 @@ private fun AuthPage(mode: String, staff: Boolean, email: String, password: Stri
 
 @Composable
 private fun Field(value: String, onChange: (String) -> Unit, title: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text) {
-    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(title) }, singleLine = true,
+    OutlinedTextField(value, onChange, modifier = Modifier.fillMaxWidth(), label = { Text(title) }, singleLine = true,
         shape = RoundedCornerShape(12.dp), visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard))
 }
@@ -449,14 +449,14 @@ private fun CustomerHome(products: List<JSONObject>, categories: List<JSONObject
             Text("Fresh picks from local shops", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
             Text("Your neighbourhood grocery marketplace", color = Muted, fontSize = 11.sp)
         } }
-        item { OutlinedTextField(search, onSearch, Modifier.fillMaxWidth().padding(horizontal = 14.dp), placeholder = { Text("Search fruits, milk, atta...") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, singleLine = true, shape = RoundedCornerShape(14.dp)) }
+        item { OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), placeholder = { Text("Search fruits, milk, atta...") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, singleLine = true, shape = RoundedCornerShape(14.dp)) }
         item { Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(21.dp)).background(Brush.linearGradient(listOf(DeepGreen, Green, Color(0xFF6A9E4D)))).padding(19.dp)) {
             Column(Modifier.fillMaxWidth(.82f)) {
                 Text("FRESH • LOCAL • CONVENIENT", color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text("Your daily basket,\nmade simpler.", color = Color.White, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(vertical = 7.dp))
                 Text("Shop from independent stores near you.", color = Color.White, fontSize = 11.sp)
             }
-            Text("🥬", Modifier.align(Alignment.BottomEnd), fontSize = 47.sp)
+            Text("🥬", modifier = Modifier.align(Alignment.BottomEnd), fontSize = 47.sp)
         } }
         item { Section("Shop by category", "Choose what you need") }
         item { Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -536,7 +536,7 @@ private fun CartPage(cart: List<JSONObject>, guest: Map<String, Int>, products: 
                 Column(Modifier.padding(13.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Estimated subtotal"); Text(rupees(subtotal), fontWeight = FontWeight.Bold) }
                     Text("Server verifies final price and stock during checkout.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 7.dp))
-                    Button(onClick = checkout, Modifier.fillMaxWidth()) { Text("Continue to checkout") }
+                    Button(onClick = checkout, modifier = Modifier.fillMaxWidth()) { Text("Continue to checkout") }
                 }
             }
         }
@@ -562,7 +562,7 @@ private fun CheckoutPage(addresses: List<JSONObject>, selected: String, last4: S
         if (addresses.isEmpty()) Text("Add a delivery address first.", color = Danger)
         Field(last4, phoneLast4, "Last 4 digits of registered / delivery phone", keyboard = KeyboardType.Number)
         Text("Payment: Cash on Delivery", color = Green, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-        Button(onClick = place, enabled = !busy && selected.isNotBlank() && last4.length == 4, Modifier.fillMaxWidth()) {
+        Button(onClick = place, enabled = !busy && selected.isNotBlank() && last4.length == 4, modifier = Modifier.fillMaxWidth()) {
             if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White) else Text("Place COD order")
         }
     }
@@ -594,7 +594,7 @@ private fun AddressPage(addresses: List<JSONObject>, back: () -> Unit, add: (JSO
                     add(JSONObject().put("label", label).put("recipientName", name).put("phone", phone).put("line1", line1)
                         .put("line2", line2).put("landmark", landmark).put("city", city).put("state", state).put("postalCode", pin))
                     name = ""; phone = ""; line1 = ""; line2 = ""; landmark = ""; pin = ""
-                }, enabled = name.length >= 2 && phone.length == 10 && line1.length >= 5 && pin.length == 6, Modifier.fillMaxWidth()) { Text("Save address") }
+                }, enabled = name.length >= 2 && phone.length == 10 && line1.length >= 5 && pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Save address") }
             }
         }
     }
@@ -701,8 +701,8 @@ private fun DeliveryPage(data: JSONObject, offers: Boolean, presence: (Boolean) 
                     Text(if (offers) o.s("shopAddress") else o.optJSONObject("deliveryAddress")?.s("line1").orEmpty(), fontSize = 10.sp)
                     Text(if (offers) o.s("deliveryAddress") else "Customer: " + o.optJSONObject("customer")?.s("name"), color = Muted, fontSize = 10.sp)
                     Text(rupees(o.optDouble("subtotal")) + " • " + o.optInt("itemCount", o.rows("items").size) + " items", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    if (offers) Button(onClick = { accept(o.s("id")) }, Modifier.fillMaxWidth()) { Text("Accept delivery") }
-                    else if (o.s("status") == "shipped") Button(onClick = { verify(o.s("id")) }, Modifier.fillMaxWidth()) { Text("Verify customer OTP") }
+                    if (offers) Button(onClick = { accept(o.s("id")) }, modifier = Modifier.fillMaxWidth()) { Text("Accept delivery") }
+                    else if (o.s("status") == "shipped") Button(onClick = { verify(o.s("id")) }, modifier = Modifier.fillMaxWidth()) { Text("Verify customer OTP") }
                     else Pill(o.s("status"))
                 }
             }
@@ -721,8 +721,8 @@ private fun ShopPage(rows: List<JSONObject>, approve: (String) -> Unit, reject: 
                 Text(shop.s("address"), color = Muted, fontSize = 10.sp)
                 Text(shop.s("ownerName") + " • " + shop.s("ownerEmail"), fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Button(onClick = { approve(id) }, Modifier.weight(1f)) { Text("Approve") }
-                    OutlinedButton(onClick = { reject(id) }, Modifier.weight(1f)) { Text("Reject") }
+                    Button(onClick = { approve(id) }, modifier = Modifier.weight(1f)) { Text("Approve") }
+                    OutlinedButton(onClick = { reject(id) }, modifier = Modifier.weight(1f)) { Text("Reject") }
                 }
             } }
         }
@@ -798,18 +798,18 @@ private fun AccountPage(user: JSONObject, addresses: () -> Unit, logout: () -> U
             Text(user.s("name"), fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
             Text(user.s("email"), color = Muted, fontSize = 10.sp); Text(label(user.s("role")), color = Green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         } }
-        if (user.s("role") == "customer") OutlinedButton(onClick = addresses, Modifier.fillMaxWidth()) { Icon(Icons.Outlined.LocationOn, null); Text("Delivery addresses") }
+        if (user.s("role") == "customer") OutlinedButton(onClick = addresses, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.LocationOn, null); Text("Delivery addresses") }
         Text("Change password", fontWeight = FontWeight.Bold)
         Field(current, { current = it }, "Current password", password = true)
         Field(next, { next = it }, "New password (8+ characters)", password = true)
-        Button(onClick = { passwordChange(current, next); current = ""; next = "" }, enabled = current.isNotBlank() && next.length >= 8, Modifier.fillMaxWidth()) { Text("Update password") }
+        Button(onClick = { passwordChange(current, next); current = ""; next = "" }, enabled = current.isNotBlank() && next.length >= 8, modifier = Modifier.fillMaxWidth()) { Text("Update password") }
         Spacer(Modifier.weight(1f))
-        OutlinedButton(onClick = logout, Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Logout, null); Text("Sign out") }
+        OutlinedButton(onClick = logout, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Logout, null); Text("Sign out") }
     }
 }
 @Composable
 private fun Field(value: String, onChange: (String) -> Unit, title: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text) {
-    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(title) }, singleLine = true, shape = RoundedCornerShape(12.dp),
+    OutlinedTextField(value, onChange, modifier = Modifier.fillMaxWidth(), label = { Text(title) }, singleLine = true, shape = RoundedCornerShape(12.dp),
         visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard))
 }
@@ -820,14 +820,14 @@ private fun Section(title: String, subtitle: String) {
 @Composable
 private fun Pill(status: String) {
     Surface(color = if (status in listOf("delivered", "active", "confirmed")) Mint else Color(0xFFFFF1D6), shape = CircleShape) {
-        Text(label(status), Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = DeepGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(label(status), modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = DeepGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 }
 @Composable
 private fun Banner(text: String, danger: Boolean, close: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(if (danger) Color(0xFFFFE8E4) else Mint).padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f), color = if (danger) Danger else DeepGreen, fontSize = 10.sp)
-        IconButton(onClick = close, Modifier.size(27.dp)) { Icon(Icons.Outlined.Close, null) }
+        Text(text, modifier = Modifier.weight(1f), color = if (danger) Danger else DeepGreen, fontSize = 10.sp)
+        IconButton(onClick = close, modifier = Modifier.size(27.dp)) { Icon(Icons.Outlined.Close, null) }
     }
 }
 @Composable
