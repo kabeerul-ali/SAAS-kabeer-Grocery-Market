@@ -21,7 +21,7 @@ const addressSnapshot = (address) => ({
 
 function matchesPhoneLast4(phone, candidate) {
   const digits = String(phone || '').replace(/\D/g, '');
-  return /^\d{10}$/.test(digits) && /^\d{4}$/.test(String(candidate || '')) && digits.slice(-4) === String(candidate);
+  return /^[6-9]\d{9}$/.test(digits) && /^\d{4}$/.test(String(candidate || '')) && digits.slice(-4) === String(candidate);
 }
 
 function canAppendToPendingOrder(order, shopOrders) {
