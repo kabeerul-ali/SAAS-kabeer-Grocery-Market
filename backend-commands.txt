@@ -341,3 +341,14 @@ npm run dev
 # ShopOrder only while the parent order and every child ShopOrder are still pending.
 # Once any child order has progressed, a new checkout creates a separate parent order.
 # Recheck COD checkout, stock/quota atomicity, replayed idempotency keys and MongoDB replica-set transactions.
+
+
+# Phase 25 branch checkout (run Git commands from the repository root):
+# First preserve local changes; do not discard them before switching branches.
+git status --short
+git fetch origin
+# First checkout:
+git switch --track -c feature/customer-cart-orders-profile-refresh origin/feature/customer-cart-orders-profile-refresh
+# If the local branch already exists:
+# git switch feature/customer-cart-orders-profile-refresh
+# git pull origin feature/customer-cart-orders-profile-refresh
