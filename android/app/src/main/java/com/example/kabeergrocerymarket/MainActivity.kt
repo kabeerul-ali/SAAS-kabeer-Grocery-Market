@@ -332,7 +332,8 @@ private fun GroceryApp(api: ApiClient) {
                 }
                 role == "customer" && page == "Addresses" -> AddressPage(addresses, { navigate("Checkout") }, { payload ->
                     scope.launch { runCatching { api.request("/addresses", "POST", payload); loadAddresses(); notice = "Address saved." }.onFailure { setError(it.message) } }
-                }, { id -> scope.launch { runCatching { api.request("/addresses/" + id, "DELETE"); loadAddresses() }.onFailure { setError(it.message) } } })
+                }, { id -> scope.launch { runCatching { api.request("/addresses/" + id, "DELETE"); loadAddresses() }.onFailure { setError(it.message) } } },
+                    { id -> scope.launch { runCatching { api.request("/addresses/" + id, "PATCH", JSONObject().put("isDefault", true)); loadAddresses(); notice = "Default address updated." }.onFailure { setError(it.message) } } })
                 role == "guest" && page == "Account" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                     Text("Sign in to manage your account", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Button(onClick = { authMode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
@@ -592,7 +593,7 @@ private fun CheckoutPage(addresses: List<JSONObject>, selected: String, last4: S
     }
 }
 @Composable
-private fun AddressPage(addresses: List<JSONObject>, back: () -> Unit, add: (JSONObject) -> Unit, delete: (String) -> Unit) {
+private fun AddressPage(addresses: List<JSONObject>, back: () -> Unit, add: (JSONObject) -> Unit, delete: (String) -> Unit, setDefault: (String) -> Unit) {
     var label by remember { mutableStateOf("Home") }; var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }; var line1 by remember { mutableStateOf("") }
     var line2 by remember { mutableStateOf("") }; var landmark by remember { mutableStateOf("") }
@@ -604,7 +605,10 @@ private fun AddressPage(addresses: List<JSONObject>, back: () -> Unit, add: (JSO
             items(addresses, key = { it.s("_id") }) { a ->
                 Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Text(a.s("label") + if (a.optBoolean("isDefault")) " • DEFAULT" else "", fontWeight = FontWeight.Bold); Text(a.s("recipientName") + " • " + a.s("phone"), fontSize = 10.sp); Text(a.s("line1") + ", " + a.s("city") + " " + a.s("postalCode"), color = Muted, fontSize = 10.sp) }
-                    IconButton(onClick = { delete(a.s("_id")) }) { Icon(Icons.Outlined.DeleteOutline, null, tint = Danger) }
+                    Column(horizontalAlignment = Alignment.End) {
+                        if (!a.optBoolean("isDefault")) TextButton(onClick = { setDefault(a.s("_id")) }) { Text("Set default", fontSize = 9.sp) }
+                        IconButton(onClick = { delete(a.s("_id")) }) { Icon(Icons.Outlined.DeleteOutline, null, tint = Danger) }
+                    }
                 }
             }
             item {
