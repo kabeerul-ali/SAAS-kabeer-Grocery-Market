@@ -452,6 +452,7 @@ private fun GroceryApp(api: ApiClient) {
                             productImageBytes = null; refreshPage(); notice = "Product created successfully."
                         }.onFailure { setError(it.message) } }
                     },
+                    { id, payload -> scope.launch { runCatching { api.request("/owner/products/" + id, "PATCH", payload); refreshPage(); notice = "Product updated." }.onFailure { setError(it.message) } } },
                     { scope.launch { runCatching { refreshPage() }.onFailure { setError(it.message) } } },
                     { id -> scope.launch { runCatching { api.request("/owner/products/" + id, "DELETE"); refreshPage(); notice = "Product deactivated." }.onFailure { setError(it.message) } } },
                     { id, amount -> scope.launch { runCatching { api.request("/owner/products/" + id + "/inventory", "POST", JSONObject().put("adjustment", amount).put("reason", "Stock adjustment from Android app")); refreshPage(); notice = "Stock updated." }.onFailure { setError(it.message) } } })
@@ -835,10 +836,14 @@ private fun QuotaPage(data: JSONObject, reset: () -> Unit) {
 @Composable
 private fun ProductPage(
     rows: List<JSONObject>, categories: List<JSONObject>, imageSelected: Boolean,
-    pickImage: () -> Unit, create: (JSONObject) -> Unit, refresh: () -> Unit,
-    deactivate: (String) -> Unit, stock: (String, Int) -> Unit
+    pickImage: () -> Unit, create: (JSONObject) -> Unit, update: (String, JSONObject) -> Unit,
+    refresh: () -> Unit, deactivate: (String) -> Unit, stock: (String, Int) -> Unit
 ) {
     var addOpen by remember { mutableStateOf(false) }
+    var editProduct by remember { mutableStateOf<JSONObject?>(null) }
+    var editName by remember { mutableStateOf("") }
+    var editDescription by remember { mutableStateOf("") }
+    var editPrice by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var categoryId by remember { mutableStateOf("") }
@@ -867,6 +872,7 @@ private fun ProductPage(
                     Text(rupees(p.optDouble("price")) + " • Stock " + p.optDouble("stockQuantity"), color = Muted, fontSize = 10.sp)
                     Text(if (p.optBoolean("isAvailable")) "Available" else "Unavailable", color = Green, fontSize = 10.sp)
                 }
+                IconButton(onClick = { editProduct = p; editName = p.s("name"); editDescription = p.s("description"); editPrice = p.optDouble("price").toString() }) { Icon(Icons.Outlined.Edit, null, tint = Green) }
                 IconButton(onClick = { stock(id, 1) }) { Icon(Icons.Outlined.AddCircleOutline, null, tint = Green) }
                 IconButton(onClick = { stock(id, -1) }) { Icon(Icons.Outlined.RemoveCircleOutline, null, tint = Danger) }
                 IconButton(onClick = { deactivate(id) }) { Icon(Icons.Outlined.DeleteOutline, null, tint = Danger) }
@@ -919,6 +925,28 @@ private fun ProductPage(
         },
         dismissButton = { TextButton(onClick = { addOpen = false }) { Text("Cancel") } }
     )
+    editProduct?.let { selected ->
+        AlertDialog(
+            onDismissRequest = { editProduct = null },
+            title = { Text("Edit product details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Field(editName, { editName = it }, "Product name")
+                    Field(editDescription, { editDescription = it }, "Description")
+                    Field(editPrice, { editPrice = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) }, "Price in ₹", keyboard = KeyboardType.Decimal)
+                    Text("Stock is adjusted separately using the + / − controls.", color = Muted, fontSize = 10.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = editName.length >= 2 && (editPrice.toDoubleOrNull() ?: 0.0) > 0, onClick = {
+                    update(selected.s("id", selected.s("_id")), JSONObject().put("name", editName.trim())
+                        .put("description", editDescription.trim()).put("price", editPrice))
+                    editProduct = null
+                }) { Text("Save changes") }
+            },
+            dismissButton = { TextButton(onClick = { editProduct = null }) { Text("Cancel") } }
+        )
+    }
 }
 
 @Composable
