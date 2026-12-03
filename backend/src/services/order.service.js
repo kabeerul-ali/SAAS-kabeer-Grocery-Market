@@ -156,7 +156,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
 
       for (const group of groups) {
         const shop = group.shop;
-        let shopOrder = await ShopOrder.findOne({ order: order._id, customer: customerId, shop: shop._id, status: 'pending' }).session(session);
+        let shopOrder = pendingMatches.find((match) => String(match.order) === String(order._id) && String(match.shop) === String(shop._id)) || null;
         if (shopOrder) {
           shopOrder.items.push(...group.items);
           shopOrder.subtotalPaise += group.subtotalPaise;
