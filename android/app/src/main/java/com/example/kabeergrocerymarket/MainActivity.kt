@@ -88,10 +88,6 @@ private fun label(value: String) = value.replace('_', ' ').replaceFirstChar { it
 private fun GroceryApp(api: ApiClient) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        if (grants.values.any { it }) setDeliveryPresence(context, api, true, scope, { setError(it) }, { notice = it })
-        else setError("Location permission is needed to receive nearby delivery offers.")
-    }
     val guestPrefs = remember { context.getSharedPreferences("kaber_guest_cart", Context.MODE_PRIVATE) }
     var user by remember { mutableStateOf<JSONObject?>(null) }
     var boot by remember { mutableStateOf(api.token != null) }
@@ -124,6 +120,10 @@ private fun GroceryApp(api: ApiClient) {
     var deliveryOtp by remember { mutableStateOf("") }
     var deliveryOrderId by remember { mutableStateOf("") }
     var showOtpDialog by remember { mutableStateOf(false) }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants.values.any { it }) setDeliveryPresence(context, api, true, scope, { setError(it) }, { notice = it })
+        else setError("Location permission is needed to receive nearby delivery offers.")
+    }
 
     fun setError(value: String?) { error = value; if (value != null) notice = null }
     fun guestMap(): MutableMap<String, Int> = runCatching {
@@ -326,7 +326,7 @@ private fun GroceryApp(api: ApiClient) {
                 }
                 role == "customer" && page == "Addresses" -> AddressPage(addresses, { navigate("Checkout") }, { payload ->
                     scope.launch { runCatching { api.request("/addresses", "POST", payload); loadAddresses(); notice = "Address saved." }.onFailure { setError(it.message) } }
-                }, { id -> scope.launch { runCatching { api.request("/addresses/" + id, "DELETE"); loadAddresses() }.onFailure { setError(it.message) } })
+                }, { id -> scope.launch { runCatching { api.request("/addresses/" + id, "DELETE"); loadAddresses() }.onFailure { setError(it.message) } } })
                 role == "guest" && page == "Account" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                     Text("Sign in to manage your account", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Button(onClick = { authMode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
@@ -341,7 +341,7 @@ private fun GroceryApp(api: ApiClient) {
                     { id, amount -> scope.launch { runCatching { api.request("/owner/products/" + id + "/inventory", "POST", JSONObject().put("adjustment", amount).put("reason", "Stock adjustment from Android")); refreshPage(); notice = "Stock updated." }.onFailure { setError(it.message) } } })
                 role == "shop_owner" && page == "Orders" -> OwnerOrdersPage(rows,
                     { id, status -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/status", "PATCH", JSONObject().put("status", status)); refreshPage() }.onFailure { setError(it.message) } } },
-                    { id -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/cod-collection", "PATCH", JSONObject()); refreshPage(); notice = "COD collection recorded." }.onFailure { setError(it.message) } })
+                    { id -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/cod-collection", "PATCH", JSONObject()); refreshPage(); notice = "COD collection recorded." }.onFailure { setError(it.message) } } })
                 role == "shop_owner" && page == "Finance" -> DashboardPage("Quota & finances", dashboard)
                 role == "shop_owner" && page == "Profile" -> AccountPage(user!!, {}, { logout() }) { _, _ -> }
                 role == "delivery_boy" && page in listOf("Offers", "Deliveries") -> DeliveryPage(dashboard, page == "Offers",
