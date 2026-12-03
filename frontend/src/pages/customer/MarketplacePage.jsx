@@ -66,6 +66,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     postalCode: "",
   });
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [directCheckoutItem, setDirectCheckoutItem] = useState(null);
+  const [phoneLast4, setPhoneLast4] = useState('');
   const [checkoutError, setCheckoutError] = useState("");
   const [orderConfirmation, setOrderConfirmation] = useState(null);
   const [location, setLocation] = useState(readSavedLocation);
@@ -89,6 +91,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
+  useEffect(() => { if (!searchOpen) setSearch(''); }, [searchOpen]);
+
   const restoredLocationLoad = useRef(false);
   const geocodeQueue = useRef(Promise.resolve());
   const lastGeocodeRequestAt = useRef(0);
@@ -294,9 +298,20 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
     }
   }
 
+  const checkoutItems = directCheckoutItem
+    ? [{ ...directCheckoutItem.product, productId: directCheckoutItem.product.id || directCheckoutItem.product._id, quantity: directCheckoutItem.quantity, available: true }]
+    : cart.items;
+  const checkoutSubtotal = directCheckoutItem
+    ? Number((directCheckoutItem.product.price * directCheckoutItem.quantity).toFixed(2))
+    : cart.subtotal;
+
   async function placeOrder() {
     if (!selectedAddressId) {
       setCheckoutError("Please select or add a delivery address.");
+      return;
+    }
+    if (!/^\\d{4}$/.test(phoneLast4)) {
+      setCheckoutError('Enter the last four digits of your registered or delivery mobile number to confirm.');
       return;
     }
     setCheckoutError("");
@@ -308,12 +323,16 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           addressId: selectedAddressId,
           idempotencyKey: window.crypto.randomUUID(),
           paymentMethod: "cod",
+          phoneLast4,
+          ...(directCheckoutItem ? { items: [{ productId: directCheckoutItem.product.id || directCheckoutItem.product._id, shopId: directCheckoutItem.product.shopId, quantity: directCheckoutItem.quantity }] } : {}),
         },
         token,
       });
       setOrderConfirmation(result.data);
       setCheckoutOpen(false);
       setCartOpen(false);
+      setDirectCheckoutItem(null);
+      setPhoneLast4('');
       await refreshCart();
     } catch (requestError) {
       setCheckoutError(requestError.message);
@@ -330,8 +349,15 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   async function confirmQuickAdd(proceed) {
     if (!pendingProduct) return;
     try {
-      setCartActionError(""); await addItem(pendingProduct, pendingQuantity); setPendingProduct(null); setPendingQuantity(1);
-      if (proceed) { if (user) setCheckoutOpen(true); else setCartOpen(true); }
+      setCartActionError('');
+      if (proceed && user) {
+        setDirectCheckoutItem({ product: pendingProduct, quantity: pendingQuantity });
+        setCheckoutError(''); setPhoneLast4(''); setCheckoutOpen(true);
+      } else {
+        await addItem(pendingProduct, pendingQuantity);
+        if (proceed) setCartOpen(true);
+      }
+      setPendingProduct(null); setPendingQuantity(1);
     } catch (e) { setCartActionError(e.message); }
   }
 
@@ -571,7 +597,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
           }}
         >
           <section
-            className="market-modal market-cart-modal"
+            className="market-modal market-cart-modal market-cart-page-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="market-cart-title"
@@ -586,6 +612,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             </button>
             <span className="eyebrow">YOUR BASKET</span>
             <h2 id="market-cart-title">Shopping cart</h2>
+            <p className="market-cart-intro">Review your fresh picks, update quantities and confirm your delivery in one place.</p>
             {cartMessage && (
               <p className="market-error" role="status">
                 {cartMessage}
@@ -605,7 +632,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                       className="market-cart-item"
                       key={`${item.shopId || "shop"}:${item.productId || "product"}:${index}`}
                     >
-                      <div>
+                      <img className="market-cart-item-image" src={item.image?.url || item.imageUrl || '/product-placeholder.png'} alt={item.name} loading="lazy" />
+                      <div className="market-cart-item-copy">
                         <strong>{item.name}</strong>
                         <small>{item.shopName || "Local shop"}</small>
                         {item.available === false && (
@@ -661,10 +689,8 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                   <span>Current subtotal</span>
                   <strong>{money(cart.subtotal)}</strong>
                 </div>
-                <p className="market-cart-note">
-                  Prices and stock are refreshed from the server. Final checkout
-                  validation happens in the next phase.
-                </p>
+                <p className="market-cart-note">Prices and stock are refreshed from the server and checked again before the order is accepted.</p>
+                <button type="button" className="market-cart-continue" onClick={() => setCartOpen(false)}>← Continue shopping</button>
                 {user ? (
                   <button
                     type="button"
@@ -705,7 +731,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             <button
               type="button"
               className="market-modal-close"
-              onClick={() => setCheckoutOpen(false)}
+              onClick={() => { setCheckoutOpen(false); setDirectCheckoutItem(null); setPhoneLast4(''); }}
               aria-label="Close checkout"
             >
               <MarketplaceIcon name="close" size={19} />
@@ -716,7 +742,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               One checkout for{" "}
               {
                 new Set(
-                  cart.items
+                  checkoutItems
                     .filter((item) => item.available)
                     .map((item) => item.shopId),
                 ).size
@@ -905,10 +931,12 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               </section>
               </div>
             )}
+            <div className="market-checkout-items">{checkoutItems.map((item) => <div className="market-checkout-item" key={item.productId || item.id}><img src={item.image?.url || item.imageUrl || '/product-placeholder.png'} alt="" /><span>{item.name} × {item.quantity}</span><strong>{money(item.price * item.quantity)}</strong></div>)}</div>
             <div className="market-cart-total">
               <span>Order total · COD</span>
-              <strong>{money(cart.subtotal)}</strong>
+              <strong>{money(checkoutSubtotal)}</strong>
             </div>
+            <label className="market-phone-confirm">Confirm it's you · Enter the last 4 digits of your mobile number<input value={phoneLast4} onChange={(event) => setPhoneLast4(event.target.value.replace(/\\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" placeholder="••••" required /><small>We verify this on the server before creating your order.</small></label>
             <p className="market-cart-note">
               Cash on Delivery only. Pay each shop directly when its delivery
               arrives. No online grocery payment is collected by the platform.
@@ -919,8 +947,9 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               disabled={
                 checkoutBusy ||
                 !selectedAddressId ||
-                cart.items.length === 0 ||
-                cart.items.some((item) => item.available === false)
+                checkoutItems.length === 0 ||
+                checkoutItems.some((item) => item.available === false) ||
+                phoneLast4.length !== 4
               }
               onClick={placeOrder}
             >
@@ -964,7 +993,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             <button
               type="button"
               className="market-add-button"
-              onClick={() => setOrderConfirmation(null)}
+              onClick={() => { setOrderConfirmation(null); setDirectCheckoutItem(null); setPhoneLast4(''); }}
             >
               Continue shopping
             </button>
