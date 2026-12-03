@@ -233,3 +233,15 @@ git switch --track -c feature/separate-customer-staff-login origin/feature/separ
 # If the local branch already exists:
 # git switch feature/separate-customer-staff-login
 # git pull origin feature/separate-customer-staff-login
+
+
+# Phase 25 — customer cart, individual checkout, orders and profile refresh
+# Run from frontend/:
+npm run lint
+npm run build
+npm run dev
+# Verify search input clears whenever the search drawer closes.
+# Verify cart page images, quantity controls, subtotal, continue shopping and checkout footer.
+# Verify Home -> product -> Proceed to order checks out only that product/quantity and leaves the cart unchanged.
+# Verify customer Orders tab shows each parent order and each independent shop order, item images and status.
+# Verify Profile page, shared footer, and desktop/tablet/mobile layouts in light/dark themes.
