@@ -812,7 +812,11 @@ private fun DeliveryPage(data: JSONObject, offers: Boolean, presence: (Boolean) 
             Text(if (offers) "Nearby delivery offers" else "My deliveries", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Surface(color = Color.White, shape = RoundedCornerShape(13.dp)) {
                 Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(if (online) "You are online" else "You are offline", fontWeight = FontWeight.Bold, color = if (online) Green else Danger); Text("Location permission is required to receive offers.", color = Muted, fontSize = 9.sp) }
+                    Column(Modifier.weight(1f)) {
+                        Text(if (online) "You are online" else "You are offline", fontWeight = FontWeight.Bold, color = if (online) Green else Danger)
+                        Text("Location permission is required to receive offers.", color = Muted, fontSize = 9.sp)
+                        TextButton(onClick = { presence(true) }, contentPadding = PaddingValues(0.dp)) { Text("Refresh my location", fontSize = 10.sp) }
+                    }
                     Switch(online, presence)
                 }
             }
