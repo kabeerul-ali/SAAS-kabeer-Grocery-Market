@@ -359,7 +359,12 @@ private fun GroceryApp(api: ApiClient) {
                 role == "admin" && page == "Shops" -> ShopPage(rows,
                     { id -> scope.launch { runCatching { api.request("/admin/shops/" + id + "/approve", "PATCH", JSONObject()); refreshPage(); notice = "Shop approved." }.onFailure { setError(it.message) } } },
                     { id -> scope.launch { runCatching { api.request("/admin/shops/" + id + "/reject", "PATCH", JSONObject().put("reason", "Rejected by administrator")); refreshPage(); notice = "Shop rejected." }.onFailure { setError(it.message) } } })
-                role == "admin" && page == "Orders" -> RecordPage("All marketplace orders", rows)
+                role == "admin" && page == "Orders" -> AdminOrdersPage(rows) { id, status ->
+                    scope.launch { runCatching {
+                        api.request("/admin/orders/" + id + "/status", "PATCH", JSONObject().put("status", status))
+                        refreshPage(); notice = "Shop order status updated."
+                    }.onFailure { setError(it.message) } }
+                }
                 role == "admin" && page == "Users" -> UserPage(rows, roleFilter, { roleFilter = it }) { id, active ->
                     scope.launch { runCatching { api.request("/admin/users/" + id + "/status", "PATCH", JSONObject().put("isActive", active)); refreshPage(); notice = "Account status updated." }.onFailure { setError(it.message) } }
                 }
@@ -740,6 +745,36 @@ private fun UserPage(rows: List<JSONObject>, role: String, select: (String) -> U
         }
     }
 }
+@Composable
+private fun AdminOrdersPage(rows: List<JSONObject>, update: (String, String) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Text("Marketplace orders", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
+        if (rows.isEmpty()) item { EmptyState("No orders found.") }
+        items(rows, key = { it.s("id", it.s("_id")) }) { order ->
+            Card(shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(order.s("orderNumber", "Order"), fontWeight = FontWeight.Bold)
+                        Pill(order.s("status"))
+                    }
+                    Text("Customer: " + order.optJSONObject("customer")?.s("name"), color = Muted, fontSize = 10.sp)
+                    Text("Total " + rupees(order.optDouble("total")) + " • COD", color = Green, fontWeight = FontWeight.Bold)
+                    order.rows("shopOrders").forEach { child ->
+                        Divider()
+                        Text(child.s("shopName") + " • " + label(child.s("status")), fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                        Text("Owner: " + child.s("ownerName") + " • " + rupees(child.optDouble("subtotal")), color = Muted, fontSize = 10.sp)
+                        when (child.s("status")) {
+                            "pending" -> TextButton(onClick = { update(child.s("id"), "confirmed") }) { Text("Confirm shop order") }
+                            "confirmed" -> TextButton(onClick = { update(child.s("id"), "shipped") }) { Text("Mark shipped") }
+                            "shipped" -> Text("Delivery completion requires customer OTP from the assigned delivery partner.", color = Muted, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun RecordPage(title: String, rows: List<JSONObject>) {
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
