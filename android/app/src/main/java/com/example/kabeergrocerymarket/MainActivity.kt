@@ -148,7 +148,11 @@ private fun GroceryApp(api: ApiClient) {
     var dashboard by remember { mutableStateOf(JSONObject()) }
     var selectedAddress by remember { mutableStateOf("") }
     var last4 by remember { mutableStateOf("") }
-    var checkoutIdempotencyKey by remember { mutableStateOf(UUID.randomUUID().toString().replace("-", "")) }
+    var checkoutIdempotencyKey by remember {
+        mutableStateOf(guestPrefs.getString("checkout_key", null) ?: UUID.randomUUID().toString().replace("-", "").also {
+            guestPrefs.edit().putString("checkout_key", it).apply()
+        })
+    }
     var roleFilter by remember { mutableStateOf("customer") }
     var notifications by remember { mutableStateOf(emptyList<JSONObject>()) }
     var unreadCount by remember { mutableIntStateOf(0) }
@@ -416,7 +420,7 @@ private fun GroceryApp(api: ApiClient) {
                             api.request("/orders/checkout", "POST", JSONObject().put("addressId", selectedAddress)
                                 .put("idempotencyKey", checkoutIdempotencyKey)
                                 .put("paymentMethod", "cod").put("phoneLast4", last4))
-                            loadCart(); loadOrders(); checkoutIdempotencyKey = UUID.randomUUID().toString().replace("-", ""); notice = "COD order placed successfully."; navigate("Orders")
+                            loadCart(); loadOrders(); checkoutIdempotencyKey = UUID.randomUUID().toString().replace("-", ""); guestPrefs.edit().putString("checkout_key", checkoutIdempotencyKey).apply(); notice = "COD order placed successfully." navigate("Orders")
                         } catch (e: Exception) { setError(e.message) }
                         busy = false
                     }
