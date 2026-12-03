@@ -2,8 +2,11 @@ ANDROID COMMANDS
 Working directory: android/
 
 1. Open android/ in Android Studio and allow Gradle sync.
-2. Tests: .\gradlew.bat test
-3. Debug APK: .\gradlew.bat assembleDebug -PAPI_BASE_URL=https://saas-kabeer-grocery-market-1.onrender.com/api
-4. Release APK: .\gradlew.bat assembleRelease -PAPI_BASE_URL=https://saas-kabeer-grocery-market-1.onrender.com/api
+2. Run JVM unit tests:
+   .\gradlew.bat test
+3. Build debug APK:
+   .\gradlew.bat assembleDebug -PAPI_BASE_URL=https://saas-kabeer-grocery-market-1.onrender.com/api
+4. Install debug APK on a connected device:
+   .\gradlew.bat installDebug -PAPI_BASE_URL=https://saas-kabeer-grocery-market-1.onrender.com/api
 
-The production Render API URL is configured below; override only for another environment. Never commit signing keys or credentials.
+The production Render API base URL is the default in Gradle. Override only for another environment. The API URL and Razorpay Key ID are not secrets; Razorpay Key Secret and all backend credentials remain server-side. Never commit signing keys, passwords, or .env files.
