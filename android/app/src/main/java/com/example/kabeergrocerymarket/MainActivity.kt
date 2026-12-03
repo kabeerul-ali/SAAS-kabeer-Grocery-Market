@@ -375,6 +375,7 @@ private fun GroceryApp(api: ApiClient) {
                         val count = cartItems.sumOf { it.optInt("quantity") } + guestMap().values.sum()
                         BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) { Icon(Icons.Outlined.ShoppingBag, "Basket", tint = Green) }
                     }
+                    IconButton(onClick = { logout() }) { Icon(Icons.Outlined.Logout, "Sign out", tint = Green) }
                     IconButton(onClick = { scope.launch { loading = true; runCatching { refreshPage() }.onFailure { setError(it.message) }; loading = false } }) { Icon(Icons.Outlined.Refresh, "Refresh", tint = Green) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
