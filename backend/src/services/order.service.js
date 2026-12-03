@@ -143,15 +143,16 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
       if (order) {
         order.checkoutIdempotencyKeys = [...(order.checkoutIdempotencyKeys || []), idempotencyKey];
       } else {
-        const orderNumber = `FL-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+        const newOrderNumber = `FL-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
         [order] = await Order.create([{
-          orderNumber, customer: customerId, idempotencyKey,
+          orderNumber: newOrderNumber, customer: customerId, idempotencyKey,
           deliveryAddress: snapshot, paymentMethod: 'cod',
           status: 'pending', paymentStatus: 'pending',
           subtotalPaise: 0, deliveryFeePaise: 0, totalPaise: 0, shopOrderCount: groups.length,
         }], { session });
       }
       createdOrderId = order._id;
+      const orderNumber = order.orderNumber;
 
       for (const group of groups) {
         const shop = group.shop;
