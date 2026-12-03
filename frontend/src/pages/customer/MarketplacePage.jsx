@@ -621,8 +621,9 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
             {cartLoading ? (
               <p>Updating cart…</p>
             ) : cart.items.length === 0 ? (
-              <div className="market-empty">
-                Your cart is empty. Add something fresh from a nearby shop.
+              <div className="market-empty market-cart-empty">
+                <p>Your cart is empty. Add something fresh from a nearby shop.</p>
+                <button type="button" className="market-cart-continue" onClick={() => setCartOpen(false)}>← Continue shopping</button>
               </div>
             ) : (
               <>
