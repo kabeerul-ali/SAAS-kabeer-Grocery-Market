@@ -252,6 +252,7 @@ private fun GroceryApp(api: ApiClient) {
                 "Overview" -> dashboard = api.request("/admin/overview").payload()
                 "Shops" -> rows = api.request("/admin/shops?status=pending_approval&limit=50").listData()
                 "Orders" -> rows = api.request("/admin/orders?limit=50").listData()
+                "Products" -> rows = api.request("/admin/products?limit=50").listData()
                 "Users" -> rows = api.request("/admin/users?role=" + roleFilter + "&limit=50").listData()
                 "Reports" -> dashboard = api.request("/admin/reports?days=30").payload()
             }
@@ -502,7 +503,10 @@ private fun GroceryApp(api: ApiClient) {
                 role == "admin" && page == "Users" -> UserPage(rows, roleFilter, { roleFilter = it }) { id, active ->
                     scope.launch { runCatching { api.request("/admin/users/" + id + "/status", "PATCH", JSONObject().put("isActive", active)); refreshPage(); notice = "Account status updated." }.onFailure { setError(it.message) } }
                 }
-                role == "admin" && page == "Reports" -> DashboardPage("Marketplace reports", dashboard)
+                role == "admin" && page == "Products" -> AdminProductsPage(rows, { navigate("Reports") }) { id, active ->
+                    scope.launch { runCatching { api.request("/admin/products/" + id + "/status", "PATCH", JSONObject().put("isActive", !active)); refreshPage(); notice = "Product visibility updated." }.onFailure { setError(it.message) } }
+                }
+                role == "admin" && page == "Reports" -> AdminReportsPage(dashboard) { navigate("Products") }
                 page == "Notifications" -> NotificationPage(notifications, unreadCount,
                     { id -> scope.launch { runCatching { api.request("/notifications/" + id + "/read", "PATCH", JSONObject()); refreshPage() }.onFailure { setError(it.message) } } },
                     { scope.launch { runCatching { api.request("/notifications/read-all", "PATCH", JSONObject()); refreshPage(); notice = "All notifications marked as read." }.onFailure { setError(it.message) } } })
@@ -999,6 +1003,41 @@ private fun UserPage(rows: List<JSONObject>, role: String, select: (String) -> U
         }
     }
 }
+@Composable
+private fun AdminReportsPage(data: JSONObject, manageProducts: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Platform reports", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = manageProducts) { Text("Manage products") }
+        }
+        DashboardPage("Marketplace reports", data)
+    }
+}
+
+@Composable
+private fun AdminProductsPage(rows: List<JSONObject>, back: () -> Unit, toggle: (String, Boolean) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Platform products", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                TextButton(onClick = back) { Text("Back to reports") }
+            }
+        }
+        if (rows.isEmpty()) item { EmptyState("No products found.") }
+        items(rows, key = { it.s("id", it.s("_id")) }) { product ->
+            val id = product.s("id", product.s("_id"))
+            Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(product.s("name"), fontWeight = FontWeight.Bold)
+                    Text(product.s("shopName", "Shop") + " • " + rupees(product.optDouble("price")), color = Muted, fontSize = 10.sp)
+                    Text(if (product.optBoolean("isActive")) "Visible" else "Hidden", color = Green, fontSize = 9.sp)
+                }
+                Switch(product.optBoolean("isActive"), { toggle(id, product.optBoolean("isActive")) })
+            }
+        }
+    }
+}
+
 @Composable
 private fun AdminOrdersPage(rows: List<JSONObject>, update: (String, String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
