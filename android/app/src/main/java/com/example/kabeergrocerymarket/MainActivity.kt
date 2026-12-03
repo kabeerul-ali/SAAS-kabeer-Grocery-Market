@@ -91,6 +91,9 @@ private fun GroceryApp(api: ApiClient) {
     val guestPrefs = remember { context.getSharedPreferences("kaber_guest_cart", Context.MODE_PRIVATE) }
     var user by remember { mutableStateOf<JSONObject?>(null) }
     var productImageBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var customerLat by remember { mutableStateOf<Double?>(null) }
+    var customerLng by remember { mutableStateOf<Double?>(null) }
+    var locationLabel by remember { mutableStateOf("Choose delivery location") }
     var boot by remember { mutableStateOf(api.token != null) }
     var page by remember { mutableStateOf("Home") }
     var staff by remember { mutableStateOf(false) }
@@ -126,6 +129,15 @@ private fun GroceryApp(api: ApiClient) {
         else { error = "Location permission is needed to receive nearby delivery offers."; notice = null }
     }
 
+    val customerLocationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants.values.any { it }) {
+            val location = lastKnownAndroidLocation(context)
+            if (location != null) {
+                customerLat = location.latitude; customerLng = location.longitude; locationLabel = "Using your current location"
+                scope.launch { runCatching { loadCatalog() }.onFailure { error = it.message; notice = null } }
+            } else { error = "Turn on device location and try again."; notice = null }
+        } else { error = "Location permission was denied. You can still browse all active stores."; notice = null }
+    }
     val productImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         productImageBytes = uri?.let { selected -> runCatching { context.contentResolver.openInputStream(selected)?.use { stream -> stream.readBytes() } }.getOrNull() }
         if (productImageBytes == null) { error = "Could not read the selected image."; notice = null }
@@ -143,7 +155,8 @@ private fun GroceryApp(api: ApiClient) {
         guestPrefs.edit().putString("items", guestJson).apply()
     }
     suspend fun loadCatalog() {
-        val d = api.request("/products?limit=100", authenticated = false).payload()
+        val locationQuery = if (customerLat != null && customerLng != null) "?lat=" + customerLat + "&lng=" + customerLng + "&limit=100" else "?limit=100"
+        val d = api.request("/products" + locationQuery, authenticated = false).payload()
         products = d.rows("products")
         categories = api.request("/products/categories", authenticated = false).listData()
     }
@@ -196,6 +209,10 @@ private fun GroceryApp(api: ApiClient) {
 
     LaunchedEffect(Unit) {
         if (api.token != null) runCatching { user = api.currentUser() }.onFailure { api.clearSession() }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            lastKnownAndroidLocation(context)?.let { customerLat = it.latitude; customerLng = it.longitude; locationLabel = "Using your current location" }
+        }
         boot = false
         runCatching { loadCatalog() }.onFailure { setError(it.message) }
         if (user?.s("role") == "customer") runCatching { mergeGuest(); loadCart() }
@@ -273,6 +290,18 @@ private fun GroceryApp(api: ApiClient) {
             TopAppBar(
                 title = { Column { Text("KABER GROCERY", fontSize = 9.sp, color = Green, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold); Text(page, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) } },
                 actions = {
+                    if (role == "customer" || role == "guest") IconButton(onClick = {
+                        val hasLocation = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (!hasLocation) customerLocationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                        else {
+                            val location = lastKnownAndroidLocation(context)
+                            if (location != null) {
+                                customerLat = location.latitude; customerLng = location.longitude; locationLabel = "Using your current location"
+                                scope.launch { runCatching { loadCatalog() }.onFailure { setError(it.message) } }
+                            } else setError("Turn on device location and try again.")
+                        }
+                    }) { Icon(Icons.Outlined.MyLocation, "Set delivery location", tint = Green) }
                     if (role == "customer" || role == "guest") IconButton(onClick = { navigate("Cart") }) {
                         val count = cartItems.sumOf { it.optInt("quantity") } + guestMap().values.sum()
                         BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) { Icon(Icons.Outlined.ShoppingBag, "Basket", tint = Green) }
@@ -304,7 +333,7 @@ private fun GroceryApp(api: ApiClient) {
             notice?.let { Banner(it, false) { notice = null } }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Green)
             when {
-                (role == "customer" || role == "guest") && page == "Home" -> CustomerHome(products, categories, search, category,
+                (role == "customer" || role == "guest") && page == "Home" -> CustomerHome(products, categories, search, category, locationLabel,
                     { search = it }, { category = it; navigate("Categories") },
                     { p -> scope.launch { runCatching { addProduct(p) }.onFailure { setError(it.message) } } })
                 (role == "customer" || role == "guest") && page == "Categories" -> CategoryPage(categories, products, category, { category = it },
@@ -466,13 +495,13 @@ private fun Field(value: String, onChange: (String) -> Unit, title: String, pass
 }
 
 @Composable
-private fun CustomerHome(products: List<JSONObject>, categories: List<JSONObject>, search: String, selected: String,
+private fun CustomerHome(products: List<JSONObject>, categories: List<JSONObject>, search: String, selected: String, locationLabel: String,
     onSearch: (String) -> Unit, onCategory: (String) -> Unit, onAdd: (JSONObject) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Column(Modifier.fillMaxWidth().background(Color.White).padding(15.dp)) {
             Text("GOOD FOOD • GOOD MOOD", color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             Text("Fresh picks from local shops", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Your neighbourhood grocery marketplace", color = Muted, fontSize = 11.sp)
+            Text(locationLabel, color = Green, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         } }
         item { OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), placeholder = { Text("Search fruits, milk, atta...") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, singleLine = true, shape = RoundedCornerShape(14.dp)) }
         item { Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(21.dp)).background(Brush.linearGradient(listOf(DeepGreen, Green, Color(0xFF6A9E4D)))).padding(19.dp)) {
@@ -965,6 +994,17 @@ private fun EmptyState(text: String) {
     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("🧺", fontSize = 32.sp); Text(text, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
     }
+}
+private fun lastKnownAndroidLocation(context: Context): android.location.Location? {
+    val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    if (!fine && !coarse) return null
+    return try {
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+            .maxByOrNull { it.time }
+    } catch (_: SecurityException) { null }
 }
 private fun setDeliveryPresence(context: Context, api: ApiClient, online: Boolean, scope: kotlinx.coroutines.CoroutineScope, error: (String?) -> Unit, success: (String) -> Unit) {
     if (!online) {
