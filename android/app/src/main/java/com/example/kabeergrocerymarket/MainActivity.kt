@@ -121,8 +121,8 @@ private fun GroceryApp(api: ApiClient) {
     var deliveryOrderId by remember { mutableStateOf("") }
     var showOtpDialog by remember { mutableStateOf(false) }
     val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        if (grants.values.any { it }) setDeliveryPresence(context, api, true, scope, { setError(it) }, { notice = it })
-        else setError("Location permission is needed to receive nearby delivery offers.")
+        if (grants.values.any { it }) setDeliveryPresence(context, api, true, scope, { error = it; notice = null }, { notice = it })
+        else { error = "Location permission is needed to receive nearby delivery offers."; notice = null }
     }
 
     fun setError(value: String?) { error = value; if (value != null) notice = null }
