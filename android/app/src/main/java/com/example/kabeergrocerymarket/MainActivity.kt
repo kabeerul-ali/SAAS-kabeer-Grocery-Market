@@ -175,7 +175,7 @@ private fun GroceryApp(api: ApiClient) {
                 "Addresses" -> loadAddresses()
             }
             "shop_owner" -> when (page) {
-                "Overview" -> dashboard = api.request("/owner/shop").payload()
+                "Overview", "Profile" -> dashboard = api.request("/owner/shop").payload()
                 "Products" -> rows = api.request("/owner/products?limit=50").payload().rows("products")
                 "Orders" -> rows = api.request("/owner/orders?limit=50").listData()
                 "Finance" -> dashboard = api.request("/owner/quota").payload()
@@ -362,7 +362,10 @@ private fun GroceryApp(api: ApiClient) {
                     { id, status -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/status", "PATCH", JSONObject().put("status", status)); refreshPage() }.onFailure { setError(it.message) } } },
                     { id -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/cod-collection", "PATCH", JSONObject()); refreshPage(); notice = "COD collection recorded." }.onFailure { setError(it.message) } } })
                 role == "shop_owner" && page == "Finance" -> DashboardPage("Quota & finances", dashboard)
-                role == "shop_owner" && page == "Profile" -> AccountPage(user!!, {}, { logout() }) { _, _ -> }
+                role == "shop_owner" && page == "Profile" -> OwnerProfilePage(dashboard.optJSONObject("shop") ?: JSONObject(),
+                    { payload -> scope.launch { runCatching { api.request("/owner/shop", "PATCH", payload); refreshPage(); notice = "Shop profile updated." }.onFailure { setError(it.message) } } },
+                    { accepting -> scope.launch { runCatching { api.request("/owner/shop/order-acceptance", "PATCH", JSONObject().put("isAcceptingOrders", accepting)); refreshPage(); notice = "Order acceptance updated." }.onFailure { setError(it.message) } } },
+                    { logout() })
                 role == "delivery_boy" && page in listOf("Offers", "Deliveries") -> DeliveryPage(dashboard, page == "Offers",
                     { online ->
                         if (online && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
@@ -373,7 +376,9 @@ private fun GroceryApp(api: ApiClient) {
                     { id -> scope.launch { runCatching { api.request("/delivery/offers/" + id + "/accept", "POST", JSONObject()); refreshPage(); notice = "Delivery accepted." }.onFailure { setError(it.message) } } },
                     { id -> deliveryOrderId = id; showOtpDialog = true })
                 role == "delivery_boy" && page == "History" -> RecordPage("Completed deliveries", rows)
-                role == "delivery_boy" && page == "Profile" -> AccountPage(user!!, {}, { logout() }) { _, _ -> }
+                role == "delivery_boy" && page == "Profile" -> AccountPage(user!!, {}, { logout() }, { current, next ->
+                    scope.launch { runCatching { api.request("/delivery/password", "PATCH", JSONObject().put("currentPassword", current).put("newPassword", next)); notice = "Password updated." }.onFailure { setError(it.message) } }
+                })
                 role == "admin" && page == "Overview" -> DashboardPage("Marketplace overview", dashboard)
                 role == "admin" && page == "Shops" -> ShopPage(rows,
                     { id -> scope.launch { runCatching { api.request("/admin/shops/" + id + "/approve", "PATCH", JSONObject()); refreshPage(); notice = "Shop approved." }.onFailure { setError(it.message) } } },
@@ -878,7 +883,43 @@ private fun RecordPage(title: String, rows: List<JSONObject>) {
     }
 }
 @Composable
-private fun AccountPage(user: JSONObject, addresses: () -> Unit, logout: () -> Unit, passwordChange: (String, String) -> Unit) {
+private fun OwnerProfilePage(shop: JSONObject, save: (JSONObject) -> Unit, acceptance: (Boolean) -> Unit, logout: () -> Unit) {
+    var name by remember(shop.s("name")) { mutableStateOf(shop.s("name")) }
+    var address by remember(shop.s("address")) { mutableStateOf(shop.s("address")) }
+    var ownerName by remember(shop.s("ownerName")) { mutableStateOf(shop.s("ownerName")) }
+    var ownerPhone by remember(shop.s("ownerPhone")) { mutableStateOf(shop.s("ownerPhone")) }
+    var gst by remember(shop.s("gstNumber")) { mutableStateOf(shop.s("gstNumber")) }
+    val canAccept = shop.optBoolean("isAcceptingOrders")
+    Column(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text("Shop profile", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Keep your store information up to date.", color = Muted, fontSize = 10.sp)
+        Surface(color = Color.White, shape = RoundedCornerShape(15.dp)) {
+            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Store status: " + label(shop.s("registrationStatus")), color = Green, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text("Accepting new orders", fontWeight = FontWeight.SemiBold); Text("Switch off when your store is temporarily unavailable.", color = Muted, fontSize = 9.sp) }
+                    Switch(canAccept, acceptance)
+                }
+            }
+        }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            item {
+                Field(name, { name = it }, "Shop name")
+                Field(address, { address = it }, "Shop address")
+                Field(ownerName, { ownerName = it }, "Owner name")
+                Field(ownerPhone, { ownerPhone = it }, "Owner phone")
+                Field(gst, { gst = it }, "GST number (optional)")
+                Button(onClick = { save(JSONObject().put("name", name).put("address", address).put("ownerName", ownerName).put("ownerPhone", ownerPhone).put("gstNumber", gst)) },
+                    enabled = name.length >= 2 && address.length >= 8 && ownerName.length >= 2 && ownerPhone.length >= 7,
+                    modifier = Modifier.fillMaxWidth()) { Text("Save shop profile") }
+            }
+        }
+        OutlinedButton(onClick = logout, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Logout, null); Text("Sign out") }
+    }
+}
+
+@Composable
+private fun AccountPage(user: JSONObject, addresses: () -> Unit, logout: () -> Unit, passwordChange: (String, String) -> Unit, showPassword: Boolean = true) {
     var current by remember { mutableStateOf("") }; var next by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("Your account", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
@@ -888,10 +929,12 @@ private fun AccountPage(user: JSONObject, addresses: () -> Unit, logout: () -> U
             Text(user.s("email"), color = Muted, fontSize = 10.sp); Text(label(user.s("role")), color = Green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         } }
         if (user.s("role") == "customer") OutlinedButton(onClick = addresses, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.LocationOn, null); Text("Delivery addresses") }
-        Text("Change password", fontWeight = FontWeight.Bold)
-        Field(current, { current = it }, "Current password", password = true)
-        Field(next, { next = it }, "New password (8+ characters)", password = true)
-        Button(onClick = { passwordChange(current, next); current = ""; next = "" }, enabled = current.isNotBlank() && next.length >= 8, modifier = Modifier.fillMaxWidth()) { Text("Update password") }
+        if (showPassword) {
+            Text("Change password", fontWeight = FontWeight.Bold)
+            Field(current, { current = it }, "Current password", password = true)
+            Field(next, { next = it }, "New password (8+ characters)", password = true)
+            Button(onClick = { passwordChange(current, next); current = ""; next = "" }, enabled = current.isNotBlank() && next.length >= 8, modifier = Modifier.fillMaxWidth()) { Text("Update password") }
+        }
         Spacer(Modifier.weight(1f))
         OutlinedButton(onClick = logout, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Logout, null); Text("Sign out") }
     }
