@@ -4,7 +4,7 @@ const orderSchema = new mongoose.Schema({
   orderNumber: { type: String, required: true, unique: true, index: true },
   customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   idempotencyKey: { type: String, required: true },
-  checkoutIdempotencyKeys: { type: [String], default: [] },
+  checkoutIdempotencyKeys: { type: [String], default: undefined },
   deliveryAddress: {
     label: String, recipientName: String, phone: String, line1: String,
     line2: String, landmark: String, city: String, state: String, postalCode: String,
