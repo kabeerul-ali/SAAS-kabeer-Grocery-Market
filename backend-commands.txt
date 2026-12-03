@@ -61,16 +61,6 @@ npm run admin:create
 # GET /api/products?lat=28.6139&lng=77.2090&search=apple&category=<categoryId>&sort=price_asc
 # Search radius is configured by SHOP_SEARCH_RADIUS_KM (default 5 km).
 
-# Faridabad Sector 89 demo seed (development only; never run in production)
-# Creates/updates 5 approved demo shops and 30 sample grocery products.
-# All demo shop owners use the same password from SEED_OWNER_PASSWORD.
-# Set SEED_OWNER_PASSWORD in backend/.env (default: Demo@12345-ChangeMe).
-# Run from backend/:
-npm run seed:faridabad
-# Demo owner emails: shop1@freshlocal.test ... shop5@freshlocal.test
-# Demo product images are public Unsplash URLs; no Cloudinary upload is required.
-# Prices are indicative test data, not live market quotes.
-
 # Phase 7: customer cart (run backend commands from backend/)
 # GET    /api/cart (customer Bearer token)
 # POST   /api/cart/items  JSON: { "productId":"<id>", "shopId":"<id>", "quantity":1 }
@@ -183,20 +173,9 @@ npm start
 # TRUST_PROXY=1 only behind exactly one trusted reverse proxy, and a strong unique JWT_SECRET.
 # Production also requires MongoDB, Razorpay keys/webhook secret, Cloudinary and SMTP settings.
 # MongoDB must be a replica set or sharded cluster for checkout/review/order transactions.
-# Never run npm run seed:faridabad in production.
 # Generate a JWT secret locally (do not paste it into chat or commit it):
 # node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
 
-
-# Three Faridabad test shops (additive only; run this one-off script from repository root)
-# The script loads backend/.env, creates three test owners and 58 sample products,
-# preserves all existing customers/orders/admins/shops/products, and is idempotent.
-# It requires the explicit --confirm-demo-seed safety flag and refuses production-looking DB names.
-# Important: test registration-payment records are marked FAILED; shops remain pending approval.
-# From repository root (not backend/):
-# node .\\seed-demo-shops.js --confirm-demo-seed
-# Owner emails: managerkabeerulali@gmail.com, alifruitshop4u@gmail.com, alibhaikabirulali@gmail.com
-# Test password for all three: mmmmmmmmmmmm
 
 # UI polish catalog validation fix (run from backend/)
 # npm test
@@ -242,22 +221,6 @@ npm run dev
 # Location is shared only while online; browser sends updates after 100 m or 60 seconds.
 # Offers expire after 90 seconds by default; location is considered stale after 120 seconds.
 # MongoDB replica-set/sharded cluster is required for atomic first-accept and OTP completion.
-
-# Local delivery partner test account (development only; run from backend/)
-# Add these values to backend/.env (never commit the real password):
-# SEED_DELIVERY_BOY_NAME=Demo Delivery Partner
-# SEED_DELIVERY_BOY_EMAIL=delivery_boy@gmail.com
-# SEED_DELIVERY_BOY_PASSWORD=<set-your-local-test-password>
-# The seed allows only delivery_boy@gmail.com or delivery_boy2@gmail.com.
-# To seed the second partner, set these values in backend/.env:
-# SEED_DELIVERY_BOY_NAME=Demo Delivery Partner 2
-# SEED_DELIVERY_BOY_EMAIL=delivery_boy2@gmail.com
-# SEED_DELIVERY_BOY_PASSWORD=<your-local-password-at-least-8-characters>
-# The seed refuses production mode/production-looking DB names and non-delivery roles.
-# It creates the account or refreshes its password and invalidates existing sessions.
-npm run seed:delivery-boy
-# Sign in through the normal login screen with the email/password configured above.
-# This demo password is intentionally local-only; replace it before any shared deployment.
 
 # Phase 20 — delivery offer reliability (run git commands from repository root):
 # git fetch origin
