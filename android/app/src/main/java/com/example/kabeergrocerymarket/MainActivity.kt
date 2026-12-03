@@ -335,7 +335,7 @@ private fun GroceryApp(api: ApiClient) {
                     { id -> scope.launch { runCatching { api.request("/owner/products/" + id, "DELETE"); refreshPage(); notice = "Product deactivated." }.onFailure { setError(it.message) } } },
                     { id, amount -> scope.launch { runCatching { api.request("/owner/products/" + id + "/inventory", "POST", JSONObject().put("adjustment", amount).put("reason", "Stock adjustment from Android")); refreshPage(); notice = "Stock updated." }.onFailure { setError(it.message) } } })
                 role == "shop_owner" && page == "Orders" -> OwnerOrdersPage(rows,
-                    { id, status -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/status", "PATCH", JSONObject().put("status", status)); refreshPage() }.onFailure { setError(it.message) } },
+                    { id, status -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/status", "PATCH", JSONObject().put("status", status)); refreshPage() }.onFailure { setError(it.message) } } },
                     { id -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/cod-collection", "PATCH", JSONObject()); refreshPage(); notice = "COD collection recorded." }.onFailure { setError(it.message) } })
                 role == "shop_owner" && page == "Finance" -> DashboardPage("Quota & finances", dashboard)
                 role == "shop_owner" && page == "Profile" -> AccountPage(user!!, {}, { logout() }) { _, _ -> }
@@ -411,13 +411,13 @@ private fun AuthPage(mode: String, staff: Boolean, email: String, password: Stri
                     "forgot" -> email.contains("@")
                     "reset" -> otp.length == 6 && next.length >= 8
                     else -> email.contains("@") && password.isNotBlank()
-                }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(13.dp)) {
+                }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(13.dp)) {
                     if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White) else Text(when (mode) { "register" -> "Send verification code"; "verify" -> "Verify & create account"; "forgot" -> "Send reset code"; "reset" -> "Update password"; else -> "Sign in" })
                 }
                 if (mode == "login") {
-                    TextButton(onClick = { setMode("forgot") }, Modifier.align(Alignment.End)) { Text("Forgot password?") }
-                    TextButton(onClick = { setMode("register") }, Modifier.fillMaxWidth()) { Text("New customer? Create account") }
-                } else TextButton(onClick = { setMode("login") }, Modifier.fillMaxWidth()) { Text("Back to sign in") }
+                    TextButton(onClick = { setMode("forgot") }, modifier = Modifier.align(Alignment.End)) { Text("Forgot password?") }
+                    TextButton(onClick = { setMode("register") }, modifier = Modifier.fillMaxWidth()) { Text("New customer? Create account") }
+                } else TextButton(onClick = { setMode("login") }, modifier = Modifier.fillMaxWidth()) { Text("Back to sign in") }
             }
         }
     }
