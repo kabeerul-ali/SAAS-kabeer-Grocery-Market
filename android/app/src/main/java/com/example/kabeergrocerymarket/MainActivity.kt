@@ -2,6 +2,8 @@ package com.example.kabeergrocerymarket
 
 import android.Manifest
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.location.LocationManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -42,6 +44,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import java.io.ByteArrayOutputStream
 
 private val Green = Color(0xFF176B45)
 private val DeepGreen = Color(0xFF104A32)
@@ -169,7 +172,20 @@ private fun GroceryApp(api: ApiClient) {
         } else { error = "Location permission was denied. You can still browse all active stores."; notice = null }
     }
     val productImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        productImageBytes = uri?.let { selected -> runCatching { context.contentResolver.openInputStream(selected)?.use { stream -> stream.readBytes() } }.getOrNull() }
+        productImageBytes = uri?.let { selected -> runCatching {
+            val original = context.contentResolver.openInputStream(selected)?.use { it.readBytes() } ?: return@runCatching null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(original, 0, original.size, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
+            val bitmap = BitmapFactory.decodeByteArray(original, 0, original.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: return@runCatching null
+            ByteArrayOutputStream().use { output ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 84, output)
+                bitmap.recycle()
+                output.toByteArray()
+            }
+        }.getOrNull() }
         if (productImageBytes == null) { error = "Could not read the selected image."; notice = null }
         else notice = "Product image selected."
     }
