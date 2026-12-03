@@ -116,17 +116,22 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
       const subtotalPaise = groups.reduce((sum, group) => sum + group.subtotalPaise, 0);
       const snapshot = addressSnapshot(address);
       const pendingMatches = [];
+      let ambiguousPendingMatch = false;
       for (const group of groups) {
-        const match = await ShopOrder.findOne({
+        const matches = await ShopOrder.find({
           customer: customerId, shop: group.shop._id, status: 'pending',
-          'deliveryAddress.phone': snapshot.phone, 'deliveryAddress.line1': snapshot.line1,
-          'deliveryAddress.line2': snapshot.line2 || '', 'deliveryAddress.city': snapshot.city,
-          'deliveryAddress.state': snapshot.state, 'deliveryAddress.postalCode': snapshot.postalCode,
-        }).sort({ createdAt: -1 }).session(session);
-        if (match) pendingMatches.push(match);
+          'deliveryAddress.phone': snapshot.phone, 'deliveryAddress.recipientName': snapshot.recipientName,
+          'deliveryAddress.line1': snapshot.line1,
+          'deliveryAddress.line2': { $in: [snapshot.line2 || '', null] },
+          'deliveryAddress.landmark': { $in: [snapshot.landmark || '', null] },
+          'deliveryAddress.city': snapshot.city, 'deliveryAddress.state': snapshot.state,
+          'deliveryAddress.postalCode': snapshot.postalCode,
+        }).sort({ createdAt: -1 }).limit(2).session(session);
+        if (matches.length === 1) pendingMatches.push(matches[0]);
+        else if (matches.length > 1) ambiguousPendingMatch = true;
       }
       const matchingOrderIds = [...new Set(pendingMatches.map((entry) => String(entry.order)))];
-      let order = matchingOrderIds.length === 1
+      let order = !ambiguousPendingMatch && matchingOrderIds.length === 1
         ? await Order.findOne({ _id: matchingOrderIds[0], customer: customerId, status: 'pending' }).session(session)
         : null;
       if (order) {
@@ -142,7 +147,7 @@ async function checkout(customerId, { addressId, idempotencyKey, paymentMethod, 
           orderNumber, customer: customerId, idempotencyKey,
           deliveryAddress: snapshot, paymentMethod: 'cod',
           status: 'pending', paymentStatus: 'pending',
-          subtotalPaise: 0, deliveryFeePaise: 0, totalPaise: 0, shopOrderCount: 0,
+          subtotalPaise: 0, deliveryFeePaise: 0, totalPaise: 0, shopOrderCount: groups.length,
         }], { session });
       }
       createdOrderId = order._id;
