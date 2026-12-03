@@ -267,7 +267,7 @@ private fun GroceryApp(api: ApiClient) {
             TopAppBar(
                 title = { Column { Text("KABER GROCERY", fontSize = 9.sp, color = Green, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold); Text(page, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold) } },
                 actions = {
-                    if (role == "customer") IconButton(onClick = { navigate("Cart") }) {
+                    if (role == "customer" || role == "guest") IconButton(onClick = { navigate("Cart") }) {
                         val count = cartItems.sumOf { it.optInt("quantity") } + guestMap().values.sum()
                         BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) { Icon(Icons.Outlined.ShoppingBag, "Basket", tint = Green) }
                     }
@@ -298,14 +298,15 @@ private fun GroceryApp(api: ApiClient) {
             notice?.let { Banner(it, false) { notice = null } }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Green)
             when {
-                role == "customer" && page == "Home" -> CustomerHome(products, categories, search, category,
+                (role == "customer" || role == "guest") && page == "Home" -> CustomerHome(products, categories, search, category,
                     { search = it }, { category = it; navigate("Categories") },
                     { p -> scope.launch { runCatching { addProduct(p) }.onFailure { setError(it.message) } } })
-                role == "customer" && page == "Categories" -> CategoryPage(categories, products, category, { category = it },
+                (role == "customer" || role == "guest") && page == "Categories" -> CategoryPage(categories, products, category, { category = it },
                     { p -> scope.launch { runCatching { addProduct(p) }.onFailure { setError(it.message) } } })
-                role == "customer" && page == "Cart" -> CartPage(cartItems, guestMap(), products,
+                (role == "customer" || role == "guest") && page == "Cart" -> CartPage(cartItems, guestMap(), products,
                     { navigate("Home") }, { id, qty -> scope.launch { runCatching { changeQuantity(id, qty) }.onFailure { setError(it.message) } } }) {
-                    scope.launch { runCatching { loadAddresses(); navigate("Checkout") }.onFailure { setError(it.message) } }
+                    if (user == null) { authMode = "login"; setError(null) }
+                    else scope.launch { runCatching { loadAddresses(); navigate("Checkout") }.onFailure { setError(it.message) } }
                 }
                 role == "customer" && page == "Checkout" -> CheckoutPage(addresses, selectedAddress, last4,
                     { selectedAddress = it }, { last4 = it }, { navigate("Addresses") }, busy) {
@@ -326,6 +327,10 @@ private fun GroceryApp(api: ApiClient) {
                 role == "customer" && page == "Addresses" -> AddressPage(addresses, { navigate("Checkout") }, { payload ->
                     scope.launch { runCatching { api.request("/addresses", "POST", payload); loadAddresses(); notice = "Address saved." }.onFailure { setError(it.message) } }
                 }, { id -> scope.launch { runCatching { api.request("/addresses/" + id, "DELETE"); loadAddresses() }.onFailure { setError(it.message) } })
+                role == "guest" && page == "Account" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+                    Text("Sign in to manage your account", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Button(onClick = { authMode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
+                }
                 role == "customer" && page == "Account" -> AccountPage(user!!, { navigate("Addresses") }, { logout() }) { current, next ->
                     scope.launch { runCatching { api.request("/customer/password", "PATCH", JSONObject().put("currentPassword", current).put("newPassword", next)); notice = "Password updated." }.onFailure { setError(it.message) } }
                 }
