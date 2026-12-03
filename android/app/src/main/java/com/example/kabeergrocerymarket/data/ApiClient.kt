@@ -71,8 +71,8 @@ class ApiClient(context: Context) {
         val url = URL(BuildConfig.API_BASE_URL.trimEnd('/') + "/" + path.trimStart('/'))
         val connection = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = method
-            connectTimeout = 18000
-            readTimeout = 25000
+            connectTimeout = 45000
+            readTimeout = 60000
             useCaches = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("X-Client-Platform", "android")
