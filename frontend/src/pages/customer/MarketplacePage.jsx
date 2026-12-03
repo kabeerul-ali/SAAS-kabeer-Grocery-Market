@@ -310,7 +310,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
       setCheckoutError("Please select or add a delivery address.");
       return;
     }
-    if (!/^\\d{4}$/.test(phoneLast4)) {
+    if (!/^\d{4}$/.test(phoneLast4)) {
       setCheckoutError('Enter the last four digits of your registered or delivery mobile number to confirm.');
       return;
     }
@@ -939,7 +939,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
               <span>Order total · COD</span>
               <strong>{money(checkoutSubtotal)}</strong>
             </div>
-            <label className="market-phone-confirm">Confirm it's you · Enter the last 4 digits of your mobile number<input value={phoneLast4} onChange={(event) => setPhoneLast4(event.target.value.replace(/\\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" placeholder="••••" required /><small>We verify this on the server before creating your order.</small></label>
+            <label className="market-phone-confirm">Confirm it's you · Enter the last 4 digits of your mobile number<input value={phoneLast4} onChange={(event) => setPhoneLast4(event.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" placeholder="••••" required /><small>We verify this on the server before creating your order.</small></label>
             <p className="market-cart-note">
               Cash on Delivery only. Pay each shop directly when its delivery
               arrives. No online grocery payment is collected by the platform.
