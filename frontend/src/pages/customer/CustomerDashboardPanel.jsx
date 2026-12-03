@@ -27,6 +27,7 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirmation, setConfirmation] = useState(null);
 
   const refreshData = useCallback(async () => {
     setError('');
@@ -112,15 +113,20 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
     finally { setBusy(false); }
   }
 
-  async function deleteAddress(address) {
-    if (!window.confirm(`Delete the ${address.label || 'selected'} address?`)) return;
-    setBusy(true); setError(''); setNotice('');
-    try {
-      await apiRequest(`/addresses/${address._id}`, { method: 'DELETE', token });
-      await refreshData();
-      setNotice('Address deleted.');
-    } catch (requestError) { setError(requestError.message); }
-    finally { setBusy(false); }
+  function deleteAddress(address) {
+    setConfirmation({
+      title: 'Delete saved address?',
+      message: `The ${address.label || 'selected'} address will be removed from your account.`,
+      confirmLabel: 'Delete address',
+      onConfirm: async () => {
+        setBusy(true); setError(''); setNotice('');
+        try {
+          await apiRequest(`/addresses/${address._id}`, { method: 'DELETE', token });
+          await refreshData(); setNotice('Address deleted.');
+        } catch (requestError) { setError(requestError.message); }
+        finally { setBusy(false); }
+      },
+    });
   }
 
   async function setDefaultAddress(address) {
@@ -141,19 +147,25 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
     finally { setBusy(false); }
   }
 
-  async function cancelShopOrder(order, shopOrder) {
-    if (!window.confirm(`Cancel the order from ${shopOrder.shopName}? This will restore the shop's stock.`)) return;
-    setBusy(true); setError(''); setNotice('');
-    try {
-      await apiRequest(`/orders/${order.id}/shops/${shopOrder.id}/cancel`, { method: 'PATCH', token });
-      await refreshData();
-      if (selectedOrder?.id === order.id) {
-        const result = await apiRequest(`/orders/${order.id}`, { token });
-        setSelectedOrder(result.data);
-      }
-      setNotice(`Order from ${shopOrder.shopName} cancelled successfully.`);
-    } catch (requestError) { setError(requestError.message); }
-    finally { setBusy(false); }
+  function cancelShopOrder(order, shopOrder) {
+    setConfirmation({
+      title: `Cancel ${shopOrder.shopName} order?`,
+      message: 'This can only be done before the shop confirms the order. Reserved stock and quota will be restored.',
+      confirmLabel: 'Cancel shop order',
+      onConfirm: async () => {
+        setBusy(true); setError(''); setNotice('');
+        try {
+          await apiRequest(`/orders/${order.id}/shops/${shopOrder.id}/cancel`, { method: 'PATCH', token });
+          await refreshData();
+          if (selectedOrder?.id === order.id) {
+            const result = await apiRequest(`/orders/${order.id}`, { token });
+            setSelectedOrder(result.data);
+          }
+          setNotice(`Order from ${shopOrder.shopName} cancelled successfully.`);
+        } catch (requestError) { setError(requestError.message); }
+        finally { setBusy(false); }
+      },
+    });
   }
 
   function renderOrderCard(order) {
@@ -202,6 +214,7 @@ export default function CustomerDashboardPanel({ onClose, onSignOut }) {
               {tab === 'profile' && <div className="customer-dashboard-section"><div className="customer-profile-hero"><span className="customer-profile-avatar">{(user?.name || 'C').trim().charAt(0).toUpperCase()}</span><div><strong>{user?.name || 'Customer'}</strong><small>{user?.email}</small><p>Personal details and delivery contact information</p></div></div><h3>Profile details</h3><p>Update the name and phone number associated with your account.</p><form className="customer-account-form" onSubmit={saveProfile}><label>Full name<input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} minLength={2} maxLength={100} required /></label><label>Email address<input value={user?.email || ''} disabled /></label><label>Mobile number<input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} inputMode="numeric" maxLength={10} /></label><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></form></div>}
               {tab === 'security' && <div className="customer-dashboard-section"><h3>Account security</h3><p>Change your password. You'll be signed out on all devices after a successful change.</p><form className="customer-account-form" onSubmit={changePassword}><label>Current password<input type="password" autoComplete="current-password" value={password.currentPassword} onChange={(e) => setPassword({ ...password, currentPassword: e.target.value })} required /></label><label>New password<input type="password" autoComplete="new-password" minLength={8} maxLength={72} value={password.newPassword} onChange={(e) => setPassword({ ...password, newPassword: e.target.value })} required /></label><label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} maxLength={72} value={password.confirmPassword} onChange={(e) => setPassword({ ...password, confirmPassword: e.target.value })} required /></label><button type="submit" disabled={busy}>{busy ? 'Updating…' : 'Change password'}</button></form></div>}
             </>}
+            {confirmation && <div className="customer-dialog-backdrop customer-confirm-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmation(null); }}><section className="customer-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="customer-confirm-title"><h3 id="customer-confirm-title">{confirmation.title}</h3><p>{confirmation.message}</p><div className="customer-card-actions"><button type="button" disabled={busy} onClick={() => setConfirmation(null)}>Keep it</button><button type="button" disabled={busy} onClick={async () => { const action = confirmation.onConfirm; setConfirmation(null); await action(); }}>{busy ? 'Please wait…' : confirmation.confirmLabel}</button></div></section></div>}
             {selectedOrder && <div className="customer-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedOrder(null); }}><section className="customer-order-detail customer-order-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-order-dialog-title"><header><div><span className="eyebrow">ORDER DETAILS & TRACKING</span><h3 id="customer-order-dialog-title">Order {selectedOrder.orderNumber}</h3><p>Placed {new Date(selectedOrder.createdAt).toLocaleString('en-IN')}</p></div><button type="button" onClick={() => setSelectedOrder(null)} aria-label="Close order details">×</button></header><div className="customer-order-dialog-content"><div className="customer-tracking-steps">{['pending','confirmed','shipped','delivered'].map((step) => <span className={['pending','confirmed','shipped','delivered'].indexOf(selectedOrder.status) >= ['pending','confirmed','shipped','delivered'].indexOf(step) ? 'done' : ''} key={step}>{statusLabel(step)}</span>)}</div><p className="customer-order-address">Deliver to: {selectedOrder.deliveryAddress?.recipientName}, {selectedOrder.deliveryAddress?.line1}, {selectedOrder.deliveryAddress?.city} – {selectedOrder.deliveryAddress?.postalCode}</p>{selectedOrder.shopOrders?.map((child) => <article className="customer-order-card" key={child.id}><div className="customer-order-top"><strong>{child.shopName}</strong><span className={`customer-status status-${child.status}`}>{statusLabel(child.status)}</span></div>{child.items?.map((item, index) => <div className="customer-order-product" key={`${item.productId}-${index}`}><img src={item.image?.url || '/product-placeholder.png'} alt={item.name} loading="lazy" /><span>{item.name} · {item.quantity} {item.unit}</span><strong>{money(item.lineTotal)}</strong></div>)}<div className="customer-order-meta"><span>COD · {statusLabel(child.paymentStatus)}</span><strong>{money(child.subtotal)}</strong></div>{child.status === 'shipped' && <p className="customer-delivery-otp-note">{!child.deliveryAssignedAt ? 'Your shop has dispatched the order. The platform is assigning a delivery partner; your verification code will be emailed once assigned.' : child.deliveryOtpEmailStatus === 'sent' ? 'Your delivery partner is on the way. Your one-time delivery verification code has been sent to ' + user?.email + '. Share it only after receiving the complete order.' : 'Your delivery partner is assigned, but the OTP email could not be delivered. Please contact platform support before handover.'}</p>}{child.status === 'pending' && <button className="customer-cancel-order" type="button" disabled={busy} onClick={() => cancelShopOrder(selectedOrder, child)}>Cancel this shop order</button>}</article>)}</div></section></div>}
           </main>
         </div>
