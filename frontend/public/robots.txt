@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kabeer-grocery-market.netlify.app/sitemap.xml
