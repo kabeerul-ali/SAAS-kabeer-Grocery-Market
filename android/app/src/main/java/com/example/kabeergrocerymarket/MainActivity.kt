@@ -134,7 +134,6 @@ private fun GroceryApp(api: ApiClient) {
             val location = lastKnownAndroidLocation(context)
             if (location != null) {
                 customerLat = location.latitude; customerLng = location.longitude; locationLabel = "Using your current location"
-                scope.launch { runCatching { loadCatalog() }.onFailure { error = it.message; notice = null } }
             } else { error = "Turn on device location and try again."; notice = null }
         } else { error = "Location permission was denied. You can still browse all active stores."; notice = null }
     }
@@ -217,6 +216,11 @@ private fun GroceryApp(api: ApiClient) {
         runCatching { loadCatalog() }.onFailure { setError(it.message) }
         if (user?.s("role") == "customer") runCatching { mergeGuest(); loadCart() }
     }
+    LaunchedEffect(customerLat, customerLng) {
+        if (!boot && customerLat != null && customerLng != null) {
+            runCatching { loadCatalog() }.onFailure { setError(it.message) }
+        }
+    }
     LaunchedEffect(user?.s("role"), page, roleFilter) {
         if (user != null) {
             loading = true
@@ -298,7 +302,6 @@ private fun GroceryApp(api: ApiClient) {
                             val location = lastKnownAndroidLocation(context)
                             if (location != null) {
                                 customerLat = location.latitude; customerLng = location.longitude; locationLabel = "Using your current location"
-                                scope.launch { runCatching { loadCatalog() }.onFailure { setError(it.message) } }
                             } else setError("Turn on device location and try again.")
                         }
                     }) { Icon(Icons.Outlined.MyLocation, "Set delivery location", tint = Green) }
