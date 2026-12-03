@@ -214,7 +214,7 @@ private fun GroceryApp(api: ApiClient) {
     suspend fun loadCart() { cartItems = api.request("/cart").payload().rows("items") }
     suspend fun loadAddresses() {
         addresses = api.request("/addresses").listData()
-        if (selectedAddress.isBlank()) selectedAddress = addresses.firstOrNull { it.optBoolean("isDefault") }?.s("_id")
+        if (selectedAddress.isBlank() || addresses.none { it.s("_id") == selectedAddress }) selectedAddress = addresses.firstOrNull { it.optBoolean("isDefault") }?.s("_id")
             ?: addresses.firstOrNull()?.s("_id").orEmpty()
     }
     suspend fun loadOrders() { orders = api.request("/orders").listData() }
