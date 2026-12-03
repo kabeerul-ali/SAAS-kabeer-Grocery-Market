@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil3.compose.AsyncImage
 import com.example.kabeergrocerymarket.data.ApiClient
+import com.example.kabeergrocerymarket.data.CartRules
 import com.razorpay.Checkout
 import com.razorpay.PaymentData
 import com.razorpay.PaymentResultWithDataListener
@@ -668,7 +669,7 @@ private fun CartPage(cart: List<JSONObject>, guest: Map<String, Int>, products: 
                 .put("quantity", qty).put("price", p.optDouble("price")).put("lineTotal", p.optDouble("price") * qty)
         }
     }
-    val subtotal = list.sumOf { it.optDouble("lineTotal", it.optDouble("price") * it.optInt("quantity")) }
+    val subtotal = CartRules.subtotal(list.map { it.optDouble("price") to it.optInt("quantity") })
     Column(Modifier.fillMaxSize().padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = back) { Icon(Icons.Outlined.ArrowBack, null) }; Column {
             Text("Your basket", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold); Text(list.size.toString() + " products", color = Muted, fontSize = 10.sp)
@@ -679,9 +680,9 @@ private fun CartPage(cart: List<JSONObject>, guest: Map<String, Int>, products: 
                 items(list, key = { it.s("productId") }) { item ->
                     Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Text(item.s("name"), fontWeight = FontWeight.Bold); Text(item.s("shopName"), color = Muted, fontSize = 10.sp); Text(rupees(item.optDouble("price")), color = Green, fontWeight = FontWeight.Bold) }
-                        IconButton(onClick = { quantity(item.s("productId"), item.optInt("quantity") - 1) }) { Icon(Icons.Outlined.RemoveCircleOutline, null) }
+                        IconButton(onClick = { quantity(item.s("productId"), CartRules.nextQuantity(item.optInt("quantity"), false)) }) { Icon(Icons.Outlined.RemoveCircleOutline, null) }
                         Text(item.optInt("quantity").toString(), fontWeight = FontWeight.Bold)
-                        IconButton(onClick = { quantity(item.s("productId"), item.optInt("quantity") + 1) }) { Icon(Icons.Outlined.AddCircleOutline, null) }
+                        IconButton(onClick = { quantity(item.s("productId"), CartRules.nextQuantity(item.optInt("quantity"), true)) }) { Icon(Icons.Outlined.AddCircleOutline, null) }
                     }
                 }
             }
@@ -715,7 +716,7 @@ private fun CheckoutPage(addresses: List<JSONObject>, selected: String, last4: S
         if (addresses.isEmpty()) Text("Add a delivery address first.", color = Danger)
         Field(last4, phoneLast4, "Last 4 digits of registered / delivery phone", keyboard = KeyboardType.Number)
         Text("Payment: Cash on Delivery", color = Green, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-        Button(onClick = place, enabled = !busy && selected.isNotBlank() && last4.length == 4, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = place, enabled = !busy && selected.isNotBlank() && CartRules.isValidPhoneLast4(last4), modifier = Modifier.fillMaxWidth()) {
             if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White) else Text("Place COD order")
         }
     }
@@ -750,7 +751,7 @@ private fun AddressPage(addresses: List<JSONObject>, back: () -> Unit, add: (JSO
                     add(JSONObject().put("label", label).put("recipientName", name).put("phone", phone).put("line1", line1)
                         .put("line2", line2).put("landmark", landmark).put("city", city).put("state", state).put("postalCode", pin))
                     name = ""; phone = ""; line1 = ""; line2 = ""; landmark = ""; pin = ""
-                }, enabled = name.length >= 2 && phone.length == 10 && line1.length >= 5 && pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Save address") }
+                }, enabled = name.length >= 2 && CartRules.isValidIndianPhone(phone) && line1.length >= 5 && CartRules.isValidIndianPin(pin), modifier = Modifier.fillMaxWidth()) { Text("Save address") }
             }
         }
     }
