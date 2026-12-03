@@ -420,7 +420,7 @@ private fun GroceryApp(api: ApiClient) {
                             api.request("/orders/checkout", "POST", JSONObject().put("addressId", selectedAddress)
                                 .put("idempotencyKey", checkoutIdempotencyKey)
                                 .put("paymentMethod", "cod").put("phoneLast4", last4))
-                            loadCart(); loadOrders(); checkoutIdempotencyKey = UUID.randomUUID().toString().replace("-", ""); guestPrefs.edit().putString("checkout_key", checkoutIdempotencyKey).apply(); notice = "COD order placed successfully." navigate("Orders")
+                            loadCart(); loadOrders(); checkoutIdempotencyKey = UUID.randomUUID().toString().replace("-", ""); guestPrefs.edit().putString("checkout_key", checkoutIdempotencyKey).apply(); notice = "COD order placed successfully."; navigate("Orders")
                         } catch (e: Exception) { setError(e.message) }
                         busy = false
                     }
