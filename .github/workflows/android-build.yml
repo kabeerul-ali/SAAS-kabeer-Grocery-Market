@@ -23,6 +23,8 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x ./gradlew
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug -PAPI_BASE_URL="${{ vars.ANDROID_API_BASE_URL || 'https://YOUR-RENDER-BACKEND.onrender.com/api' }}"
       - name: Upload APK
