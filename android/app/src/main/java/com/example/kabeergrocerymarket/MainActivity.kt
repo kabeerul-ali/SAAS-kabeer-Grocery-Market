@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         paymentResultHandler = null
     }
 
-    override fun onPaymentError(errorCode: Int, response: String?) {
+    override fun onPaymentError(errorCode: Int, response: String?, paymentData: PaymentData) {
         paymentResultHandler?.invoke(false, null, null, null)
         paymentResultHandler = null
     }
