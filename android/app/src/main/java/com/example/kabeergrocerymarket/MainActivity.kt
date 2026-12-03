@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil3.compose.AsyncImage
 import com.example.kabeergrocerymarket.data.ApiClient
+import com.razorpay.Checkout
+import com.razorpay.PaymentData
+import com.razorpay.PaymentResultWithDataListener
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -49,17 +52,43 @@ private val Muted = Color(0xFF718078)
 private val Page = Color(0xFFF5F7F2)
 private val Danger = Color(0xFFB54735)
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
+    var paymentResultHandler: ((Boolean, String?, String?, String?) -> Unit)? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(245, 247, 242)
         window.navigationBarColor = android.graphics.Color.WHITE
+        Checkout.preload(applicationContext)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Green, secondary = Color(0xFF72A94B), background = Page, surface = Color.White, onBackground = Ink, error = Danger)) {
                 GroceryApp(ApiClient(applicationContext))
             }
         }
     }
+
+    fun launchQuotaPayment(keyId: String, orderId: String, amountPaise: Int, email: String, phone: String) {
+        val options = JSONObject()
+            .put("name", "Kaber Grocery Market")
+            .put("description", "Shop order quota reset")
+            .put("order_id", orderId)
+            .put("currency", "INR")
+            .put("amount", amountPaise.toString())
+            .put("theme.color", "#176B45")
+            .put("prefill", JSONObject().put("email", email).put("contact", phone))
+            .put("retry", JSONObject().put("enabled", true).put("max_count", 3))
+        Checkout().apply { setKeyID(keyId) }.open(this, options)
+    }
+
+    override fun onPaymentSuccess(razorpayPaymentId: String?, paymentData: PaymentData) {
+        paymentResultHandler?.invoke(true, paymentData.orderId, paymentData.paymentId ?: razorpayPaymentId, paymentData.signature)
+        paymentResultHandler = null
+    }
+
+    override fun onPaymentError(errorCode: Int, response: String?) {
+        paymentResultHandler?.invoke(false, null, null, null)
+        paymentResultHandler = null
+    }
+
 }
 
 private fun JSONObject.s(key: String, fallback: String = ""): String =
@@ -390,7 +419,31 @@ private fun GroceryApp(api: ApiClient) {
                 role == "shop_owner" && page == "Orders" -> OwnerOrdersPage(rows,
                     { id, status -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/status", "PATCH", JSONObject().put("status", status)); refreshPage() }.onFailure { setError(it.message) } } },
                     { id -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/cod-collection", "PATCH", JSONObject()); refreshPage(); notice = "COD collection recorded." }.onFailure { setError(it.message) } } })
-                role == "shop_owner" && page == "Finance" -> DashboardPage("Quota & finances", dashboard)
+                role == "shop_owner" && page == "Finance" -> QuotaPage(dashboard) {
+                    scope.launch {
+                        try {
+                            val order = api.request("/owner/quota/reset/order", "POST", JSONObject()).payload()
+                            val keyId = order.s("keyId")
+                            val orderId = order.s("orderId")
+                            val amount = order.optInt("amount")
+                            val activity = context as? MainActivity ?: throw IllegalStateException("Payment activity is unavailable.")
+                            if (keyId.isBlank() || orderId.isBlank() || amount <= 0) throw IllegalStateException("The server returned incomplete payment details.")
+                            activity.paymentResultHandler = { success, returnedOrder, paymentId, signature ->
+                                if (!success) setError("Payment was cancelled or failed. You can retry from Quota & Finance.")
+                                else scope.launch {
+                                    runCatching {
+                                        api.request("/owner/quota/reset/verify", "POST", JSONObject()
+                                            .put("razorpay_order_id", returnedOrder)
+                                            .put("razorpay_payment_id", paymentId)
+                                            .put("razorpay_signature", signature))
+                                        refreshPage(); notice = "Quota reset payment verified successfully."
+                                    }.onFailure { setError(it.message) }
+                                }
+                            }
+                            activity.launchQuotaPayment(keyId, orderId, amount, user?.s("email").orEmpty(), user?.s("phone").orEmpty())
+                        } catch (e: Exception) { setError(e.message ?: "Unable to start quota payment.") }
+                    }
+                }
                 role == "shop_owner" && page == "Profile" -> OwnerProfilePage(dashboard.optJSONObject("shop") ?: JSONObject(),
                     { payload -> scope.launch { runCatching { api.request("/owner/shop", "PATCH", payload); refreshPage(); notice = "Shop profile updated." }.onFailure { setError(it.message) } } },
                     { accepting -> scope.launch { runCatching { api.request("/owner/shop/order-acceptance", "PATCH", JSONObject().put("isAcceptingOrders", accepting)); refreshPage(); notice = "Order acceptance updated." }.onFailure { setError(it.message) } } },
@@ -694,6 +747,46 @@ private fun DashboardPage(title: String, data: JSONObject) {
         }
     }
 }
+@Composable
+private fun QuotaPage(data: JSONObject, reset: () -> Unit) {
+    val quota = data.optJSONObject("quota") ?: JSONObject()
+    val sales = data.optJSONObject("sales") ?: JSONObject()
+    val usage = (quota.optDouble("usagePercent") / 100.0).coerceIn(0.0, 1.0).toFloat()
+    val transactions = data.optJSONArray("transactions") ?: JSONArray()
+    LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text("Quota & finance", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+            Text(quota.s("shopName", "Your shop"), color = Muted, fontSize = 11.sp)
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(17.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Order quota usage", fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(rupees(quota.optDouble("quotaConsumed")) + " used", color = Green, fontWeight = FontWeight.Bold)
+                        Text("Limit " + rupees(quota.optDouble("quotaLimit")), color = Muted, fontSize = 11.sp)
+                    }
+                    LinearProgressIndicator(progress = { usage }, modifier = Modifier.fillMaxWidth(), color = Green)
+                    Text(rupees(quota.optDouble("remainingQuota")) + " remaining • " + quota.optDouble("usagePercent") + "% used", color = Muted, fontSize = 11.sp)
+                    Text("Delivered sales this period: " + rupees(sales.optDouble("eligibleSales")), fontSize = 11.sp)
+                    Text("Reset becomes available at " + quota.optInt("resetThresholdPercent") + "% quota usage. Fee: " + quota.optDouble("resetPercent") + "% of eligible delivered sales.", color = Muted, fontSize = 10.sp)
+                    Button(onClick = reset, enabled = quota.optBoolean("isResetEligible"), modifier = Modifier.fillMaxWidth()) {
+                        Text(if (quota.optBoolean("isResetEligible")) "Pay " + rupees(quota.optDouble("resetFee")) + " & reset quota" else "Quota reset not yet eligible")
+                    }
+                }
+            }
+        }
+        item { Text("Recent quota transactions", fontWeight = FontWeight.Bold) }
+        if (transactions.length() == 0) item { EmptyState("No quota transactions yet.") }
+        items((0 until transactions.length()).mapNotNull { transactions.optJSONObject(it) }, key = { it.s("id") }) { item ->
+            Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text(label(item.s("type")), fontWeight = FontWeight.Bold); Text(item.s("description"), color = Muted, fontSize = 10.sp) }
+                Text(rupees(item.optDouble("amount")), color = Green, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ProductPage(
     rows: List<JSONObject>, categories: List<JSONObject>, imageSelected: Boolean,
