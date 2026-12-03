@@ -46,14 +46,16 @@ All endpoints are prefixed with /api/auth:
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | /register | Create a customer account and return a bearer token |
-| POST | /login | Authenticate an active account |
+| POST | /register/request-otp | Request a customer signup email OTP |
+| POST | /register/verify-otp | Verify OTP, create the customer account and return a bearer token |
+| POST | /login | Authenticate customer accounts only |
+| POST | /staff/login | Authenticate admin, shop-owner and delivery-partner accounts only |
 | GET | /me | Return the authenticated account |
 | POST | /logout | Invalidate existing access tokens |
 | POST | /forgot-password | Send a time-limited six-digit OTP by email |
 | POST | /reset-password | Verify the OTP and update the password |
 
-Public customer signup cannot create shop-owner or administrator accounts.
+Public customer signup cannot create shop-owner, delivery-partner or administrator accounts. Customer and staff login audiences are enforced by the backend: /login accepts only customer accounts, while /staff/login accepts only admin, shop_owner and delivery_boy roles. Both use the same password verification, active-account checks, rate limiting and JWT session format. The frontend exposes /staff-login as a separate staff portal; there is no public staff signup.
 
 ## Shop registration API
 

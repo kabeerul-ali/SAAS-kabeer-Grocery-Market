@@ -1,0 +1,10 @@
+.staff-auth-aside { background: radial-gradient(circle at 20% 82%, rgba(139,197,145,.2), transparent 36%), linear-gradient(145deg,#153b32 0%,#1d5a4b 56%,#28705b 100%); }
+.staff-auth-card { width: min(100%, 460px); }
+.staff-account-note { margin: 20px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; text-align: center; }
+.staff-market-link { display: block; width: fit-content; margin: 18px auto 0; color: var(--green); font-size: 12px; font-weight: 750; text-decoration: none; }
+.staff-market-link:hover { color: var(--green-dark); text-decoration: underline; }
+.staff-market-link:focus-visible { outline: 3px solid rgba(35,123,82,.28); outline-offset: 4px; border-radius: 4px; }
+@media (max-width: 820px) {
+  .staff-auth-main { padding-top: clamp(30px, 8vh, 76px); }
+  .staff-auth-card { margin: 0 auto; }
+}

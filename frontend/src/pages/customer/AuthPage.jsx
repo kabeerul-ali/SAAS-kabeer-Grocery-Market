@@ -121,6 +121,9 @@ export default function AuthPage({ onShopRegister, onBrowse }) {
           )}
           <p className="owner-entry">Own a grocery shop? <button type="button" className="text-button" onClick={onShopRegister}>Register your shop</button></p>
           {onBrowse && <p className="owner-entry"><button type="button" className="text-button" onClick={onBrowse}>← Continue browsing nearby shops</button></p>}
+          <a className="staff-entry-link" href="/staff-login">
+            <span>Staff &amp; Admin?</span> Login to this marketplace
+          </a>
           <p className="terms">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
         </div>
       </section>
