@@ -808,12 +808,6 @@ private fun AccountPage(user: JSONObject, addresses: () -> Unit, logout: () -> U
     }
 }
 @Composable
-private fun Field(value: String, onChange: (String) -> Unit, title: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text) {
-    OutlinedTextField(value, onChange, modifier = Modifier.fillMaxWidth(), label = { Text(title) }, singleLine = true, shape = RoundedCornerShape(12.dp),
-        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard))
-}
-@Composable
 private fun Section(title: String, subtitle: String) {
     Column(Modifier.padding(horizontal = 14.dp)) { Text(title, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold); Text(subtitle, color = Muted, fontSize = 10.sp) }
 }
