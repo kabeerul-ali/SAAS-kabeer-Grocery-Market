@@ -90,6 +90,7 @@ private fun GroceryApp(api: ApiClient) {
     val scope = rememberCoroutineScope()
     val guestPrefs = remember { context.getSharedPreferences("kaber_guest_cart", Context.MODE_PRIVATE) }
     var user by remember { mutableStateOf<JSONObject?>(null) }
+    var productImageBytes by remember { mutableStateOf<ByteArray?>(null) }
     var boot by remember { mutableStateOf(api.token != null) }
     var page by remember { mutableStateOf("Home") }
     var staff by remember { mutableStateOf(false) }
@@ -125,6 +126,11 @@ private fun GroceryApp(api: ApiClient) {
         else { error = "Location permission is needed to receive nearby delivery offers."; notice = null }
     }
 
+    val productImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        productImageBytes = uri?.let { selected -> runCatching { context.contentResolver.openInputStream(selected)?.use { stream -> stream.readBytes() } }.getOrNull() }
+        if (productImageBytes == null) { error = "Could not read the selected image."; notice = null }
+        else notice = "Product image selected."
+    }
     fun setError(value: String?) { error = value; if (value != null) notice = null }
     fun guestMap(): MutableMap<String, Int> = runCatching {
         val obj = JSONObject(guestJson)
@@ -339,10 +345,19 @@ private fun GroceryApp(api: ApiClient) {
                     scope.launch { runCatching { api.request("/customer/password", "PATCH", JSONObject().put("currentPassword", current).put("newPassword", next)); notice = "Password updated." }.onFailure { setError(it.message) } }
                 }
                 role == "shop_owner" && page == "Overview" -> DashboardPage("Your shop overview", dashboard)
-                role == "shop_owner" && page == "Products" -> ProductPage(rows,
+                role == "shop_owner" && page == "Products" -> ProductPage(rows, categories, productImageBytes != null,
+                    { productImageLauncher.launch("image/*") },
+                    { payload ->
+                        val image = productImageBytes
+                        if (image == null) setError("Select a product image first.")
+                        else scope.launch { runCatching {
+                            api.uploadImage("/owner/products", "product.jpg", image, payload)
+                            productImageBytes = null; refreshPage(); notice = "Product created successfully."
+                        }.onFailure { setError(it.message) } }
+                    },
                     { scope.launch { runCatching { refreshPage() }.onFailure { setError(it.message) } } },
                     { id -> scope.launch { runCatching { api.request("/owner/products/" + id, "DELETE"); refreshPage(); notice = "Product deactivated." }.onFailure { setError(it.message) } } },
-                    { id, amount -> scope.launch { runCatching { api.request("/owner/products/" + id + "/inventory", "POST", JSONObject().put("adjustment", amount).put("reason", "Stock adjustment from Android")); refreshPage(); notice = "Stock updated." }.onFailure { setError(it.message) } } })
+                    { id, amount -> scope.launch { runCatching { api.request("/owner/products/" + id + "/inventory", "POST", JSONObject().put("adjustment", amount).put("reason", "Stock adjustment from Android app")); refreshPage(); notice = "Stock updated." }.onFailure { setError(it.message) } } })
                 role == "shop_owner" && page == "Orders" -> OwnerOrdersPage(rows,
                     { id, status -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/status", "PATCH", JSONObject().put("status", status)); refreshPage() }.onFailure { setError(it.message) } } },
                     { id -> scope.launch { runCatching { api.request("/owner/orders/" + id + "/cod-collection", "PATCH", JSONObject()); refreshPage(); notice = "COD collection recorded." }.onFailure { setError(it.message) } } })
@@ -643,24 +658,94 @@ private fun DashboardPage(title: String, data: JSONObject) {
     }
 }
 @Composable
-private fun ProductPage(rows: List<JSONObject>, refresh: () -> Unit, deactivate: (String) -> Unit, stock: (String, Int) -> Unit) {
+private fun ProductPage(
+    rows: List<JSONObject>, categories: List<JSONObject>, imageSelected: Boolean,
+    pickImage: () -> Unit, create: (JSONObject) -> Unit, refresh: () -> Unit,
+    deactivate: (String) -> Unit, stock: (String, Int) -> Unit
+) {
+    var addOpen by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var categoryId by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
+    var stockQuantity by remember { mutableStateOf("") }
+    var unit by remember { mutableStateOf("piece") }
+    var customUnit by remember { mutableStateOf("") }
+    var categoryMenu by remember { mutableStateOf(false) }
+    var unitMenu by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column { Text("Product inventory", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold); Text(rows.size.toString() + " active products", color = Muted, fontSize = 10.sp) }
-            IconButton(onClick = refresh) { Icon(Icons.Outlined.Refresh, null) }
-        } }
-        if (rows.isEmpty()) item { EmptyState("No active products found.") }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column { Text("Product inventory", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold); Text(rows.size.toString() + " active products", color = Muted, fontSize = 10.sp) }
+                Row {
+                    IconButton(onClick = refresh) { Icon(Icons.Outlined.Refresh, null) }
+                    Button(onClick = { addOpen = true }) { Icon(Icons.Outlined.Add, null); Text("Add") }
+                }
+            }
+        }
+        if (rows.isEmpty()) item { EmptyState("No active products found. Add your first product.") }
         items(rows, key = { it.s("id", it.s("_id")) }) { p ->
             val id = p.s("id", p.s("_id"))
             Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text(p.s("name"), fontWeight = FontWeight.Bold); Text(rupees(p.optDouble("price")) + " • Stock " + p.optDouble("stockQuantity"), color = Muted, fontSize = 10.sp); Text(if (p.optBoolean("isAvailable")) "Available" else "Unavailable", color = Green, fontSize = 10.sp) }
+                Column(Modifier.weight(1f)) {
+                    Text(p.s("name"), fontWeight = FontWeight.Bold)
+                    Text(rupees(p.optDouble("price")) + " • Stock " + p.optDouble("stockQuantity"), color = Muted, fontSize = 10.sp)
+                    Text(if (p.optBoolean("isAvailable")) "Available" else "Unavailable", color = Green, fontSize = 10.sp)
+                }
                 IconButton(onClick = { stock(id, 1) }) { Icon(Icons.Outlined.AddCircleOutline, null, tint = Green) }
                 IconButton(onClick = { stock(id, -1) }) { Icon(Icons.Outlined.RemoveCircleOutline, null, tint = Danger) }
                 IconButton(onClick = { deactivate(id) }) { Icon(Icons.Outlined.DeleteOutline, null, tint = Danger) }
             }
         }
     }
+    if (addOpen) AlertDialog(
+        onDismissRequest = { addOpen = false },
+        title = { Text("Add a grocery product") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Field(name, { name = it }, "Product name")
+                Field(description, { description = it }, "Description (optional)")
+                Box {
+                    OutlinedButton(onClick = { categoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(categories.firstOrNull { it.s("_id") == categoryId }?.s("name") ?: "Choose category")
+                    }
+                    DropdownMenu(expanded = categoryMenu, onDismissRequest = { categoryMenu = false }) {
+                        categories.forEach { c -> DropdownMenuItem(text = { Text(c.s("name")) }, onClick = { categoryId = c.s("_id"); categoryMenu = false }) }
+                    }
+                }
+                Field(price, { price = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) }, "Price in ₹", keyboard = KeyboardType.Decimal)
+                Field(stockQuantity, { stockQuantity = it.filter(Char::isDigit).take(8) }, "Opening stock", keyboard = KeyboardType.Number)
+                Box {
+                    OutlinedButton(onClick = { unitMenu = true }, modifier = Modifier.fillMaxWidth()) { Text("Unit: " + label(unit)) }
+                    DropdownMenu(expanded = unitMenu, onDismissRequest = { unitMenu = false }) {
+                        listOf("piece", "packet", "kg", "g", "litre", "ml", "dozen", "other").forEach { value ->
+                            DropdownMenuItem(text = { Text(label(value)) }, onClick = { unit = value; unitMenu = false })
+                        }
+                    }
+                }
+                if (unit == "other") Field(customUnit, { customUnit = it }, "Custom unit")
+                OutlinedButton(onClick = pickImage, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.AddPhotoAlternate, null)
+                    Text(if (imageSelected) "Image selected ✓" else "Choose product image")
+                }
+                Text("A clear product image is required. Price and stock are validated by the server.", color = Muted, fontSize = 10.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.length >= 2 && categoryId.isNotBlank() && (price.toDoubleOrNull() ?: 0.0) > 0
+                && stockQuantity.toDoubleOrNull() != null && imageSelected && (unit != "other" || customUnit.isNotBlank()),
+                onClick = {
+                    create(JSONObject().put("name", name.trim()).put("description", description.trim())
+                        .put("categoryId", categoryId).put("price", price).put("stockQuantity", stockQuantity)
+                        .put("unit", unit).put("customUnit", customUnit))
+                    addOpen = false
+                    name = ""; description = ""; categoryId = ""; price = ""; stockQuantity = ""; unit = "piece"; customUnit = ""
+                }) { Text("Create product") }
+        },
+        dismissButton = { TextButton(onClick = { addOpen = false }) { Text("Cancel") } }
+    )
 }
+
 @Composable
 private fun OwnerOrdersPage(rows: List<JSONObject>, status: (String, String) -> Unit, collected: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
