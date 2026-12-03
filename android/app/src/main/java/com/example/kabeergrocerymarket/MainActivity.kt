@@ -433,7 +433,9 @@ private fun GroceryApp(api: ApiClient) {
                 }
                 role == "customer" && page == "Account" -> AccountPage(user!!, { navigate("Addresses") }, { logout() }, { current, next ->
                     scope.launch { runCatching { api.request("/customer/password", "PATCH", JSONObject().put("currentPassword", current).put("newPassword", next)); notice = "Password updated." }.onFailure { setError(it.message) } }
-                }, showPassword = true)
+                }, showPassword = true, profileSave = { payload ->
+                    scope.launch { runCatching { api.request("/customer/profile", "PATCH", payload); user = api.currentUser(); notice = "Profile updated." }.onFailure { setError(it.message) } }
+                })
                 role == "shop_owner" && page == "Overview" -> DashboardPage("Your shop overview", dashboard)
                 role == "shop_owner" && page == "Products" -> ProductPage(rows, categories, productImageBytes != null,
                     { productImageLauncher.launch("image/*") },
@@ -1147,8 +1149,10 @@ private fun OwnerProfilePage(shop: JSONObject, save: (JSONObject) -> Unit, accep
 }
 
 @Composable
-private fun AccountPage(user: JSONObject, addresses: () -> Unit, logout: () -> Unit, passwordChange: (String, String) -> Unit, showPassword: Boolean = true) {
+private fun AccountPage(user: JSONObject, addresses: () -> Unit, logout: () -> Unit, passwordChange: (String, String) -> Unit, showPassword: Boolean = true, profileSave: ((JSONObject) -> Unit)? = null) {
     var current by remember { mutableStateOf("") }; var next by remember { mutableStateOf("") }
+    var profileName by remember(user.s("name")) { mutableStateOf(user.s("name")) }
+    var profilePhone by remember(user.s("phone")) { mutableStateOf(user.s("phone")) }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("Your account", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
         Surface(color = Color.White, shape = RoundedCornerShape(15.dp)) { Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -1156,7 +1160,14 @@ private fun AccountPage(user: JSONObject, addresses: () -> Unit, logout: () -> U
             Text(user.s("name"), fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
             Text(user.s("email"), color = Muted, fontSize = 10.sp); Text(label(user.s("role")), color = Green, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         } }
-        if (user.s("role") == "customer") OutlinedButton(onClick = addresses, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.LocationOn, null); Text("Delivery addresses") }
+        if (user.s("role") == "customer") {
+            Field(profileName, { profileName = it }, "Full name")
+            Field(profilePhone, { profilePhone = it.filter(Char::isDigit).take(10) }, "10-digit mobile")
+            Button(onClick = { profileSave?.invoke(JSONObject().put("name", profileName).put("phone", profilePhone)) },
+                enabled = profileName.length >= 2 && (profilePhone.isBlank() || profilePhone.length == 10),
+                modifier = Modifier.fillMaxWidth()) { Text("Save profile") }
+            OutlinedButton(onClick = addresses, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.LocationOn, null); Text("Delivery addresses") }
+        }
         if (showPassword) {
             Text("Change password", fontWeight = FontWeight.Bold)
             Field(current, { current = it }, "Current password", password = true)
