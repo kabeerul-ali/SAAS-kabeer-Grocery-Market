@@ -918,7 +918,7 @@
 
 /* Customer cart, checkout confirmation and full-screen shopping workspace */
 .market-cart-page-modal {
-  display:flex; flex-direction:column; width:min(100%,1120px); height:min(100dvh - 24px,920px);
+  display:flex; flex-direction:column; width:min(100%,1120px); height:min(calc(100dvh - 24px),920px);
   max-height:calc(100dvh - 24px); padding:clamp(20px,3vw,36px); border-radius:22px;
 }
 .market-cart-intro { margin:-4px 0 20px; color:var(--muted,#718078); font-size:13px; line-height:1.6; }
