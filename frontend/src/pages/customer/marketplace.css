@@ -958,3 +958,6 @@
   .market-cart-footer { border-color:#34443a; background:#1b2920; }
   .market-cart-continue,.market-phone-confirm input { border-color:#405646; background:#18231c; color:#e8f0ea; }
 }
+
+.market-cart-empty { display:grid; justify-items:center; gap:14px; padding:36px 16px; }
+.market-cart-empty p { margin:0; }
