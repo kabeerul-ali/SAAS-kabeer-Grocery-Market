@@ -60,7 +60,7 @@ private fun GroceryApp(api: ApiClient) {
     var search by remember { mutableStateOf("") }
     var products by remember { mutableStateOf(listOf<JSONObject>()) }
     var categories by remember { mutableStateOf(listOf<JSONObject>()) }
-    var cart by remember { mutableStateOf(linkedMapOf<String, Int>()) }
+    var cart by remember { mutableStateOf<MutableMap<String, Int>>(linkedMapOf()) }
 
     suspend fun loadCatalog() {
         val payload = api.request("/products?limit=100", authenticated = false).optJSONObject("data") ?: JSONObject()
