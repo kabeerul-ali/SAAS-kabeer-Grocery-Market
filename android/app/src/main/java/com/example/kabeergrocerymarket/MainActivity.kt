@@ -232,7 +232,7 @@ private fun GroceryApp(api: ApiClient) {
     fun logout() { scope.launch { runCatching { api.logout() }; user = null; cartItems = emptyList(); navigate("Home") } }
 
     if (boot) { Box(Modifier.fillMaxSize().background(Page), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Green) }; return }
-    if (user == null) {
+    if (user == null && authMode != "browse") {
         AuthPage(authMode, staff, email, password, fullName, phone, otp, nextPassword, busy, error,
             { authMode = it; setError(null) }, { staff = it }, { email = it }, { password = it }, { fullName = it },
             { phone = it }, { otp = it }, { nextPassword = it }) {
@@ -306,7 +306,7 @@ private fun GroceryApp(api: ApiClient) {
                 (role == "customer" || role == "guest") && page == "Cart" -> CartPage(cartItems, guestMap(), products,
                     { navigate("Home") }, { id, qty -> scope.launch { runCatching { changeQuantity(id, qty) }.onFailure { setError(it.message) } } }) {
                     if (user == null) { authMode = "login"; setError(null) }
-                    else scope.launch { runCatching { loadAddresses(); navigate("Checkout") }.onFailure { setError(it.message) } }
+                    else if (user == null) { authMode = "login"; setError(null) } else scope.launch { runCatching { loadAddresses(); navigate("Checkout") }.onFailure { setError(it.message) } }
                 }
                 role == "customer" && page == "Checkout" -> CheckoutPage(addresses, selectedAddress, last4,
                     { selectedAddress = it }, { last4 = it }, { navigate("Addresses") }, busy) {
@@ -327,6 +327,10 @@ private fun GroceryApp(api: ApiClient) {
                 role == "customer" && page == "Addresses" -> AddressPage(addresses, { navigate("Checkout") }, { payload ->
                     scope.launch { runCatching { api.request("/addresses", "POST", payload); loadAddresses(); notice = "Address saved." }.onFailure { setError(it.message) } }
                 }, { id -> scope.launch { runCatching { api.request("/addresses/" + id, "DELETE"); loadAddresses() }.onFailure { setError(it.message) } } })
+                role == "guest" && page == "Account" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+                    Text("Sign in to manage your account", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Button(onClick = { authMode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
+                }
                 role == "guest" && page == "Account" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                     Text("Sign in to manage your account", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Button(onClick = { authMode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
