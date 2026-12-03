@@ -370,13 +370,9 @@ private fun GroceryApp(api: ApiClient) {
                     Text("Sign in to manage your account", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Button(onClick = { authMode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
                 }
-                role == "guest" && page == "Account" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-                    Text("Sign in to manage your account", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Button(onClick = { authMode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
-                }
-                role == "customer" && page == "Account" -> AccountPage(user!!, { navigate("Addresses") }, { logout() }) { current, next ->
+                role == "customer" && page == "Account" -> AccountPage(user!!, { navigate("Addresses") }, { logout() }, { current, next ->
                     scope.launch { runCatching { api.request("/customer/password", "PATCH", JSONObject().put("currentPassword", current).put("newPassword", next)); notice = "Password updated." }.onFailure { setError(it.message) } }
-                }
+                }, showPassword = true)
                 role == "shop_owner" && page == "Overview" -> DashboardPage("Your shop overview", dashboard)
                 role == "shop_owner" && page == "Products" -> ProductPage(rows, categories, productImageBytes != null,
                     { productImageLauncher.launch("image/*") },
