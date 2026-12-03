@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
-val apiBaseUrl = providers.gradleProperty("API_BASE_URL").orElse("https://YOUR-RENDER-BACKEND.onrender.com/api").get()
+val apiBaseUrl = providers.gradleProperty("API_BASE_URL").orElse("https://saas-kabeer-grocery-market-1.onrender.com/api").get()
 android {
     namespace = "com.example.kabeergrocerymarket"
     compileSdk { version = release(37) }
