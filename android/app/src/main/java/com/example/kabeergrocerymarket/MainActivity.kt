@@ -432,7 +432,7 @@ private fun GroceryApp(api: ApiClient) {
                 role == "customer" && page == "Addresses" -> AddressPage(addresses, { navigate("Checkout") }, { payload ->
                     scope.launch { runCatching { api.request("/addresses", "POST", payload); loadAddresses(); notice = "Address saved." }.onFailure { setError(it.message) } }
                 }, { id -> scope.launch { runCatching { api.request("/addresses/" + id, "DELETE"); loadAddresses() }.onFailure { setError(it.message) } } },
-                    { id -> scope.launch { runCatching { api.request("/addresses/" + id, "PATCH", JSONObject().put("isDefault", true)); loadAddresses(); notice = "Default address updated." }.onFailure { setError(it.message) } } })
+                    { id -> scope.launch { runCatching { api.request("/addresses/" + id, "PATCH", JSONObject().put("isDefault", true)); selectedAddress = id; loadAddresses(); notice = "Default address updated." }.onFailure { setError(it.message) } } })
                 role == "guest" && page == "Account" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                     Text("Sign in to manage your account", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Button(onClick = { authMode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
