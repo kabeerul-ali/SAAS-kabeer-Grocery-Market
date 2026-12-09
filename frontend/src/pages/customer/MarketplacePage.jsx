@@ -5,6 +5,7 @@ import { useCart } from "../../context/useCart";
 import { useAuth } from "../../context/useAuth";
 import ReviewSection from "./ReviewSection";
 import CustomerDashboardPanel from "./CustomerDashboardPanel";
+import { demoCatalogProducts } from "../../data/demoCatalog";
 
 function MarketplaceIcon({ name, size = 21 }) {
   const paths = {
@@ -84,6 +85,7 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
   const [locationError, setLocationError] = useState("");
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [isDemoCatalog, setIsDemoCatalog] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [shopFilter, setShopFilter] = useState("");
@@ -127,19 +129,35 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
         limit: "100",
       });
       const productResult = await apiRequest(`/products?${params.toString()}`);
-      const nextProducts = productResult.data.products || [];
-      setProducts(nextProducts);
+      const nextProducts = Array.isArray(productResult.data?.products)
+        ? productResult.data.products
+        : [];
+
+      // Local preview is strictly a public-marketplace display fallback.
+      // Demo items never enter the cart or checkout flow.
+      const useDemoCatalog = nextProducts.length === 0;
+      const catalogProducts = useDemoCatalog ? demoCatalogProducts : nextProducts;
+      setProducts(catalogProducts);
+      setIsDemoCatalog(useDemoCatalog);
+
       const categoryMap = new Map();
-      nextProducts.forEach((product) => {
+      catalogProducts.forEach((product) => {
         const item = product.category;
         const id = item?._id || item?.id;
         if (id && item?.name) categoryMap.set(String(id), { _id: String(id), name: item.name });
       });
       setCategories([...categoryMap.values()]);
       setRadiusKm(5);
-    } catch (requestError) {
-      setError(requestError.message);
-      setProducts([]);
+    } catch {
+      // Keep the public storefront useful during a temporary catalog/API outage.
+      setProducts(demoCatalogProducts);
+      setIsDemoCatalog(true);
+      setCategories([...new Map(demoCatalogProducts.map((product) => [
+        String(product.category._id),
+        { _id: String(product.category._id), name: product.category.name },
+      ])).values()]);
+      setError("");
+      setRadiusKm(5);
     } finally {
       setLoading(false);
     }
