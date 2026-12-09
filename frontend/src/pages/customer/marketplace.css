@@ -961,3 +961,54 @@
 
 .market-cart-empty { display:grid; justify-items:center; gap:14px; padding:36px 16px; }
 .market-cart-empty p { margin:0; }
+
+
+/* Public-only sample catalog fallback. */
+.market-demo-notice {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 18px;
+  padding: 15px 17px;
+  border: 1px solid #e6d8ad;
+  border-left: 4px solid #c49a43;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #fffaf0, #fffdf8);
+  color: #59451d;
+}
+.market-demo-notice strong { font-size: 13px; font-weight: 850; }
+.market-demo-notice span { font-size: 12px; line-height: 1.6; }
+.market-preview-only {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border: 1px dashed #c7a65e;
+  border-radius: 9px;
+  color: #806022;
+  background: #fffaf0;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+.market-preview-disclaimer {
+  margin: 18px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff8e9;
+  color: #765a25;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.market-demo-catalog .market-product-card { position: relative; }
+@media(max-width:620px) {
+  .market-demo-notice { margin-bottom: 12px; padding: 12px; }
+  .market-demo-notice strong { font-size: 12px; }
+  .market-demo-notice span { font-size: 11px; }
+  .market-preview-only { min-height: 34px; padding: 7px 5px; font-size: 10px; }
+}
+@media(prefers-color-scheme:dark) {
+  .market-demo-notice { border-color: #69572f; border-left-color: #d2ad5c; background: #292519; color: #f1dfb6; }
+  .market-preview-only { border-color: #806b3e; background: #302819; color: #f1d99d; }
+  .market-preview-disclaimer { background: #302819; color: #e9d4a3; }
+}
