@@ -445,9 +445,15 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                 <option value="newest">Latest</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option><option value="name">Name A–Z</option>
               </select>
             </div>
-            <div className="market-filter-meta"><strong>Products near {locationName}</strong><span>{radiusKm} km discovery radius</span></div>
+            <div className="market-filter-meta"><strong>{isDemoCatalog ? "Marketplace preview" : `Products near ${locationName}`}</strong><span>{isDemoCatalog ? "Sample catalog · not orderable" : `${radiusKm} km discovery radius`}</span></div>
           </section>
-          <section className="market-section market-products-section">
+          <section className={`market-section market-products-section ${isDemoCatalog ? "market-demo-catalog" : ""}`}>
+            {isDemoCatalog && !loading && (
+              <div className="market-demo-notice" role="status">
+                <strong>Exploring the marketplace</strong>
+                <span>No active shops or products were found in this delivery area yet. These sample listings use real product photographs and are shown only to preview the storefront.</span>
+              </div>
+            )}
             {error && (
               <div className="market-error" role="alert">
                 {error}
@@ -515,13 +521,17 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                         >
                           View details
                         </button>
-                        <button
-                          type="button"
-                          className="market-add-button"
-                          onClick={() => { setPendingProduct(product); setPendingQuantity(1); }}
-                        >
-                          Add to cart
-                        </button>
+                        {isDemoCatalog ? (
+                          <span className="market-preview-only">Preview only</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="market-add-button"
+                            onClick={() => { setPendingProduct(product); setPendingQuantity(1); }}
+                          >
+                            Add to cart
+                          </button>
+                        )}
                       </div>
                     </div>
                   </article>
@@ -593,14 +603,17 @@ export default function MarketplacePage({ onSignIn, onSignOut }) {
                 ? selectedProduct.customUnit
                 : selectedProduct.unit}
             </strong>
-            <ReviewSection
-              type="product"
-              targetId={selectedProduct.id || selectedProduct._id}
-            />
+            {!isDemoCatalog && (
+              <ReviewSection
+                type="product"
+                targetId={selectedProduct.id || selectedProduct._id}
+              />
+            )}
+            {isDemoCatalog && <p className="market-preview-disclaimer">This is sample preview content. Product reviews and ordering are available only for real nearby shop listings.</p>}
             <footer className="market-product-detail-footer">
               <div><small>PRICE</small><strong>{money(selectedProduct.price)} / {selectedProduct.unit === "other" ? selectedProduct.customUnit : selectedProduct.unit}</strong></div>
               <button type="button" className="market-detail-button" onClick={() => setSelectedProduct(null)}>Continue browsing</button>
-              <button type="button" className="market-add-button" onClick={() => { setPendingProduct(selectedProduct); setPendingQuantity(1); setSelectedProduct(null); }}>Add to cart</button>
+              {!isDemoCatalog && <button type="button" className="market-add-button" onClick={() => { setPendingProduct(selectedProduct); setPendingQuantity(1); setSelectedProduct(null); }}>Add to cart</button>}
             </footer>
           </section>
         </div>
